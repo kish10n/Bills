@@ -14,16 +14,16 @@ assert.equal(updateHintFor('something-else'), null);
 // The Mac app: a new DMG from the latest release, books kept.
 const mac = updateHintFor('macapp', '1.10.86');
 assert.match(mac, /Download the new Mac app/);
-assert.match(mac, /drag Free GST Billing to Applications \(replace\)/);
+assert.match(mac, /drag V-Bill to Applications \(replace\)/);
 assert.match(mac, /Application Support/);
 assert.ok(mac.includes(MAC_DMG_NAME));
-assert.equal(MAC_DMG_NAME, 'Free-GST-Billing-Mac.dmg', 'the name the workflow uploads');
-assert.equal(updateDownloadUrlFor('macapp'), 'https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest/download/Free-GST-Billing-Mac.dmg');
+assert.equal(MAC_DMG_NAME, 'V-Bill-Mac.dmg', 'the name the workflow uploads');
+assert.equal(updateDownloadUrlFor('macapp'), 'https://github.com/kish10n/Bills/releases/latest/download/V-Bill-Mac.dmg');
 assert.equal(MAC_DMG_URL, updateDownloadUrlFor('macapp'));
 
 // The Linux packages and Docker keep their words; only one link for the Mac.
-assert.match(updateHintFor('deb', '1.10.86'), /free-gst-billing_1\.10\.86_amd64\.deb/);
-assert.match(updateHintFor('deb'), /free-gst-billing_<version>_amd64\.deb/);
+assert.match(updateHintFor('deb', '1.10.86'), /v-bill_1\.10\.86_amd64\.deb/);
+assert.match(updateHintFor('deb'), /v-bill_<version>_amd64\.deb/);
 assert.match(updateHintFor('appimage'), /AppImage/);
 assert.match(updateHintFor('docker'), /docker compose up -d/);
 for (const k of ['deb', 'appimage', 'docker']) assert.equal(updateDownloadUrlFor(k), null);

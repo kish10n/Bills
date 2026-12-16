@@ -1,5 +1,5 @@
 #!/bin/sh
-# Free GST Billing - remove the app (Control Panel -> Remove the app).
+# V-Bill - remove the app (Control Panel -> Remove the app).
 #
 # The server starts this from a temp copy and exits; this waits for it, then
 # deletes. Arguments: <_system folder> <server pid> [data] [pdfs] [backups].
@@ -21,17 +21,17 @@ i=0
 while [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null && [ $i -lt 20 ]; do sleep 1; i=$((i + 1)); done
 
 # Icons the install line made, only if they open this copy.
-for f in "$HOME/Applications/Free GST Billing.app/Contents/MacOS/launch" \
-         "$HOME/Library/LaunchAgents/com.dicecodes.freegstbilling.plist" \
-         "${XDG_DATA_HOME:-$HOME/.local/share}/applications/free-gst-billing.desktop" \
-         "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/free-gst-billing.desktop"; do
+for f in "$HOME/Applications/V-Bill.app/Contents/MacOS/launch" \
+         "$HOME/Library/LaunchAgents/com.codegravy.vbill.plist" \
+         "${XDG_DATA_HOME:-$HOME/.local/share}/applications/v-bill.desktop" \
+         "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/v-bill.desktop"; do
   grep -qsF "$SYS" "$f" || continue
-  case $f in */MacOS/launch) rm -rf "$HOME/Applications/Free GST Billing.app" ;; *) rm -f "$f" ;; esac
+  case $f in */MacOS/launch) rm -rf "$HOME/Applications/V-Bill.app" ;; *) rm -f "$f" ;; esac
 done
 
 # Data deleted but backups kept: one last copy first. If that copy fails the
 # data is kept, never lost.
-BACKUP_HOME="$HOME/Documents/FreeGSTBill Backups"
+BACKUP_HOME="$HOME/Documents/V-Bill Backups"
 if [ -n "$DATA" ] && [ -z "$BACKUPS" ] && [ -n "$(ls -A "$SYS/data" 2>/dev/null)" ]; then
   mkdir -p "$BACKUP_HOME" 2>/dev/null &&
     tar -czf "$BACKUP_HOME/before-removal-$(date +%Y-%m-%d_%H-%M-%S).tar.gz" -C "$SYS" data || DATA=''
@@ -46,11 +46,11 @@ for entry in "$SYS"/* "$SYS"/.[!.]*; do
   rm -rf "$entry"
 done
 # Only the app's own files beside _system; anything else there is the user's.
-for entry in "$ROOT"/'Free GST Billing - '* "$ROOT/READ ME FIRST.txt"; do
+for entry in "$ROOT"/'V-Bill - '* "$ROOT/READ ME FIRST.txt"; do
   [ -e "$entry" ] && rm -rf "$entry"
 done
 rmdir "$SYS" 2>/dev/null
 rmdir "$ROOT" 2>/dev/null
 [ -z "$BACKUPS" ] || rm -rf "$BACKUP_HOME"
 # The temp copy the server made; never the folder if run from _system by hand.
-case "$(basename "$(dirname "$0")")" in fgsb-remove-*) rm -rf "$(dirname "$0")" ;; esac
+case "$(basename "$(dirname "$0")")" in vbill-remove-*) rm -rf "$(dirname "$0")" ;; esac

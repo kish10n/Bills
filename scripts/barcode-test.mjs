@@ -85,19 +85,19 @@ eq(barcodeSvg('20000001'), code128Svg('20000001'), "the shop's own codes stay Co
 eq([barcodeDigits('4006381333931'), barcodeDigits('4006381333932')], ['4 006381 333931', '4006381333932'], 'digits under the bars: EAN-13 grouped, others as typed');
 eq(moduleWidthMm('4006381333931', barsWidthMm('a4-65')), { x: 0.254, modules: 113, fits: true }, 'EAN-13 fits a 38 mm label at 2 dots a bar');
 eq(codeFitsLabel('8901234567890', 'a4-65'), true, 'so a real GS1 code is no longer warned as too long for 38 mm');
-const eanSheet = labelSheetHtml([{ name: 'DiceCodes Chocolate', code: '4006381333931' }], 'a4-65');
+const eanSheet = labelSheetHtml([{ name: 'Codegravy Infotech Chocolate', code: '4006381333931' }], 'a4-65');
 eq([/viewBox="0 0 113 10"/.test(eanSheet), eanSheet.includes('4 006381 333931')], [true, true], 'the label sheet draws it as EAN-13 with its digits');
 
 console.log('\n[Products] A barcode is optional and each product has its own');
 const products = [
-  { id: 'p1', name: 'DiceCodes Pen', barcode: '8901234567890', sellingPrice: 10, taxPercent: 18 },
-  { id: 'p2', name: 'DiceCodes Ink', barcode: '20000007' },
-  { id: 'p3', name: 'DiceCodes Register' },
+  { id: 'p1', name: 'Codegravy Infotech Pen', barcode: '8901234567890', sellingPrice: 10, taxPercent: 18 },
+  { id: 'p2', name: 'Codegravy Infotech Ink', barcode: '20000007' },
+  { id: 'p3', name: 'Codegravy Infotech Register' },
 ];
 eq(barcodeProblem('', products, 'p3'), '', 'blank is fine');
 eq(barcodeProblem(' 8901234567890 ', products, 'p1'), '', 'its own code, with spaces round it, is fine');
-eq(/already on DiceCodes Pen/.test(barcodeProblem('8901234567890', products, 'p3')), true, 'a code another product has is refused, naming that product');
-eq(/already on DiceCodes Ink/.test(barcodeProblem('20000007', products, undefined)), true, 'a new product cannot take it either');
+eq(/already on Codegravy Infotech Pen/.test(barcodeProblem('8901234567890', products, 'p3')), true, 'a code another product has is refused, naming that product');
+eq(/already on Codegravy Infotech Ink/.test(barcodeProblem('20000007', products, undefined)), true, 'a new product cannot take it either');
 eq(/letters, digits/.test(barcodeProblem('₹99', products, 'p3')), true, 'a character a label cannot print is refused');
 eq(/up to 24/.test(barcodeProblem('9'.repeat(25), products, 'p3')), true, 'longer than fits a label (24) is refused');
 eq(findByBarcode(products, ' 20000007\n')?.id, 'p2', 'a scan with a line end finds the product');
@@ -109,42 +109,42 @@ eq(nextInternalCode([{ barcode: '20000001' }, { barcode: '20000002' }, { barcode
 eq(mrpOf(products[0]), 11.8, 'MRP is the selling price with GST');
 
 console.log('\n[Invoice] Scanning adds the product, scanning again adds 1');
-const fill = (line) => ({ ...line, name: 'DiceCodes Pen', productId: 'p1', rate: 10, hsn: '9608' });
+const fill = (line) => ({ ...line, name: 'Codegravy Infotech Pen', productId: 'p1', rate: 10, hsn: '9608' });
 let n = 0;
 const blank = () => ({ id: `new${++n}`, name: '', quantity: 1 });
 let items = [{ id: 'a', name: '', quantity: 1 }];
 items = addScannedLine(items, products[0], fill, blank);
-eq(items.map((i) => [i.id, i.name, i.quantity]), [['a', 'DiceCodes Pen', 1]], 'the first scan fills the empty line');
+eq(items.map((i) => [i.id, i.name, i.quantity]), [['a', 'Codegravy Infotech Pen', 1]], 'the first scan fills the empty line');
 items = addScannedLine(items, products[0], fill, blank);
 eq(items.map((i) => [i.id, i.quantity]), [['a', 2]], 'the same code again: quantity 2, no second line');
 const withCharge = [...items, { id: 'd', name: 'Delivery charges', isCharge: true, quantity: 1 }];
-const ink = addScannedLine(withCharge, products[1], (l) => ({ ...l, name: 'DiceCodes Ink', productId: 'p2' }), blank);
+const ink = addScannedLine(withCharge, products[1], (l) => ({ ...l, name: 'Codegravy Infotech Ink', productId: 'p2' }), blank);
 eq(ink.map((i) => i.id), ['a', 'new1', 'd'], 'another product adds a line, before the delivery charges');
 eq(withCharge[0].quantity, 2, 'the list it was given is not changed');
-const boxLine = [{ id: 'bx', productId: 'p1', name: 'DiceCodes Pen', quantity: 1, unit: 'Box', unitFactor: 12, baseUnit: 'Pcs' }];
+const boxLine = [{ id: 'bx', productId: 'p1', name: 'Codegravy Infotech Pen', quantity: 1, unit: 'Box', unitFactor: 12, baseUnit: 'Pcs' }];
 const afterBox = addScannedLine(boxLine, products[0], fill, blank);
 eq(afterBox.map((i) => [i.id, i.quantity, i.unit || '']), [['bx', 1, 'Box'], ['new2', 1, '']], 'a line in Boxes is left alone: the scanned piece goes on a line of its own');
 
 console.log('\n[Purchase] Labels for a bill: by productId, else by name, in the base unit');
-const rice = { id: 'p4', name: 'DiceCodes Rice', unit: 'Kg' };
+const rice = { id: 'p4', name: 'Codegravy Infotech Rice', unit: 'Kg' };
 const bill = { id: 'b1', items: [
-  { name: 'DiceCodes Ink', productId: 'p2', quantity: 3 },
-  { name: 'dicecodes pen ', quantity: 2.5 },
-  { name: 'DiceCodes Pen', quantity: 1 },
+  { name: 'Codegravy Infotech Ink', productId: 'p2', quantity: 3 },
+  { name: 'Codegravy Infotech Pen ', quantity: 2.5 },
+  { name: 'Codegravy Infotech Pen', quantity: 1 },
   { name: 'Freight', quantity: 1 },
-  { name: 'DiceCodes Register', quantity: 0 },
-  { name: 'DiceCodes Ink', productId: 'p2', quantity: 2, unit: 'Box', unitFactor: 12, baseUnit: 'Pcs' },
-  { name: 'DiceCodes Rice', quantity: 25.5 },
+  { name: 'Codegravy Infotech Register', quantity: 0 },
+  { name: 'Codegravy Infotech Ink', productId: 'p2', quantity: 2, unit: 'Box', unitFactor: 12, baseUnit: 'Pcs' },
+  { name: 'Codegravy Infotech Rice', quantity: 25.5 },
 ] };
 const fromBill = labelQtysFromBill(bill, [...products, rice]);
 eq(fromBill.rows.map((r) => [r.product.id, r.qty]), [['p2', 27], ['p1', 4], ['p4', 1]],
   '3 + 2 boxes of 12 = 27; 2.5 rounds up to 3, + 1; 25.5 Kg of rice gets one label, not 26');
 eq(fromBill.unmatched, ['Freight'], 'a line with no product is named');
-const returned = labelQtysFromBill(bill, [...products, rice], [{ purchaseId: 'b1', items: [{ line: 0, name: 'DiceCodes Ink', quantity: 1 }] }]);
+const returned = labelQtysFromBill(bill, [...products, rice], [{ purchaseId: 'b1', items: [{ line: 0, name: 'Codegravy Infotech Ink', quantity: 1 }] }]);
 eq(returned.rows[0].qty, 26, 'one ink sent back on a debit note: one label fewer');
 
 console.log('\n[Labels] The sheet');
-const lbl = { name: 'DiceCodes <Pen> & Co', code: '20000001', price: 'MRP ₹11.80', business: 'DiceCodes' };
+const lbl = { name: 'Codegravy Infotech <Pen> & Co', code: '20000001', price: 'MRP ₹11.80', business: 'Codegravy Infotech' };
 const html = labelSheetHtml(Array(70).fill(lbl), 'a4-65');
 eq((html.match(/class="label"/g) || []).length, 70, '70 labels drawn');
 eq((html.match(/class="sheet"/g) || []).length, 2, '65 per A4 sheet: 2 sheets');
@@ -161,18 +161,18 @@ eq(LABEL_LAYOUTS.filter((l) => !l.roll).every((l) => l.left * 2 + l.cols * l.w +
 console.log('\n[Import] The products CSV carries the barcode');
 const csv = productsCsvToList([
   'Name,Barcode,Selling price',
-  'DiceCodes Stapler,8909999000011,90',
-  'DiceCodes Clip,8901234567890,5',
-  'DiceCodes Tape,8909999000011,30',
-  'DiceCodes Register,20000009,50',
+  'Codegravy Infotech Stapler,8909999000011,90',
+  'Codegravy Infotech Clip,8901234567890,5',
+  'Codegravy Infotech Tape,8909999000011,30',
+  'Codegravy Infotech Register,20000009,50',
 ].join('\n'), products);
-eq(csv.products.map((p) => [p.name, p.barcode]), [['DiceCodes Stapler', '8909999000011']], 'a new product gets its barcode');
+eq(csv.products.map((p) => [p.name, p.barcode]), [['Codegravy Infotech Stapler', '8909999000011']], 'a new product gets its barcode');
 eq(csv.updates.map((p) => [p.id, p.barcode]), [['p3', '20000009']], 'a saved product with no barcode gets it filled in');
-eq(csv.errors.length === 2 && /DiceCodes Pen/.test(csv.errors[0]) && /DiceCodes Stapler/.test(csv.errors[1]), true,
+eq(csv.errors.length === 2 && /Codegravy Infotech Pen/.test(csv.errors[0]) && /Codegravy Infotech Stapler/.test(csv.errors[1]), true,
   'a code already on another product, or twice in the file, is refused with its row');
-const sci = productsCsvToList('Name,Barcode\nDiceCodes Glue,8.90123E+12\n', products);
+const sci = productsCsvToList('Name,Barcode\nCodegravy Infotech Glue,8.90123E+12\n', products);
 eq([sci.products.length, /set the Barcode column to Text/.test(sci.errors[0] || '')], [0, true], 'a code Excel turned into 8.90123E+12 is refused, saying how to fix it');
-const off = productsCsvToList('Name,Barcode\nDiceCodes Glue,8909999000028\n', products, [], { barcodes: false });
+const off = productsCsvToList('Name,Barcode\nCodegravy Infotech Glue,8909999000028\n', products, [], { barcodes: false });
 eq(off.products[0]?.barcode, undefined, 'with Barcodes off the column is ignored');
 
 console.log(`\n${passed} passed, ${failed} failed`);

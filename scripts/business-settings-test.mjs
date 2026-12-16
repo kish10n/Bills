@@ -52,9 +52,9 @@ test('after the update, a business that was already there opens with the setting
 });
 
 test('two entries with one GSTIN never replace each other', () => {
-  const north = { id: 'n', businessName: 'DiceCodes North', gstin: A };
-  const south = { id: 's', businessName: 'DiceCodes South', gstin: A };
-  assert.equal(copyOfBusiness([north, south], { businessName: 'dicecodes  south', gstin: A })?.id, 's');
+  const north = { id: 'n', businessName: 'Codegravy Infotech North', gstin: A };
+  const south = { id: 's', businessName: 'Codegravy Infotech South', gstin: A };
+  assert.equal(copyOfBusiness([north, south], { businessName: 'Codegravy Infotech  south', gstin: A })?.id, 's');
   assert.equal(copyOfBusiness([north, south], { businessName: 'Another', gstin: A }), null);
   assert.equal(copyOfBusiness([north], { businessName: 'North renamed', gstin: A })?.id, 'n');
 });

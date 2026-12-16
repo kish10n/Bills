@@ -276,7 +276,7 @@ export function validateEInvoice(doc) {
 
 // ------------------------------------------------------------ samples ------
 const gstin = (first14) => first14 + '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find((c) => gstinChecksumOk(first14 + c));
-const SELLER = { businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW', address: '12 MG Road', city: 'Bengaluru', pin: '560001', state: 'Karnataka', country: 'India' };
+const SELLER = { businessName: 'Codegravy Infotech', gstin: '29ABCDE1234F1ZW', address: '12 MG Road', city: 'Bengaluru', pin: '560001', state: 'Karnataka', country: 'India' };
 const KA = { name: 'Lotus Traders', gstin: gstin('29AAACL1234K1Z'), address: '4 Brigade Road', city: 'Bengaluru', pin: '560025', state: 'Karnataka', country: 'India' };
 const MH = { name: 'Sahyadri Books', gstin: gstin('27AAFCS5678M1Z'), address: '9 FC Road', city: 'Pune', pin: '411004', state: 'Maharashtra', country: 'India' };
 const SEZ = { name: 'Infra SEZ Unit', gstin: gstin('27AABCI4321Q1Z'), address: 'Plot 7, SEZ', city: 'Pune', pin: '411057', state: 'Maharashtra', country: 'India', isSEZ: true };

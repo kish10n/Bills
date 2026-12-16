@@ -25,21 +25,21 @@ function throws(fn, re, label) {
   catch (e) { if (re.test(e.message)) { passed++; console.log(`  ok ${label}`); } else { failed++; console.log(`  FAIL ${label}: ${e.message}`); } }
 }
 
-const T = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-installer-test-'));
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-installer-test-'));
 const put = (p, text = '{}') => { fs.mkdirSync(path.dirname(path.join(T, p)), { recursive: true }); fs.writeFileSync(path.join(T, p), text); };
 const at = (p) => path.join(T, p);
 // Every file and its SHA-256: the "was it touched?" proof.
 const fingerprint = (dir) => [...listFiles(dir).keys()].sort().map((r) => `${r}:${crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, r))).digest('hex')}`).join('\n');
-const APP_PKG = JSON.stringify({ name: 'free-gst-billing-software', version: '1.10.80' });
+const APP_PKG = JSON.stringify({ name: 'v-bill', version: '1.10.80' });
 
 try {
   // ---- home ----------------------------------------------------------
   put('app1/server.js', '');
-  eq(resolveAppHome(at('app1'), {}), at('app1'), 'No FGSB_HOME, no home.txt: the books are next to server.js (the ZIP)');
+  eq(resolveAppHome(at('app1'), {}), at('app1'), 'No VBILL_HOME, no home.txt: the books are next to server.js (the ZIP)');
   fs.mkdirSync(at('books1'));
   put('app1/home.txt', `\uFEFF  ${at('books1')}  \r\nsecond line ignored\r\n`);
   eq(resolveAppHome(at('app1'), {}), at('books1'), 'home.txt (BOM, spaces, CRLF): its first line');
-  eq(resolveAppHome(at('app1'), { FGSB_HOME: at('app1') }), at('app1'), 'FGSB_HOME wins over home.txt');
+  eq(resolveAppHome(at('app1'), { VBILL_HOME: at('app1') }), at('app1'), 'VBILL_HOME wins over home.txt');
   put('app1/home.txt', '   \r\n');
   eq(resolveAppHome(at('app1'), {}), at('app1'), 'An empty home.txt: next to server.js');
   put('app1/home.txt', 'books1');
@@ -48,18 +48,18 @@ try {
   throws(() => resolveAppHome(at('app1'), {}), /not there/, 'A missing books folder is refused (not silently started empty)');
 
   // ---- finding an earlier copy ----------------------------------------
-  // A ZIP copy: Downloads/Free-GST-Billing/_system with 3 invoices.
-  const zipRoot = 'Downloads/Free-GST-Billing';
-  put(`${zipRoot}/Free GST Billing - WINDOWS.hta`, '');
+  // A ZIP copy: Downloads/V-Bill/_system with 3 invoices.
+  const zipRoot = 'Downloads/V-Bill';
+  put(`${zipRoot}/V-Bill - WINDOWS.hta`, '');
   put(`${zipRoot}/_system/server.js`, '');
   put(`${zipRoot}/_system/package.json`, APP_PKG);
   put(`${zipRoot}/_system/start-windows.ps1`, '');
   for (const n of [1, 2, 3]) put(`${zipRoot}/_system/data/bills/INV-${n}.json`, JSON.stringify({ id: `INV-${n}`, total: n * 1000 }));
-  put(`${zipRoot}/_system/data/profile.json`, JSON.stringify({ businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW' }));
+  put(`${zipRoot}/_system/data/profile.json`, JSON.stringify({ businessName: 'Codegravy Infotech', gstin: '29ABCDE1234F1ZW' }));
   put(`${zipRoot}/_system/Saved Invoices/General/INV-1.pdf`, '%PDF-1.4 demo');
   put(`${zipRoot}/_system/data/backups/2026-11-01/bills/INV-1.json`, '{}');
   const zipSys = at(`${zipRoot}/_system`);
-  const fromHta = findOldInstalls([at(`${zipRoot}/Free GST Billing - WINDOWS.hta`)]);
+  const fromHta = findOldInstalls([at(`${zipRoot}/V-Bill - WINDOWS.hta`)]);
   eq(fromHta.map((f) => [f.sys, f.home, f.invoices]), [[zipSys, zipSys, 3]], 'A launcher shortcut (.hta) leads to the ZIP copy and its 3 invoices');
   eq(findOldInstalls([path.join(zipSys, 'start-windows.ps1')]).length, 1, 'So does an app icon (_system\\start-windows.ps1)');
   // A source checkout run from a shortcut deep inside it (the maintainer's own).
@@ -80,16 +80,16 @@ try {
   fs.mkdirSync(at('empty/_system/data/bills'), { recursive: true });
   eq(findOldInstalls([at('empty')]).length, 0, 'A copy without any books is not offered');
   // Books kept after an uninstall (no server.js) count only when named.
-  put('Documents/Free GST Billing/data/bills/a.json');
-  eq(findOldInstalls([at('Documents/Free GST Billing')]).map((f) => [f.sys, f.invoices]), [[null, 1]], 'A books folder on its own, named directly');
-  eq(findOldInstalls([at('Documents/Free GST Billing/data/bills/a.json')]).length, 0, '...but not found by walking up from a file in it');
+  put('Documents/V-Bill/data/bills/a.json');
+  eq(findOldInstalls([at('Documents/V-Bill')]).map((f) => [f.sys, f.invoices]), [[null, 1]], 'A books folder on its own, named directly');
+  eq(findOldInstalls([at('Documents/V-Bill/data/bills/a.json')]).length, 0, '...but not found by walking up from a file in it');
   // A copy installed by the Setup: its home.txt says where its books are.
-  put('Programs/Free GST Billing/server.js', '');
-  put('Programs/Free GST Billing/package.json', APP_PKG);
-  put('Programs/Free GST Billing/home.txt', at('Documents/Free GST Billing'));
-  eq(findOldInstalls([at('Programs/Free GST Billing')]).map((f) => f.home), [at('Documents/Free GST Billing')], 'A Setup copy: its books are where its home.txt says');
-  eq(findOldInstalls([at('Programs/Free GST Billing')], { newAppDir: at('Programs/Free GST Billing') }).length, 0, 'The copy being installed now is never "an earlier copy"');
-  const all = findOldInstalls([at('repo'), zipSys, at(zipRoot), at('Documents/Free GST Billing')]);
+  put('Programs/V-Bill/server.js', '');
+  put('Programs/V-Bill/package.json', APP_PKG);
+  put('Programs/V-Bill/home.txt', at('Documents/V-Bill'));
+  eq(findOldInstalls([at('Programs/V-Bill')]).map((f) => f.home), [at('Documents/V-Bill')], 'A Setup copy: its books are where its home.txt says');
+  eq(findOldInstalls([at('Programs/V-Bill')], { newAppDir: at('Programs/V-Bill') }).length, 0, 'The copy being installed now is never "an earlier copy"');
+  const all = findOldInstalls([at('repo'), zipSys, at(zipRoot), at('Documents/V-Bill')]);
   eq(all.map((f) => f.invoices).sort(), [0, 1, 3], 'Several: each books folder once');
   eq(findOldInstalls([zipSys, at('repo')], { testRoot: at('Downloads') }).map((f) => f.home), [zipSys], 'Test mode: nothing outside the test folder is even looked at');
 
@@ -160,11 +160,11 @@ try {
 
   // ---- review M3: a Setup copy without home.txt never falls back --------
   put('app2/server.js', '');
-  put('app2/installed.txt', 'Installed by Free GST Billing Setup');
+  put('app2/installed.txt', 'Installed by V-Bill Setup');
   throws(() => resolveAppHome(at('app2'), {}), /home\.txt/, 'Installed by the Setup but home.txt is missing: an error, not books in the program folder');
   put('app2/home.txt', '  ');
   throws(() => resolveAppHome(at('app2'), {}), /home\.txt/, '...or empty');
-  eq(resolveAppHome(at('app2'), { FGSB_HOME: at('books1') }), at('books1'), '...FGSB_HOME still works');
+  eq(resolveAppHome(at('app2'), { VBILL_HOME: at('books1') }), at('books1'), '...VBILL_HOME still works');
 
   // ---- review H4: several earlier copies, newest change first ----------
   put('Two/old/_system/server.js', '');
@@ -213,7 +213,7 @@ try {
     [['dist/assets/old-1234.js', 'node_modules/gone-package/index.js'], true, false], 'After an update: only stale files in dist, node_modules and src go; home.txt and the rest stay');
 
   // ---- review M5: what the updater accepts ------------------------------
-  eq(['https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/download/v1/x.exe', 'https://objects.githubusercontent.com/a', 'https://release-assets.githubusercontent.com/b',
+  eq(['https://github.com/kish10n/Bills/releases/download/v1/x.exe', 'https://objects.githubusercontent.com/a', 'https://release-assets.githubusercontent.com/b',
     'http://github.com/x', 'https://evil.example/x', 'https://github.com.evil.example/x'].map(allowedDownloadUrl), [true, true, true, false, false, false], 'Downloads only over https, only from GitHub\'s release hosts');
   const exe = Buffer.concat([Buffer.from('MZ'), Buffer.alloc(100)]);
   const sum = crypto.createHash('sha256').update(exe).digest('hex');
@@ -222,10 +222,10 @@ try {
   eq(checkSetupBytes(exe, { size: 102, sha256: 'f'.repeat(64) }).ok, false, 'Another SHA-256: refused');
   eq(checkSetupBytes(Buffer.from('<html>'), {}).ok, false, 'Not a Windows program (an error page): refused');
   eq(checkSetupBytes(exe, { size: 102 }), { ok: true, checked: 'size only (no SHA-256 published)' }, 'No SHA-256 published: the gap is said');
-  eq(setupAssetFrom({ assets: [{ name: 'Free-GST-Billing.zip' }, { name: 'Free-GST-Billing-Windows-Setup.exe', size: 9, digest: `sha256:${sum}`,
-    browser_download_url: 'https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/download/v1.10.85/Free-GST-Billing-Windows-Setup.exe' }] }),
-  { url: 'https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/download/v1.10.85/Free-GST-Billing-Windows-Setup.exe', size: 9, sha256: sum }, 'The Setup is found in the release, with its size and SHA-256');
-  eq(setupAssetFrom({ assets: [{ name: 'Free-GST-Billing-Windows-Setup.exe', browser_download_url: 'https://github.com/someone-else/x/releases/download/v1/Free-GST-Billing-Windows-Setup.exe' }] }), null, 'A Setup from another repository is never used');
+  eq(setupAssetFrom({ assets: [{ name: 'V-Bill.zip' }, { name: 'V-Bill-Windows-Setup.exe', size: 9, digest: `sha256:${sum}`,
+    browser_download_url: 'https://github.com/kish10n/Bills/releases/download/v1.10.85/V-Bill-Windows-Setup.exe' }] }),
+  { url: 'https://github.com/kish10n/Bills/releases/download/v1.10.85/V-Bill-Windows-Setup.exe', size: 9, sha256: sum }, 'The Setup is found in the release, with its size and SHA-256');
+  eq(setupAssetFrom({ assets: [{ name: 'V-Bill-Windows-Setup.exe', browser_download_url: 'https://github.com/someone-else/x/releases/download/v1/V-Bill-Windows-Setup.exe' }] }), null, 'A Setup from another repository is never used');
 
   // ---- review M6: folder names with spaces, apostrophes and Hindi -------
   const odd = 'Rām\'s ‘Shop’ दुकान';
@@ -257,7 +257,7 @@ try {
     // Setup quotes paths the way Windows programs read them: "E:\" would end
     // in \" (an escaped quote), so a trailing backslash is doubled (iss Q()).
     const q = (s) => `"${s.endsWith('\\') ? `${s}\\` : s}"`;
-    const args = ['E:\\', 'C:\\Users\\x\\Documents\\Free GST Billing', odd, ''];
+    const args = ['E:\\', 'C:\\Users\\x\\Documents\\V-Bill', odd, ''];
     const got = spawnSync(process.execPath, ['-e', 'console.log(JSON.stringify(process.argv.slice(1)))', ...args.map(q)],
       { encoding: 'utf8', windowsVerbatimArguments: true, argv0: `"${process.execPath}"` });
     eq(JSON.parse(got.stdout || 'null'), args, 'Quoted like Setup does, a program gets "E:\\", spaces, Hindi and an empty argument back exactly');
@@ -269,10 +269,10 @@ try {
 // v1.10.86 - the Setup script stays plain ASCII (Inno Setup reads it in the
 // PC's code page), and an update of the installed copy says "Updating".
 {
-  const iss = fs.readFileSync(new URL('../installer/free-gst-billing.iss', import.meta.url), 'utf8');
-  eq([...iss].filter((c) => c.charCodeAt(0) > 126 || (c.charCodeAt(0) < 32 && !'\r\n\t'.includes(c))).length, 0, 'free-gst-billing.iss is plain ASCII');
+  const iss = fs.readFileSync(new URL('../installer/v-bill.iss', import.meta.url), 'utf8');
+  eq([...iss].filter((c) => c.charCodeAt(0) > 126 || (c.charCodeAt(0) < 32 && !'\r\n\t'.includes(c))).length, 0, 'v-bill.iss is plain ASCII');
   eq(/procedure CurPageChanged\(CurPageID: Integer\);\s*begin\s*if IsUpgrade then SayUpdating\(CurPageID\);/.test(iss), true, 'An update calls SayUpdating on every page');
-  eq(/if IsUpgrade then begin\s*WizardForm\.Caption := 'Updating Free GST Billing';/.test(iss), true, 'An update\'s window title is "Updating Free GST Billing"');
+  eq(/if IsUpgrade then begin\s*WizardForm\.Caption := 'Updating V-Bill';/.test(iss), true, 'An update\'s window title is "Updating V-Bill"');
   for (const page of ['wpReady', 'wpPreparing', 'wpInstalling', 'wpFinished']) eq(new RegExp(`${page}: begin`).test(iss), true, `SayUpdating rewords ${page}`);
 }
 

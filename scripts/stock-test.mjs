@@ -22,10 +22,10 @@ function eq(actual, expected, label) {
   else { failed++; console.log(`  FAIL ${label}\n     expected: ${JSON.stringify(expected)}\n     actual:   ${JSON.stringify(actual)}`); }
 }
 
-const pen = { id: 'pen', name: 'DiceCodes Gel Pen', unit: 'Pcs', sellingPrice: 10, rate: 10, purchasePrice: 6, taxPercent: 18, hsn: '9608', stock: 100,
-  altUnit: 'Box', altFactor: 12, category: 'Stationery > Pens > Gel', brand: 'DiceCodes' };
-const shirt = { id: 'shirt', name: 'DiceCodes Formal Shirt', unit: 'Pcs', sellingPrice: 800, purchasePrice: 500, stock: 3, category: 'Garments > Men > Shirts > Formal', brand: 'DiceWear' };
-const tee = { id: 'tee', name: 'DiceCodes Tee', unit: 'Pcs', sellingPrice: 300, purchasePrice: 150, stock: 0, category: 'garments > men', brand: 'dicewear' };
+const pen = { id: 'pen', name: 'Codegravy Infotech Gel Pen', unit: 'Pcs', sellingPrice: 10, rate: 10, purchasePrice: 6, taxPercent: 18, hsn: '9608', stock: 100,
+  altUnit: 'Box', altFactor: 12, category: 'Stationery > Pens > Gel', brand: 'Codegravy Infotech' };
+const shirt = { id: 'shirt', name: 'Codegravy Infotech Formal Shirt', unit: 'Pcs', sellingPrice: 800, purchasePrice: 500, stock: 3, category: 'Garments > Men > Shirts > Formal', brand: 'DiceWear' };
+const tee = { id: 'tee', name: 'Codegravy Infotech Tee', unit: 'Pcs', sellingPrice: 300, purchasePrice: 150, stock: 0, category: 'garments > men', brand: 'dicewear' };
 const repair = { id: 'fix', name: 'Repair', kind: 'service', unit: 'Hrs', sellingPrice: 500 };
 const products = [pen, shirt, tee, repair];
 
@@ -91,11 +91,11 @@ eq(categoryOptions(products), ['Garments', 'Garments > Men', 'Garments > Men > S
 eq(products.filter((p) => inCategory(p, 'Garments')).map((p) => p.id), ['shirt', 'tee'], 'a main category takes in its sub-levels');
 eq(products.filter((p) => inCategory(p, 'garments > men > shirts')).map((p) => p.id), ['shirt'], 'a sub-level takes in only what is under it');
 eq(products.filter((p) => inCategory(p, 'Garments > Me')).map((p) => p.id), [], 'part of a level name is not a match');
-eq(brandOptions(products), ['DiceCodes', 'DiceWear'], 'brands, once each');
+eq(brandOptions(products), ['Codegravy Infotech', 'DiceWear'], 'brands, once each');
 eq(products.filter((p) => productMatches(p, { brand: 'dicewear', category: 'Garments > Men' })).map((p) => p.id), ['shirt', 'tee'], 'brand and category together');
 eq(products.filter((p) => productMatches(p, { item: 'tee' })).map((p) => p.id), ['tee'], 'by item name');
 
-const csv = productsCsvToList('Name,Category,Brand\nDiceCodes Cap,Garments>Men> Caps>Summer>Kids,DiceWear\nDiceCodes Formal Shirt,Garments > Men,DiceWear\n', [{ ...shirt, category: '', brand: '' }]);
+const csv = productsCsvToList('Name,Category,Brand\nCodegravy Infotech Cap,Garments>Men> Caps>Summer>Kids,DiceWear\nCodegravy Infotech Formal Shirt,Garments > Men,DiceWear\n', [{ ...shirt, category: '', brand: '' }]);
 eq([csv.products[0]?.category, csv.products[0]?.brand], ['Garments > Men > Caps > Summer', 'DiceWear'], 'CSV import: category (a 5th level dropped) and brand');
 eq([csv.updates[0]?.category, csv.updates[0]?.brand], ['Garments > Men', 'DiceWear'], 'CSV import: a saved product without them gets them filled in');
 
@@ -105,35 +105,35 @@ eq(adjustmentProblem({ product: repair, quantity: 1, direction: 'add', reason: '
 eq(adjustmentProblem({ product: pen, quantity: 0, direction: 'add', reason: 'found', date: '2026-11-07' }), 'Enter a quantity more than 0', 'quantity 0 is refused');
 eq(adjustmentProblem({ product: pen, quantity: 1, direction: 'add', reason: 'stolen?', date: '2026-11-07' }), 'Choose a reason', 'an unknown reason is refused');
 const adj = makeAdjustment({ product: pen, quantity: 2, direction: 'remove', reason: 'damaged', note: ' wet ', date: '2026-11-07' });
-eq([adj.quantity, adj.stockApplied, adj.reason, adj.note, adj.productName], [-2, { pen: -2 }, 'damaged', 'wet', 'DiceCodes Gel Pen'], 'the record: -2, its stock move, reason and note');
+eq([adj.quantity, adj.stockApplied, adj.reason, adj.note, adj.productName], [-2, { pen: -2 }, 'damaged', 'wet', 'Codegravy Infotech Gel Pen'], 'the record: -2, its stock move, reason and note');
 eq(closingStock(products, [], [], '2026-11-01', [], [], [adj]).get('pen'), 102, 'the stock report on an earlier date adds the 2 written off after it back');
 eq(closingStock(products, [], [], '2026-11-07', [], [], [adj]).get('pen'), 100, '...and on the day itself, they are gone');
 eq(/closed up to/.test(lockProblem('stock-adjustments', null, adj, '2026-11-30') || ''), true, 'books closed: an adjustment dated in the closed period is refused');
 eq(lockProblem('stock-adjustments', null, adj, '2026-10-31'), null, '...and allowed after it');
 
 console.log('\nLow stock -> purchase order');
-eq(reorderLines([shirt, tee, repair], 5).map((l) => [l.name, l.quantity, l.rate, l.unit]), [['DiceCodes Formal Shirt', 7, 500, 'Pcs'], ['DiceCodes Tee', 10, 150, 'Pcs']],
+eq(reorderLines([shirt, tee, repair], 5).map((l) => [l.name, l.quantity, l.rate, l.unit]), [['Codegravy Infotech Formal Shirt', 7, 500, 'Pcs'], ['Codegravy Infotech Tee', 10, 150, 'Pcs']],
   'level 5: 5 x 2 - 3 = 7 shirts, 10 tees, at the purchase price; a service is left out');
 eq(reorderLines([{ ...tee, stock: 20 }], 5)[0].quantity, 1, 'never less than 1');
 
 console.log('\n[#142] Product Performance filters');
 const sales = [
-  { invoiceType: 'tax-invoice', invoiceDate: '2026-11-02', data: { items: [{ productId: 'pen', name: pen.name, quantity: 1, unitFactor: 12, unit: 'Box', rate: 120, taxPercent: 18 }, { name: 'DiceCodes Formal Shirt', quantity: 2, rate: 800, taxPercent: 5 }, { name: 'Delivery', isCharge: true, quantity: 1, rate: 50 }] } },
-  { invoiceType: 'credit-note', invoiceDate: '2026-11-03', data: { items: [{ productId: 'shirt', name: 'DiceCodes Formal Shirt', quantity: 1, rate: 800, taxPercent: 5 }] } },
-  { invoiceType: 'quotation', invoiceDate: '2026-11-04', data: { items: [{ productId: 'tee', name: 'DiceCodes Tee', quantity: 9, rate: 300 }] } },
+  { invoiceType: 'tax-invoice', invoiceDate: '2026-11-02', data: { items: [{ productId: 'pen', name: pen.name, quantity: 1, unitFactor: 12, unit: 'Box', rate: 120, taxPercent: 18 }, { name: 'Codegravy Infotech Formal Shirt', quantity: 2, rate: 800, taxPercent: 5 }, { name: 'Delivery', isCharge: true, quantity: 1, rate: 50 }] } },
+  { invoiceType: 'credit-note', invoiceDate: '2026-11-03', data: { items: [{ productId: 'shirt', name: 'Codegravy Infotech Formal Shirt', quantity: 1, rate: 800, taxPercent: 5 }] } },
+  { invoiceType: 'quotation', invoiceDate: '2026-11-04', data: { items: [{ productId: 'tee', name: 'Codegravy Infotech Tee', quantity: 9, rate: 300 }] } },
 ];
 const all = productSales(sales, products);
-eq(all.map((r) => [r.name, r.qty, r.revenue]).sort(), [['DiceCodes Formal Shirt', 1, 800], ['DiceCodes Gel Pen', 12, 120], ['DiceCodes Tee', 0, 0]].sort(),
+eq(all.map((r) => [r.name, r.qty, r.revenue]).sort(), [['Codegravy Infotech Formal Shirt', 1, 800], ['Codegravy Infotech Gel Pen', 12, 120], ['Codegravy Infotech Tee', 0, 0]].sort(),
   'boxes counted in pieces; a credit note takes off; a quotation sells nothing; delivery is not a product');
-eq(productSales(sales, products, { category: 'Garments' }).map((r) => r.name).sort(), ['DiceCodes Formal Shirt', 'DiceCodes Tee'], 'category Garments (by name or productId)');
-eq(productSales(sales, products, { brand: 'DiceCodes' }).map((r) => r.name), ['DiceCodes Gel Pen'], 'brand DiceCodes');
-eq(productSales(sales, products, { item: 'shirt' }).map((r) => r.name), ['DiceCodes Formal Shirt'], 'item name');
+eq(productSales(sales, products, { category: 'Garments' }).map((r) => r.name).sort(), ['Codegravy Infotech Formal Shirt', 'Codegravy Infotech Tee'], 'category Garments (by name or productId)');
+eq(productSales(sales, products, { brand: 'Codegravy Infotech' }).map((r) => r.name), ['Codegravy Infotech Gel Pen'], 'brand Codegravy Infotech');
+eq(productSales(sales, products, { item: 'shirt' }).map((r) => r.name), ['Codegravy Infotech Formal Shirt'], 'item name');
 
 console.log('\n[#142, #160] Where a serial number was bought and sold');
-const purchases = [{ date: '2026-10-01', supplierName: 'DiceCodes Distributors', invoiceNumber: 'DD-77', items: [{ name: 'DiceCodes Phone X', quantity: 2, serialNo: '356789012345671, 356789012345689' }] }];
-const sold = [{ invoiceType: 'tax-invoice', invoiceNumber: 'INV/26-27/0009', invoiceDate: '2026-10-09', clientName: 'Riya', data: { items: [{ name: 'DiceCodes Phone X', description: 'IMEI 356789012345689' }] } }];
+const purchases = [{ date: '2026-10-01', supplierName: 'Codegravy Infotech Distributors', invoiceNumber: 'DD-77', items: [{ name: 'Codegravy Infotech Phone X', quantity: 2, serialNo: '356789012345671, 356789012345689' }] }];
+const sold = [{ invoiceType: 'tax-invoice', invoiceNumber: 'INV/26-27/0009', invoiceDate: '2026-10-09', clientName: 'Riya', data: { items: [{ name: 'Codegravy Infotech Phone X', description: 'IMEI 356789012345689' }] } }];
 const trail = serialTrail('345689', purchases, sold);
-eq([trail.bought.length, trail.bought[0]?.invoiceNumber, trail.bought[0]?.supplierName], [1, 'DD-77', 'DiceCodes Distributors'], 'bought: the supplier bill');
+eq([trail.bought.length, trail.bought[0]?.invoiceNumber, trail.bought[0]?.supplierName], [1, 'DD-77', 'Codegravy Infotech Distributors'], 'bought: the supplier bill');
 eq([trail.sold.length, trail.sold[0]?.invoiceNumber, trail.sold[0]?.clientName], [1, 'INV/26-27/0009', 'Riya'], 'sold: the invoice whose line names it');
 eq(serialTrail('35', purchases, sold), { bought: [], sold: [] }, 'fewer than 3 characters: nothing (too many matches)');
 

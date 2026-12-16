@@ -17,7 +17,7 @@
 // (tested in scripts/backup-reminder-test.mjs).
 
 export const BACKUP_EVERY_DAYS = 7;
-export const BACKUP_COPY_KEY = 'freegstbill_backupCopy';
+export const BACKUP_COPY_KEY = 'vbill_backupCopy';
 
 const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
 const utc = (d) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));

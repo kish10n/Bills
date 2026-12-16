@@ -16,15 +16,14 @@ import { parseChangelog, whatsNewSlides, shouldShowWhatsNew } from '../utils/cha
 import { getPrintSettings } from '../utils/printSettings';
 import { APP_VERSION } from '../utils/problemLog';
 
-export const SEEN_KEY = 'freegstbill_lastSeenVersion';
-const REPO = 'https://github.com/IamRamgarhia/Free-GST-Billing-Software';
+export const SEEN_KEY = 'vbill_lastSeenVersion';
+const REPO = 'https://github.com/kish10n/Bills';
 const notesUrl = (version) => `${REPO}/releases/tag/v${encodeURIComponent(version)}`;
 
 // v1.10.88 - a thank-you slide for a version, written here (the CHANGELOG
-// slides are built from its titles only). Shown first, with a button to
-// Support & About when the app can open it.
+// slides are built from its titles only). Shown first.
 const THANKS = {
-  '1.10.88': "Bank & cash accounts and the balance sheet were our supporters' goal. Thank you to everyone who chipped in: it's free for everyone today.",
+  '1.10.88': "Bank & cash accounts and the balance sheet are now in V-Bill for every business.",
 };
 
 const LOOK = {
@@ -34,7 +33,7 @@ const LOOK = {
   security: { Icon: ShieldCheck, heading: 'Safer' },
 };
 
-export default function WhatsNewSlides({ entry, onClose, onOpenSupport }) {
+export default function WhatsNewSlides({ entry, onClose }) {
   const { slides, more } = whatsNewSlides(entry);
   const thanks = THANKS[entry.version];
   const all = [...(thanks ? [{ kind: 'thanks', text: thanks }] : []), ...slides, { kind: 'end' }];
@@ -72,12 +71,6 @@ export default function WhatsNewSlides({ entry, onClose, onOpenSupport }) {
             <>
               <h2 id="wns-title" className="wns-title">Thank you</h2>
               <p className="wns-text">{slide.text}</p>
-              {onOpenSupport && (
-                <p className="wns-text">
-                  <button type="button" className="btn btn-primary" onClick={() => { onClose(); onOpenSupport(); }}
-                    title="Open Support & About to support the next update by UPI, any amount">Support the next update</button>
-                </p>
-              )}
             </>
           ) : slide.kind === 'end' ? (
             <>
@@ -127,7 +120,7 @@ let slidesShown = false;
 export const whatsNewShownThisSession = () => slidesShown;
 
 // Mounted once in App. Fetches the notes only when they are to be shown.
-export function WhatsNewAfterUpdate({ blocked, onOpenSupport }) {
+export function WhatsNewAfterUpdate({ blocked }) {
   const [entry, setEntry] = useState(null);
   useEffect(() => { if (entry && !blocked) slidesShown = true; }, [entry, blocked]);
   useEffect(() => {
@@ -150,5 +143,5 @@ export function WhatsNewAfterUpdate({ blocked, onOpenSupport }) {
     return () => { live = false; };
   }, []);
   if (!entry || blocked) return null;
-  return <WhatsNewSlides entry={entry} onOpenSupport={onOpenSupport} onClose={() => { setSeen(APP_VERSION); setEntry(null); }} />;
+  return <WhatsNewSlides entry={entry} onClose={() => { setSeen(APP_VERSION); setEntry(null); }} />;
 }

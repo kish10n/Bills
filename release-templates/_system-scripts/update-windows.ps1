@@ -1,4 +1,4 @@
-# Free GST Billing - Windows updater.
+# V-Bill - Windows updater.
 #
 # Pulls the latest release ZIP from GitHub, extracts _system/ over
 # the existing one, re-runs npm install. Data folder is preserved.
@@ -19,7 +19,7 @@
 param([string]$InstallTo = '')
 
 $ErrorActionPreference = 'Stop'
-$Host.UI.RawUI.WindowTitle = 'Free GST Billing - Update'
+$Host.UI.RawUI.WindowTitle = 'V-Bill - Update'
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SystemDir = $ScriptDir
@@ -38,7 +38,7 @@ if ($InstallTo) {
 
 Write-Host ''
 Write-Host '  ============================================================'
-Write-Host '   Free GST Billing Software - Update'
+Write-Host '   V-Bill - Update'
 Write-Host '  ============================================================'
 Write-Host ''
 
@@ -47,20 +47,20 @@ $dataDir = Join-Path $SystemDir 'data'
 if (Test-Path $dataDir) {
   # v1.10.87 (#225) - Documents can be missing or moved (OneDrive): Windows
   # then gives an empty path and New-Item failed with "Could not find file
-  # 'FreeGSTBill Backups'", stopping the update. Try Documents, then the
+  # 'V-Bill Backups'", stopping the update. Try Documents, then the
   # user's own Documents folder, then a backups folder beside the app.
   $backupsHome = $null
   $candidates = @()
   $docs = [Environment]::GetFolderPath('MyDocuments')
-  if ($docs) { $candidates += (Join-Path $docs 'FreeGSTBill Backups') }
-  if ($env:USERPROFILE) { $candidates += (Join-Path (Join-Path $env:USERPROFILE 'Documents') 'FreeGSTBill Backups') }
+  if ($docs) { $candidates += (Join-Path $docs 'V-Bill Backups') }
+  if ($env:USERPROFILE) { $candidates += (Join-Path (Join-Path $env:USERPROFILE 'Documents') 'V-Bill Backups') }
   $candidates += (Join-Path $RootDir 'backups')
   foreach ($c in $candidates) {
     try {
       if (-not (Test-Path -LiteralPath $c)) { New-Item -ItemType Directory -Path $c -Force -ErrorAction Stop | Out-Null }
       # v1.10.87 (review) - it must also take a file (an offline OneDrive folder
       # exists but cannot be written to).
-      $probe = Join-Path $c ('.fgsb-write-test-' + [Guid]::NewGuid().ToString('N'))
+      $probe = Join-Path $c ('.vbill-write-test-' + [Guid]::NewGuid().ToString('N'))
       Set-Content -LiteralPath $probe -Value 'ok' -ErrorAction Stop
       Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
       $backupsHome = $c
@@ -93,7 +93,7 @@ if ($FromFolder) {
 # --- Step 2: Find latest release ---
 Write-Host '  Checking latest release from GitHub...'
 try {
-  $api = Invoke-RestMethod -Uri 'https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest' -Headers @{ 'User-Agent' = 'FreeGSTBill-Updater' }
+  $api = Invoke-RestMethod -Uri 'https://api.github.com/repos/kish10n/Bills/releases/latest' -Headers @{ 'User-Agent' = 'VBill-Updater' }
   $tag = $api.tag_name
   $zipAsset = $api.assets | Where-Object { $_.name -like '*.zip' } | Select-Object -First 1
   if (-not $zipAsset) {
@@ -123,8 +123,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $tmp)
 
 # The extract may contain either the pretty release structure
-# (root has Free GST Billing - WINDOWS.hta + _system/) or the source zipball
-# (root has IamRamgarhia-Free-GST-Billing-Software-HASH/).
+# (root has V-Bill - WINDOWS.hta + _system/) or the source zipball
+# (root has kish10n-Bills-HASH/).
 $extracted = Get-ChildItem -Path $tmp -Directory | Select-Object -First 1
 $candidateSystem = Join-Path $extracted.FullName '_system'
 if (Test-Path $candidateSystem) {
@@ -153,7 +153,7 @@ Get-ChildItem -Path $newSystem -Force | Where-Object { $keep -notcontains $_.Nam
   Copy-Item -Path $_.FullName -Destination $dest -Recurse -Force
 }
 # If the new release ships new launcher/HTA files at root, refresh those too
-Get-ChildItem -Path $sourceRoot -File | Where-Object { $_.Extension -match '\.(hta|command|sh)$' -or $_.Name -match '^Free GST Billing' } | ForEach-Object {
+Get-ChildItem -Path $sourceRoot -File | Where-Object { $_.Extension -match '\.(hta|command|sh)$' -or $_.Name -match '^V-Bill' } | ForEach-Object {
   Copy-Item -Path $_.FullName -Destination (Join-Path $RootDir $_.Name) -Force
 }
 # v1.10.83 - a clean update: files an older version had and this one does not
@@ -167,7 +167,7 @@ if ($shipped) {
   } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
   $rootNames = @(Get-ChildItem -Path $sourceRoot -File | ForEach-Object { $_.Name })
   Get-ChildItem -Path $RootDir -File | Where-Object {
-    ($_.Name -like 'Free GST Billing - *' -or $_.Name -eq 'READ ME FIRST.txt') -and $rootNames -notcontains $_.Name
+    ($_.Name -like 'V-Bill - *' -or $_.Name -eq 'READ ME FIRST.txt') -and $rootNames -notcontains $_.Name
   } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
 }
 

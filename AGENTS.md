@@ -17,12 +17,12 @@ Keep React and Node.js in JavaScript through deployment. After launch, try TypeS
 - `npm test` runs `test:unit`, a long chain of Node scripts. Run one directly: `node scripts/tax-test.mjs` (plain assertion scripts) or `node --test scripts/business-settings-test.mjs` (`node:test` scripts).
 - `npm run test:design` checks spacing and screenshot baselines for main screens at 1366x768 and 390x844; it needs `dist/` or `APP_URL`. Fix spacing failures in `src/index.css`, not by loosening the check. Use `npm run test:design -- --update` only for intended changes to `tests/design-baseline/`.
 - `npm run test:upgrade` checks that books created by the previous release still open; update `OLD_TAG` in `scripts/upgrade-check.mjs` after a release. `npm run test:install` installs Playwright Firefox.
-- Tests that write must use empty temp books via `FGSB_HOME`; never point them at repository `data/` or real books (ERR-114). `tests/smoke.mjs` requires `APP_URL` and refuses books with existing records. Server tests spawn their own copy on fixed test ports.
+- Tests that write must use empty temp books via `VBILL_HOME`; never point them at repository `data/` or real books (ERR-114). `tests/smoke.mjs` requires `APP_URL` and refuses books with existing records. Server tests spawn their own copy on fixed test ports.
 - Server holds a lock per books folder and exits if another copy is running on those books. Run release/build gates one at a time; `release-build/` and temp folders are overwritten.
 
 ## Architecture
 
-- `server.js` is the Express API (`/api/*`) and serves `dist/`. Books live in `APP_HOME` (first of `FGSB_HOME`, `home.txt`, repo/app folder) under `data/` as per-record JSON files, plus `Saved Invoices/` and `Trash/`. Use atomic `writeJSON` (tmp + rename) for writes. `data/` is gitignored.
+- `server.js` is the Express API (`/api/*`) and serves `dist/`. Books live in `APP_HOME` (first of `VBILL_HOME`, `home.txt`, repo/app folder) under `data/` as per-record JSON files, plus `Saved Invoices/` and `Trash/`. Use atomic `writeJSON` (tmp + rename) for writes. `data/` is gitignored.
 - `src/main.jsx` → `src/App.jsx`. All persistence goes through `src/store.js` (`apiFetch`). Shared invoice, tax, numbering, and business helpers live in `src/utils.js` and `src/utils/*.js`; `server.js` imports several of them directly, so those files must stay Node-safe (no DOM/browser-only imports).
 - Vite root is `src/`, so Vite's entry is `src/index.html`; the root `index.html` is the user-facing launcher. `public/` copies to `dist/`.
 - Node-only files under `src/utils/` must be added to the Node-globals override in `eslint.config.js` (it explicitly lists `appHome.js`, `phoneAccess.js`, etc.).
@@ -34,7 +34,7 @@ Keep React and Node.js in JavaScript through deployment. After launch, try TypeS
 
 - Store business records and product images. Keep each issued invoice’s number, date, seller and buyer details, items, prices, and taxes as issued. Issued invoices are snapshots: math changes apply only to newly saved lines, with old lines keeping the previous path (ERR-059); settings/bank changes must not rewrite old invoices (ERR-113).
 - Generate PDFs from the stored invoice when someone previews, prints, or downloads it. Keep existing PDF archives accessible when switching to on-demand generation. PDF capture must go through `src/utils/invoiceCanvas.js`, never call `html2canvas` directly.
-- Keep live data outside the checkout. Back up the books, product images, and staff accounts off the host. Use sample data in Git and tests: demo business `DiceCodes`, fake GSTIN `29ABCDE1234F1ZW`, fake customer data.
+- Keep live data outside the checkout. Back up the books, product images, and staff accounts off the host. Use sample data in Git and tests: demo business `Codegravy Infotech`, fake GSTIN `29ABCDE1234F1ZW`, fake customer data.
 - Keep older stored records loadable. When changing storage formats, verify existing records and backups (including business profile/logo data) still load.
 - Before changing launcher scripts, package/release building, or PDF/print code, read `docs/KNOWN_ERRORS.md`. Windows `.ps1`/`.bat`/`.cmd` scripts stay ASCII-only; `.sh`/`.command` stay LF; never build ZIPs with PowerShell `Compress-Archive`.
 

@@ -19,7 +19,7 @@ import HelpButton from './HelpButton';
 // (Ctrl+K search and links still open it). A feature switched off in
 // Settings -> Features is shown greyed, with a link there.
 
-const OPEN_EVENT = 'fgsb:customise-menu';
+const OPEN_EVENT = 'vbill:customise-menu';
 export const openCustomiseMenu = () => window.dispatchEvent(new Event(OPEN_EVENT));
 export const onOpenCustomiseMenu = (fn) => {
   window.addEventListener(OPEN_EVENT, fn);

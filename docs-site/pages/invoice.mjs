@@ -836,7 +836,7 @@ export default [
   <tr><td>Minimal</td><td>Simple, with no borders.</td></tr>
   <tr><td>Boxed grid</td><td>Every section in ruled boxes: your name large at the top, seller and document details side by side, Billing To and Shipping To, a Work Details line, and an item table filled with empty rows to a fixed height, like a printed quotation pad.</td></tr>
   <tr><td>Tally style</td><td>The Tally layout: reference and dispatch boxes beside your details (your logo, when Logo is on, small at their left), state names with their codes, taxes inside the item table, amount in words with E. &amp; O.E, an HSN/SAC tax summary, tax amount in words, your PAN, a declaration, and a "Customer's Seal and Signature" box.</td></tr>
-  <tr><td>Compact GST</td><td>Everything in one thin-lined frame with small text: the number, dates and place of supply in a grid, Bill To and Ship To side by side, the GST columns, then the totals, bank details, terms and signature. Fits many items on a page. Contributed by <a href="https://github.com/IamRamgarhia/Free-GST-Billing-Software/pull/291">mtk3281</a>.</td></tr>
+  <tr><td>Compact GST</td><td>Everything in one thin-lined frame with small text: the number, dates and place of supply in a grid, Bill To and Ship To side by side, the GST columns, then the totals, bank details, terms and signature. Fits many items on a page. Contributed by <a href="https://github.com/kish10n/Bills/pull/291">mtk3281</a>.</td></tr>
 </table>
 <figure class="pair">
   <img src="assets/img/design-tally.png" alt="A tax invoice in Tally style" loading="lazy">

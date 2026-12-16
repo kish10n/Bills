@@ -3,7 +3,7 @@
 // only: the invoice, its numbers and the PDF never depend on it.
 // Shape: { order: [card ids, top to bottom], closed: [card ids] }.
 export const CARD_IDS = ['type', 'client', 'items', 'details', 'terms'];
-export const CARD_LAYOUT_KEY = 'fgsb_invoiceCards';
+export const CARD_LAYOUT_KEY = 'vbill_invoiceCards';
 export const DEFAULT_CARD_LAYOUT = { order: CARD_IDS, closed: [] };
 
 const known = (list) => (Array.isArray(list) ? list : []).filter((id, i, a) => CARD_IDS.includes(id) && a.indexOf(id) === i);

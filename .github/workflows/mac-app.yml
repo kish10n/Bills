@@ -1,4 +1,4 @@
-# The Mac app: Free-GST-Billing-Mac.dmg, built and smoke-tested on GitHub's
+# The Mac app: V-Bill-Mac.dmg, built and smoke-tested on GitHub's
 # free macos-15 runner, by hand only. NOT attached to releases (14 Nov 2026):
 # without a paid Apple Developer ID, macOS says "Apple could not verify" and
 # offers Move to Bin. Mac users install with the Terminal line (install.sh),
@@ -32,11 +32,11 @@ jobs:
         run: bash scripts/build-mac-app.sh release-build/mac
 
       - name: Smoke test (open the DMG, start the app, API, stop, start again)
-        run: bash scripts/test-mac-app.sh release-build/mac/Free-GST-Billing-Mac.dmg
+        run: bash scripts/test-mac-app.sh release-build/mac/V-Bill-Mac.dmg
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Free-GST-Billing-Mac
-          path: release-build/mac/Free-GST-Billing-Mac.dmg
+          name: V-Bill-Mac
+          path: release-build/mac/V-Bill-Mac.dmg
           if-no-files-found: error
           compression-level: 0

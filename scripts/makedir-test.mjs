@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { makeDir, makeDirAsync } from '../src/utils/makeDir.js';
 
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-makedir-'));
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-makedir-'));
 try {
   const deep = path.join(root, 'a', 'b c', 'ਪੰਜਾਬ');
   makeDir(deep);

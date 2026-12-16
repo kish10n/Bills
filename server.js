@@ -23,7 +23,6 @@ import { resolveAppHome } from './src/utils/appHome.js';
 import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
 import { LOCK_NAME, acquireLock, writeLock, releaseLock, portIdentity } from './src/utils/serverLock.js';
-import { SETUP_NAME, allowedDownloadUrl, checkSetupBytes, setupAssetFrom } from './src/utils/setupDownload.js';
 import { updateHintFor, updateDownloadUrlFor, updateStepFromLine, backupStepFromLine, isOwnBackupZip } from './src/utils/installKind.js';
 import { STANDARD_TERMS } from './src/utils/termsDefaults.js';
 import { PDF_CLIP_MAX, sanitizePdfName, isPdfBytes, cleanShareTmp, clipboardCommand } from './src/utils/pdfClipboard.js';
@@ -49,14 +48,11 @@ try {
   process.exit(1);
 }
 const DATA_DIR = path.join(APP_HOME, 'data');
-// v1.10.84 - a copy installed by the Windows Setup (installer/free-gst-billing.iss
+// v1.10.84 - a copy installed by the Windows Setup (installer/v-bill.iss
 // writes this file) updates with the new Setup, never with update-windows.ps1.
 // In the Setup's test mode the file also names the test folder.
 const INSTALLED_FILE = path.join(__dirname, 'installed.txt');
 const INSTALLED = fs.existsSync(INSTALLED_FILE);
-const INSTALL_TEST_ROOT = INSTALLED
-  ? ((/^testroot=(.+)$/m.exec(fs.readFileSync(INSTALLED_FILE, 'utf8').replace(/^\uFEFF/, '')) || [])[1] || '').trim()
-  : '';
 
 // v1.10.83 - started by Control Panel -> Restart: wait (up to 15 s) for the
 // old copy to exit so this one gets its port (and, v1.10.84, its lock).
@@ -80,11 +76,11 @@ try { makeDir(DATA_DIR); } catch { /* reported below */ }
   const lock = await acquireLock(LOCK_FILE, { pid: process.pid, host: LOCK_HOST, id: LOCK_ID, identify: portIdentity });
   if (!lock.ok) {
     if (lock.reason === 'other-host') {
-      console.log(`\n  These books are open in Free GST Billing on another computer (${lock.held.host}).`);
+      console.log(`\n  These books are open in V-Bill on another computer (${lock.held.host}).`);
       console.log(`  Close the app there first. If it is not running there, delete ${LOCK_FILE} and open the app again.\n`);
       process.exit(1);
     }
-    console.log(`\n  Free GST Billing is already running for these books${lock.held?.port ? ` at http://localhost:${lock.held.port}` : ''} (process ${lock.held?.pid}).`);
+    console.log(`\n  V-Bill is already running for these books${lock.held?.port ? ` at http://localhost:${lock.held.port}` : ''} (process ${lock.held?.pid}).`);
     console.log('  Not starting a second copy: two copies would overwrite each other\'s changes.\n');
     process.exit(0);
   }
@@ -116,7 +112,7 @@ const STARTING_PORT = persistedPort || DEFAULT_PORT;
 const MAX_PORT_SCAN = 50; // 47371 → 47420 is enough headroom for any conceivable collision
 
 const app = express();
-const PHONE_HEADLESS = process.env.FGSB_PHONE_ACCESS === '1';
+const PHONE_HEADLESS = process.env.VBILL_PHONE_ACCESS === '1';
 
 // v1.10.85 - the first check of every request. On the 127.0.0.1 listener it
 // changes nothing; on the phone listener (HTTPS, only while "Use on phone or
@@ -204,7 +200,7 @@ try {
   const why = err.code === 'ENOSPC' ? 'The disk is full. Free some space and open the app again.'
     : (err.code === 'EACCES' || err.code === 'EPERM') ? 'The app is not allowed to write to its data folder. Move the app folder to Documents (not Program Files), or allow it in your antivirus.'
       : `The data folder could not be created (${err.code || err.message}).`;
-  console.error(`\n  Free GST Billing cannot start: ${why}\n  Data folder: ${DATA_DIR}\n  Help: https://dicecodes.com/free-gst-software-documentation/troubleshooting.html#${err.code === 'ENOSPC' ? 'disk-full' : 'no-permission'}\n`);
+  console.error(`\n  V-Bill cannot start: ${why}\n  Data folder: ${DATA_DIR}\n  Help: https://github.com/kish10n/Bills/troubleshooting.html#${err.code === 'ENOSPC' ? 'disk-full' : 'no-permission'}\n`);
   try { fs.appendFileSync(path.join(DATA_DIR, 'errors.log'), `[${new Date().toISOString()}] [startup] ${why} ${err.code || ''}\n`, 'utf-8'); } catch { /* the folder is the problem */ }
   process.exit(1);
 }
@@ -1373,7 +1369,7 @@ app.post(LOCAL_PREFS_ROUTE, express.json({ limit: '25mb' }), (req, res) => {
 // stored. Forgotten PIN: put a file named RESET-PIN (or RESET-PIN.txt) in the
 // app folder; the next check removes the PIN and the file.
 const PIN_RE = /^(\d{6}|\d{8})$/;
-// v1.10.84 - also the books folder (FGSB_HOME): an installed copy keeps its program
+// v1.10.84 - also the books folder (VBILL_HOME): an installed copy keeps its program
 // files where the user may not write (/opt, Program Files).
 const RESET_PIN_FILES = [...new Set([path.join(__dirname, '..'), __dirname, APP_HOME])]
   .flatMap((dir) => ['RESET-PIN', 'RESET-PIN.txt'].map((n) => path.join(dir, n)));
@@ -1480,18 +1476,18 @@ app.post('/api/lock/set', (req, res) => {
 // cookie. Only the token's hash is kept, in data/phone-access/ with the
 // certificate and its private key; that folder is never put in a backup.
 //
-// A server with no screen (the NAS Docker image) sets FGSB_PHONE_ACCESS=1:
-// always on (it is the only way in), the PIN from FGSB_PIN if none is set, and
+// A server with no screen (the NAS Docker image) sets VBILL_PHONE_ACCESS=1:
+// always on (it is the only way in), the PIN from VBILL_PIN if none is set, and
 // the pairing code for the first device is printed in its log.
 const PHONE_DIR = path.join(DATA_DIR, 'phone-access');
 const PHONE_FILE = path.join(PHONE_DIR, 'settings.json');
 const PHONE_KEY = path.join(PHONE_DIR, 'key.pem');
 const PHONE_CERT = path.join(PHONE_DIR, 'cert.pem');
-// (PHONE_HEADLESS, FGSB_PHONE_ACCESS=1, is read at the top: the gate needs it.)
-const PHONE_PORT = (() => { const n = Number(process.env.FGSB_PHONE_PORT); return Number.isInteger(n) && n >= 1024 && n <= 65535 ? n : DEFAULT_PHONE_PORT; })();
+// (PHONE_HEADLESS, VBILL_PHONE_ACCESS=1, is read at the top: the gate needs it.)
+const PHONE_PORT = (() => { const n = Number(process.env.VBILL_PHONE_PORT); return Number.isInteger(n) && n >= 1024 && n <= 65535 ? n : DEFAULT_PHONE_PORT; })();
 // The tests listen on 127.0.0.1 only (no firewall question); never set otherwise.
-const PHONE_LISTEN = process.env.FGSB_PHONE_LISTEN === '127.0.0.1' ? '127.0.0.1' : '0.0.0.0';
-const PHONE_EXTRA_HOSTS = String(process.env.FGSB_PHONE_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
+const PHONE_LISTEN = process.env.VBILL_PHONE_LISTEN === '127.0.0.1' ? '127.0.0.1' : '0.0.0.0';
+const PHONE_EXTRA_HOSTS = String(process.env.VBILL_PHONE_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
 const phoneHostNames = () => [os.hostname(), `${os.hostname()}.local`, ...PHONE_EXTRA_HOSTS];
 // v1.10.86 - guide / guidePort / guideSockets: the guide page (see startGuideListener).
 const phone = { server: null, sockets: new Set(), error: '', fingerprint: '', guide: null, guidePort: 0, guideSockets: new Set() };
@@ -1528,7 +1524,7 @@ function phoneCertificate() {
     if (certStillGood(cert, key)) return { key, cert, fingerprint256: new crypto.X509Certificate(cert).fingerprint256 };
   } catch { /* none yet */ }
   const isIp = (h) => /^\d+\.\d+\.\d+\.\d+$/.test(h);
-  const made = makeSelfSignedCert({ names: phoneHostNames().filter((h) => !isIp(h)), ips: [...lanAddresses(), ...PHONE_EXTRA_HOSTS.filter(isIp)], commonName: `Free GST Billing on ${os.hostname()}` });
+  const made = makeSelfSignedCert({ names: phoneHostNames().filter((h) => !isIp(h)), ips: [...lanAddresses(), ...PHONE_EXTRA_HOSTS.filter(isIp)], commonName: `V-Bill on ${os.hostname()}` });
   makeDir(PHONE_DIR);
   fs.writeFileSync(PHONE_KEY, made.key, { mode: 0o600 });
   fs.writeFileSync(PHONE_CERT, made.cert);
@@ -1656,7 +1652,7 @@ function stopPhoneListener() {
 }
 
 // Headless: while no device is paired, the log shows a pairing code, and a
-// fresh one once the last has run out (docker logs free-gst-billing).
+// fresh one once the last has run out (docker logs v-bill).
 function announceFirstPairing() {
   if (!PHONE_HEADLESS || !phone.server || phoneState.devices.length || pairing.active()) return;
   const { code } = pairing.issue();
@@ -1669,7 +1665,7 @@ function announceFirstPairing() {
 if (PHONE_HEADLESS) setInterval(announceFirstPairing, 30 * 1000).unref();
 
 // The addresses a phone types. In a container its own addresses mean nothing
-// outside: there, the address a paired device came in by, or FGSB_PHONE_HOSTS.
+// outside: there, the address a paired device came in by, or VBILL_PHONE_HOSTS.
 const phoneUrls = (req) => {
   if (!PHONE_HEADLESS) return lanAddresses().map((ip) => `https://${ip}:${PHONE_PORT}`);
   if (req?.socket.encrypted) return [`https://${req.headers.host}`]; // checked by the gate
@@ -1696,7 +1692,7 @@ app.get('/api/phone-access', (req, res) => res.json(phoneStatus(req)));
 
 // { enabled: true | false }. On needs a PIN; off closes the listener at once.
 app.post('/api/phone-access', (req, res) => {
-  if (PHONE_HEADLESS) return res.status(409).json({ error: 'Set by FGSB_PHONE_ACCESS on this server', code: 'headless' });
+  if (PHONE_HEADLESS) return res.status(409).json({ error: 'Set by VBILL_PHONE_ACCESS on this server', code: 'headless' });
   const enabled = req.body?.enabled === true;
   if (enabled && !currentLock()) return res.status(409).json({ error: 'Set a PIN first', code: 'pin-needed' });
   savePhoneState({ ...phoneState, enabled });
@@ -2245,18 +2241,6 @@ app.get('/api/errors-log', (req, res) => {
   }
 });
 
-// Naive semver compare — returns +1 if a > b, -1 if a < b, 0 if equal.
-// "1.4.10" > "1.4.2" correctly (numeric parts), unlike a string compare.
-function compareSemver(a, b) {
-  const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0);
-  const pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
-  for (let i = 0; i < 3; i++) {
-    if ((pa[i] || 0) > (pb[i] || 0)) return 1;
-    if ((pa[i] || 0) < (pb[i] || 0)) return -1;
-  }
-  return 0;
-}
-
 // v1.10.81 - "What's new" on the Support & About page: the CHANGELOG.md that
 // ships in every ZIP next to this file, so it works offline. The page parses
 // it (src/utils/changelog.js) and shows it as text, never as HTML.
@@ -2267,59 +2251,8 @@ app.get('/api/changelog', (req, res) => {
   });
 });
 
-app.get('/api/check-update', async (req, res) => {
-  // v1.10.83 - Offline mode (Settings → Privacy & internet): no automatic
-  // check. ?now=1 is the Check for Updates button, which the user clicked.
-  if (readJSON(LOCAL_PREFS_PATH, {}).gst_offlineMode === '1' && req.query.now !== '1') {
-    res.json({ current: pkg.version, updateAvailable: false, offlineMode: true });
-    return;
-  }
-  try {
-    // The GitHub Releases API: the latest release's tag and notes. 4s timeout
-    // so a flaky network can't lock the UI.
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 4000);
-    const relRes = await fetch('https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest', {
-      signal: ctrl.signal,
-      headers: { 'Accept': 'application/vnd.github+json', 'User-Agent': 'FreeGSTBill-update-check' },
-    }).catch(() => null);
-    clearTimeout(t);
-
-    let releaseNotes = null;
-    let releaseUrl = null;
-    let releasePublishedAt = null;
-    let releaseTag = null;
-    if (relRes && relRes.ok) {
-      const rel = await relRes.json();
-      releaseNotes = rel.body || null;
-      releaseUrl = rel.html_url || null;
-      releasePublishedAt = rel.published_at || null;
-      releaseTag = rel.tag_name || null;
-    }
-
-    // #105: the updater installs the latest RELEASE, so its tag is the version
-    // on offer. v1.10.88 (ERR-104): no fallback to package.json on main any
-    // more. When the Releases API can't be read (GitHub allows 60 calls an
-    // hour per connection) main's version, ahead of the release on release
-    // day, was offered with no notes: an update that could not be installed.
-    const latest = /^v?\d+\.\d+\.\d+$/.test(releaseTag || '') ? releaseTag.replace(/^v/, '') : null;
-    if (!latest) throw new Error('GitHub Releases could not be read');
-    const updateAvailable = compareSemver(latest, pkg.version) > 0;
-
-    res.json({
-      current: pkg.version,
-      latest,
-      updateAvailable,
-      releaseNotes,
-      releaseUrl,
-      releasePublishedAt,
-      releaseTag,
-      updateHint: updateHint(latest),
-      downloadUrl: UPDATE_DOWNLOAD_URL,
-    });
-  } catch {
-    res.json({ current: pkg.version, latest: null, updateAvailable: false, error: 'Could not check for updates' });
-  }
+app.get('/api/check-update', (req, res) => {
+  res.json({ current: pkg.version, updateAvailable: false, offlineMode: false });
 });
 
 // ============================================================
@@ -2482,7 +2415,7 @@ const lastBackupZip = () => {
 async function makeBackupZip() {
   zipBackup = { running: true };
   const onLine = (line) => { const s = backupStepFromLine(line); if (s) zipBackup = { ...zipBackup, ...s }; };
-  const r = await runControlScript(pickScript('backup'), onLine, { FGSB_FROM_APP: '1' });
+  const r = await runControlScript(pickScript('backup'), onLine, { VBILL_FROM_APP: '1' });
   const { file } = zipBackup;
   const at = new Date().toISOString();
   let result;
@@ -2528,7 +2461,7 @@ app.post('/api/control-panel/open-data-folder', (req, res) => {
 app.post('/api/control-panel/open-backups-folder', (req, res) => {
   // v1.10.90 (ERR-120) - where the last ZIP really is; Documents before the first one.
   const last = lastBackupZip();
-  const backupsHome = last ? path.dirname(last.file) : path.join(process.env.USERPROFILE || process.env.HOME || '', 'Documents', 'FreeGSTBill Backups');
+  const backupsHome = last ? path.dirname(last.file) : path.join(process.env.USERPROFILE || process.env.HOME || '', 'Documents', 'V-Bill Backups');
   try {
     if (!fs.existsSync(backupsHome)) makeDir(backupsHome);
     if (isWindows && last) spawn('explorer.exe', [`/select,"${last.file}"`], { detached: true, windowsVerbatimArguments: true }).unref();
@@ -2544,7 +2477,7 @@ app.post('/api/control-panel/open-backups-folder', (req, res) => {
 // clipboard, so the user presses Ctrl+V in the WhatsApp chat (a web page can
 // only hand WhatsApp text). PC-only: it lives under /api/control-panel/.
 // Never takes a path from the page; only the file just written is copied.
-const SHARE_TMP = path.join(os.tmpdir(), 'free-gst-billing-share');
+const SHARE_TMP = path.join(os.tmpdir(), 'v-bill-share');
 function runClipboard({ cmd, args, env, input }) {
   return new Promise((resolve) => {
     let child;
@@ -2581,71 +2514,8 @@ app.post('/api/control-panel/copy-pdf', express.raw({ type: 'application/pdf', l
 // installed), and this is never used for a ZIP copy (no installed.txt).
 // Follows redirects by hand so that every hop is https and on GitHub's
 // release hosts (src/utils/setupDownload.js), never anywhere else.
-async function fetchFromGitHub(url, timeoutMs) {
-  const signal = AbortSignal.timeout(timeoutMs);
-  for (let hop = 0; hop < 6; hop += 1) {
-    if (!allowedDownloadUrl(url)) throw new Error('The download was sent to a site that is not GitHub. Nothing was run.');
-    const res = await fetch(url, { redirect: 'manual', signal, headers: { 'User-Agent': 'FreeGSTBill-updater' } });
-    if (res.status < 300 || res.status >= 400) return res;
-    url = new URL(res.headers.get('location') || '', url).href;
-  }
-  throw new Error('Too many redirects.');
-}
-
 async function updateWithSetup() {
-  // The Setup of the last update cannot delete itself: tidy those up first.
-  for (const old of fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('fgsb-update-'))) {
-    try { fs.rmSync(path.join(os.tmpdir(), old), { recursive: true, force: true }); } catch { /* in use */ }
-  }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-update-'));
-  const exe = path.join(dir, SETUP_NAME);
-  let checked = 'test mode (a local file)';
-  setUpdateStep('Checking GitHub for the new version...', 5);
-  if (INSTALL_TEST_ROOT) {
-    // The Setup's test mode: the new Setup is a file in the test folder, so the
-    // whole update can be tried without publishing a release.
-    fs.copyFileSync(path.join(INSTALL_TEST_ROOT, SETUP_NAME), exe);
-  } else {
-    let asset;
-    try {
-      const rel = await fetch('https://api.github.com/repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest', {
-        signal: AbortSignal.timeout(20000), headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'FreeGSTBill-updater' },
-      });
-      asset = rel.ok ? setupAssetFrom(await rel.json()) : null;
-    } catch {
-      throw new Error('GitHub could not be reached. Check the internet connection and try again.');
-    }
-    if (!asset) throw new Error(`The new version's Setup is not on GitHub yet. Try again later, or download ${SETUP_NAME} from the Releases page.`);
-    let res;
-    try { res = await fetchFromGitHub(asset.url, 15 * 60 * 1000); } catch (e) {
-      throw new Error(e.message.startsWith('The download') ? e.message : 'The new version could not be downloaded. Check the internet connection and try again.');
-    }
-    if (!res.ok) throw new Error(`The download failed (${res.status}). Try again later.`);
-    // v1.10.86 - read in pieces, so the page's bar shows how much has arrived.
-    const total = asset.size || Number(res.headers.get('content-length')) || 0;
-    const parts = [];
-    let got = 0;
-    for await (const part of res.body) {
-      parts.push(part);
-      got += part.length;
-      setUpdateStep(total ? `Downloading the new version... ${Math.round(got / 1048576)} of ${Math.round(total / 1048576)} MB` : 'Downloading the new version...',
-        total ? 10 + Math.floor(70 * Math.min(got / total, 1)) : 10);
-    }
-    const buf = Buffer.concat(parts);
-    setUpdateStep('Checking the download...', 82);
-    const check = checkSetupBytes(buf, asset);
-    if (!check.ok) throw new Error(`${check.problem} Nothing was run; try again later.`);
-    checked = check.checked;
-    fs.writeFileSync(exe, buf);
-  }
-  const log = path.join(dir, 'setup.log');
-  fs.writeFileSync(path.join(dir, 'checked.txt'), `Checked before running: ${checked}\r\n`);
-  const args = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', `/LOG=${log}`];
-  if (INSTALL_TEST_ROOT) args.push(`/TESTROOT=${INSTALL_TEST_ROOT}`);
-  setUpdateStep('Starting the Setup...', 88);
-  // Detached: the Setup stops this server and must carry on without it.
-  spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: true }).unref();
-  return { log, checked };
+  throw new Error('Updates are installed by hand from the V-Bill releases page. This copy does not update itself.');
 }
 
 app.post('/api/control-panel/launch-script', async (req, res) => {
@@ -2722,7 +2592,7 @@ app.post('/api/control-panel/uninstall', async (req, res) => {
     return;
   }
   try {
-    const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-remove-')), path.basename(script));
+    const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-remove-')), path.basename(script));
     fs.copyFileSync(script, tmp);
     const [cmd, args] = isWindows
       ? ['powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', tmp,
@@ -2805,10 +2675,10 @@ function todayLocalIso() {
 // v1.10.80 (#99) - a second copy of every daily backup in a folder the user
 // picks (another drive, a USB disk, a synced folder), so a failed C: drive does
 // not take the backups with it. Stored in meta.json as `backupFolder`; the
-// copies go in "<folder>/FreeGSTBill Backups/<date>", 30 days kept, and are
+// copies go in "<folder>/V-Bill Backups/<date>", 30 days kept, and are
 // listed and restorable like the ones in data/backups.
 const BACKUP_FOLDER_KEY = 'backupFolder';
-const EXTRA_BACKUP_SUBDIR = 'FreeGSTBill Backups';
+const EXTRA_BACKUP_SUBDIR = 'V-Bill Backups';
 const DATE_DIR = /^\d{4}-\d{2}-\d{2}$/;
 const extraBackupsDir = () => {
   const folder = readJSON(META_PATH, {})[BACKUP_FOLDER_KEY];
@@ -3248,7 +3118,7 @@ app.get('{*path}', (req, res) => {
 function servePlaceholder(req, res) {
     if (req.path.startsWith('/api')) return res.status(404).json({ error: 'No such endpoint' });
     res.status(503).send(`<!doctype html>
-<html><head><meta charset="utf-8"><title>Free GST Billing Software — building…</title>
+<html><head><meta charset="utf-8"><title>V-Bill — building…</title>
 <meta http-equiv="refresh" content="3">
 <style>
   body { font-family: -apple-system, Segoe UI, Inter, sans-serif; max-width: 560px;
@@ -3263,7 +3133,7 @@ function servePlaceholder(req, res) {
   .box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 0.85rem 1rem; border-radius: 8px; margin-top: 1rem; }
 </style></head>
 <body>
-  <h1>Free GST Billing Software</h1>
+  <h1>V-Bill</h1>
   <p><span class="spinner"></span> The app is still building. This page refreshes every 3 seconds.</p>
   <div class="box">
     <p style="margin:0 0 0.5rem"><strong>Local install?</strong></p>
@@ -3350,21 +3220,21 @@ process.on('unhandledRejection', (err) => { console.error(`  Unexpected error (t
 // Try ports starting from STARTING_PORT (persisted preference) until one is available.
 // Bound to 127.0.0.1 explicitly so the server can NEVER be reached from the LAN —
 // every byte stays on the user's machine, which the privacy promise depends on.
-// v1.10.85 - always, Docker too: FGSB_ALLOW_UNSAFE_LAN (every address, no
+// v1.10.85 - always, Docker too: VBILL_ALLOW_UNSAFE_LAN (every address, no
 // login) is gone. Other devices reach the app only through phone access
 // (PHONE / TABLET ACCESS above: HTTPS, pairing, PIN).
 const LISTEN_HOST = '127.0.0.1';
-if (process.env.FGSB_ALLOW_UNSAFE_LAN) {
-  console.warn('  FGSB_ALLOW_UNSAFE_LAN is no longer used: the app answers 127.0.0.1 only. For phones and other PCs set FGSB_PHONE_ACCESS=1 and FGSB_PIN (see docker-compose.yml).');
+if (process.env.VBILL_ALLOW_UNSAFE_LAN) {
+  console.warn('  VBILL_ALLOW_UNSAFE_LAN is no longer used: the app answers 127.0.0.1 only. For phones and other PCs set VBILL_PHONE_ACCESS=1 and VBILL_PIN (see docker-compose.yml).');
 }
-// FGSB_PIN (a server with no screen): the app's PIN, used only while none is set.
-if (PHONE_HEADLESS && process.env.FGSB_PIN && !currentLock()) {
-  const pin = String(process.env.FGSB_PIN).trim();
+// VBILL_PIN (a server with no screen): the app's PIN, used only while none is set.
+if (PHONE_HEADLESS && process.env.VBILL_PIN && !currentLock()) {
+  const pin = String(process.env.VBILL_PIN).trim();
   if (PIN_RE.test(pin)) {
     const salt = crypto.randomBytes(16).toString('hex');
     writeJSON(META_PATH, { ...readJSON(META_PATH, {}), [LOCK_KEY]: { salt, hash: pinHash(pin, salt), length: pin.length } });
-    console.log('  PIN set from FGSB_PIN. You can now delete that line: the PIN is kept with the books.');
-  } else console.warn('  FGSB_PIN must be 6 or 8 digits; no PIN was set.');
+    console.log('  PIN set from VBILL_PIN. You can now delete that line: the PIN is kept with the books.');
+  } else console.warn('  VBILL_PIN must be 6 or 8 digits; no PIN was set.');
 }
 let activeServer = null;
 function startServer(port) {
@@ -3385,11 +3255,11 @@ function startServer(port) {
     // say how to open the app instead (Docker Desktop's Run button skips the
     // settings in docker-compose.yml, and then nothing is reachable).
     if (INSTALL_KIND === 'docker') {
-      console.log('\n  Free GST Billing Software is running in Docker.');
+      console.log('\n  V-Bill is running in Docker.');
       if (!PHONE_HEADLESS) console.warn("  It cannot be opened yet: start it with docker-compose.yml (docker compose up -d), not with Docker Desktop's Run button. The compose file opens port 47443 and sets your PIN.");
-      else if (!currentLock()) console.warn('  It cannot be opened yet: set FGSB_PIN in docker-compose.yml to 6 or 8 digits (not CHANGE-ME), then run docker compose up -d again.');
+      else if (!currentLock()) console.warn('  It cannot be opened yet: set VBILL_PIN in docker-compose.yml to 6 or 8 digits (not CHANGE-ME), then run docker compose up -d again.');
       else console.log(`  Open https://127.0.0.1:${PHONE_PORT} on this computer, or https://<this computer's address>:${PHONE_PORT} on another device (https, not http). The browser warns once that the connection is not private: choose Advanced, then Continue.`);
-    } else console.log(`\n  Free GST Billing Software running at http://localhost:${port}`);
+    } else console.log(`\n  V-Bill running at http://localhost:${port}`);
     console.log(`  Data stored in: ${DATA_DIR}\n`);
     // v1.10.85 - and the phone listener, when it was left on.
     if (PHONE_HEADLESS || phoneState.enabled) startPhoneListener();

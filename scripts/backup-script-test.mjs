@@ -33,10 +33,10 @@ test('only a backup ZIP on this computer is ever opened', () => {
 const skip = process.platform !== 'win32' && 'Windows only';
 const scripts = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'release-templates', '_system-scripts');
 const run = (name, env) => spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(scripts, name)],
-  { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, FGSB_FROM_APP: '1', ...env }, timeout: 120000 });
+  { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, VBILL_FROM_APP: '1', ...env }, timeout: 120000 });
 
 test('the ZIP holds the books only, says where it is, and restores', { skip }, () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-backup-test-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-backup-test-'));
   try {
     const home = path.join(root, 'home');
     const data = path.join(home, 'data');
@@ -51,7 +51,7 @@ test('the ZIP holds the books only, says where it is, and restores', { skip }, (
     put('port.txt', '47000');
     put('server.lock', '{}');
 
-    const b = run('backup-windows.ps1', { FGSB_HOME: home, FGSB_BACKUP_TO: to });
+    const b = run('backup-windows.ps1', { VBILL_HOME: home, VBILL_BACKUP_TO: to });
     assert.equal(b.status, 0, b.stdout + b.stderr);
     const steps = Object.assign({}, ...b.stdout.split(/\r?\n/).map(backupStepFromLine).filter(Boolean));
     assert.equal(steps.folder, to);
@@ -62,7 +62,7 @@ test('the ZIP holds the books only, says where it is, and restores', { skip }, (
 
     put('profile.json', '{"name":"CHANGED"}');
     put('bills/later.json', '{}');
-    const r = run('restore-windows.ps1', { FGSB_HOME: home, FGSB_RESTORE_ZIP: steps.file });
+    const r = run('restore-windows.ps1', { VBILL_HOME: home, VBILL_RESTORE_ZIP: steps.file });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     const read = (rel) => fs.readFileSync(path.join(data, rel), 'utf8');
     assert.equal(read('profile.json'), '{"name":"BOOKS"}');
@@ -78,7 +78,7 @@ test('the ZIP holds the books only, says where it is, and restores', { skip }, (
       'profile.json': strToU8('{"name":"OLD ZIP"}'), 'backups/2026-11-01/profile.json': strToU8('older'),
       'backups/2026-12-01/profile.json': strToU8('not this'), 'backups/last-zip.json': strToU8('planted'), 'phone-access/key.pem': strToU8('planted'),
     }));
-    const o = run('restore-windows.ps1', { FGSB_HOME: home, FGSB_RESTORE_ZIP: old });
+    const o = run('restore-windows.ps1', { VBILL_HOME: home, VBILL_RESTORE_ZIP: old });
     assert.equal(o.status, 0, o.stdout + o.stderr);
     assert.equal(read('profile.json'), '{"name":"OLD ZIP"}');
     assert.equal(read('backups/2026-11-01/profile.json'), 'older');

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds "Free GST Billing.app" and Free-GST-Billing-Mac.dmg (drag to
+# Builds "V-Bill.app" and V-Bill-Mac.dmg (drag to
 # Applications). Runs on macOS (GitHub's free macos-15 runner:
 # .github/workflows/mac-app.yml). No Apple Developer account: the app is
 # ad-hoc signed as the very last step, so users click Open Anyway once.
@@ -12,7 +12,7 @@
 #   NODE_VERSION  e.g. v22.21.1 (default: the newest Node 22)
 #
 # The app:
-#   Contents/MacOS/FreeGSTBilling     tiny universal program: runs launcher.sh
+#   Contents/MacOS/VBill     tiny universal program: runs launcher.sh
 #   Contents/MacOS/node               universal Node 22 (arm64 + x86_64, lipo)
 #   Contents/Resources/launcher.sh    packaging/mac/launcher.sh
 #   Contents/Resources/app/           the release's _system (server, dist, packages)
@@ -21,8 +21,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/release-build/mac}"
-DMG_NAME='Free-GST-Billing-Mac.dmg'
-APP_NAME='Free GST Billing'
+DMG_NAME='V-Bill-Mac.dmg'
+APP_NAME='V-Bill'
 NODE_MAJOR=22
 
 [ "$(uname -s)" = Darwin ] || { echo "Run this on macOS (it needs lipo, codesign and hdiutil)." >&2; exit 1; }
@@ -40,7 +40,7 @@ SYSTEM="${SYSTEM_DIR:-}"
 if [ -z "$SYSTEM" ]; then
   [ -d "$ROOT/node_modules" ] || (cd "$ROOT" && npm ci --no-audit --no-fund)
   (cd "$ROOT" && npm run build && node scripts/build-release-zip.mjs --no-zip "--outDir=$WORK/stage")
-  SYSTEM="$WORK/stage/Free-GST-Billing/_system"
+  SYSTEM="$WORK/stage/V-Bill/_system"
 fi
 [ -f "$SYSTEM/server.js" ] || { echo "No server.js in $SYSTEM" >&2; exit 1; }
 
@@ -94,7 +94,7 @@ int main(void) {
   return 1;
 }
 EOF
-clang -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -O2 -o "$APP/Contents/MacOS/FreeGSTBilling" "$WORK/main.c"
+clang -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -O2 -o "$APP/Contents/MacOS/VBill" "$WORK/main.c"
 
 # ---- icon, from the app's own PNG ----
 ICONSET="$WORK/AppIcon.iconset"
@@ -115,8 +115,8 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleDisplayName</key><string>$APP_NAME</string>
   <key>CFBundleName</key><string>$APP_NAME</string>
-  <key>CFBundleExecutable</key><string>FreeGSTBilling</string>
-  <key>CFBundleIdentifier</key><string>com.dicecodes.freegstbilling</string>
+  <key>CFBundleExecutable</key><string>VBill</string>
+  <key>CFBundleIdentifier</key><string>com.codegravy.vbill</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -125,7 +125,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.business</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSHumanReadableCopyright</key><string>DiceCodes. MIT License.</string>
+  <key>NSHumanReadableCopyright</key><string>Codegravy Infotech. MIT License.</string>
 </dict>
 </plist>
 EOF

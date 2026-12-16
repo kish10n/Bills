@@ -1,4 +1,4 @@
-# Free GST Billing - Windows start-server + open-browser.
+# V-Bill - Windows start-server + open-browser.
 #
 # Invoked by the HTA launcher's "Open App" button and by the
 # Desktop shortcut. Idempotent - safe to click multiple times.
@@ -16,25 +16,25 @@
 # reloads by itself).
 # v1.10.84 - -PrintUrl starts (or finds) the server like the icon does, opens
 # nothing and prints "URL=http://localhost:<port>/"; a problem is printed and
-# the exit code is 1. The Setup's own window (Free GST Billing.exe) uses it.
+# the exit code is 1. The Setup's own window (V-Bill.exe) uses it.
 
 param([switch]$AppWindow, [switch]$Hidden, [switch]$NoWindow, [switch]$PrintUrl)
 if ($PrintUrl) { try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { } }
 
 $ErrorActionPreference = 'Continue'
-$Host.UI.RawUI.WindowTitle = 'Free GST Billing - Server'
+$Host.UI.RawUI.WindowTitle = 'V-Bill - Server'
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SystemDir = $ScriptDir
 
 # v1.10.84 - the Windows Setup keeps the books (data, Saved Invoices, Trash)
 # in the folder the user chose, named in home.txt; without home.txt they are
-# next to this script, as in the ZIP (FGSB_HOME, if set, wins: the same order
+# next to this script, as in the ZIP (VBILL_HOME, if set, wins: the same order
 # as server.js). installed.txt marks a Setup install: it carries its own
 # Node.js and packages, and none of the ZIP tidy-ups apply.
 $HomeDir = $SystemDir
 $homeTxt = Join-Path $SystemDir 'home.txt'
-if ($env:FGSB_HOME) { $HomeDir = $env:FGSB_HOME.Trim() }
+if ($env:VBILL_HOME) { $HomeDir = $env:VBILL_HOME.Trim() }
 elseif (Test-Path -LiteralPath $homeTxt) {
   $h = [string](Get-Content -LiteralPath $homeTxt -Encoding UTF8 -TotalCount 1)
   if ($h.Trim()) { $HomeDir = $h.Trim() }
@@ -44,10 +44,10 @@ function Get-NormPath([string]$p) {
   try { return ([IO.Path]::GetFullPath($p)).TrimEnd('\').ToLower() } catch { return $p.TrimEnd('\').ToLower() }
 }
 # A Setup copy never keeps books in its program folder (src/utils/appHome.js).
-$HomeMissing = $Installed -and (-not $env:FGSB_HOME) -and ((Get-NormPath $HomeDir) -eq (Get-NormPath $SystemDir))
+$HomeMissing = $Installed -and (-not $env:VBILL_HOME) -and ((Get-NormPath $HomeDir) -eq (Get-NormPath $SystemDir))
 
-# v1.10.69 - the Windows launcher was renamed from "Free GST Billing.hta" to
-# "Free GST Billing - WINDOWS.hta". An update to this version is carried out
+# v1.10.69 - the Windows launcher was renamed from "V-Bill.hta" to
+# "V-Bill - WINDOWS.hta". An update to this version is carried out
 # by the PREVIOUS version's updater, which copies the new launcher in but
 # knows nothing of the rename: it leaves the old file beside the new one, and
 # the Desktop and Start-Menu shortcuts still pointing at the old one. That
@@ -62,8 +62,8 @@ $HomeMissing = $Installed -and (-not $env:FGSB_HOME) -and ((Get-NormPath $HomeDi
 # broken shortcut.
 function Move-ToRenamedLauncher {
   $RootDir = Split-Path -Parent $SystemDir
-  $oldHta = Join-Path $RootDir 'Free GST Billing.hta'
-  $newHta = Join-Path $RootDir 'Free GST Billing - WINDOWS.hta'
+  $oldHta = Join-Path $RootDir 'V-Bill.hta'
+  $newHta = Join-Path $RootDir 'V-Bill - WINDOWS.hta'
   if (-not ((Test-Path -LiteralPath $oldHta) -and (Test-Path -LiteralPath $newHta))) { return }
   try {
     $wsh = New-Object -ComObject WScript.Shell
@@ -98,7 +98,7 @@ if (-not $Installed) { Move-ToRenamedLauncher }
 # app icons. Others (another copy, anything the user made) are left alone.
 function Move-IconsToApp {
   if ((Split-Path -Leaf $SystemDir) -ne '_system') { return }
-  $hta = Join-Path (Split-Path -Parent $SystemDir) 'Free GST Billing - WINDOWS.hta'
+  $hta = Join-Path (Split-Path -Parent $SystemDir) 'V-Bill - WINDOWS.hta'
   try {
     . (Join-Path $SystemDir 'app-shortcut.ps1')
     $wsh = New-Object -ComObject WScript.Shell
@@ -126,7 +126,7 @@ function Remove-ObsoleteFiles {
   # own folder.
   if ((Split-Path -Leaf $SystemDir) -ne '_system') { return }
   $RootDir = Split-Path -Parent $SystemDir
-  $hta = Join-Path $RootDir 'Free GST Billing - WINDOWS.hta'
+  $hta = Join-Path $RootDir 'V-Bill - WINDOWS.hta'
   if (-not (Test-Path -LiteralPath $hta)) { return }   # not the current layout: leave everything
   # Anything a shortcut still points at stays (an old Start-Menu or Startup
   # shortcut would otherwise be left pointing at nothing).
@@ -142,15 +142,15 @@ function Remove-ObsoleteFiles {
   } catch { return }   # cannot tell what is still in use: leave everything
   $obsolete = @(
     # renamed launchers (v1.10.69); the old .hta is handled above, once no shortcut uses it
-    @{ old = 'Free GST Billing.command'; now = 'Free GST Billing - MAC.command' },
-    @{ old = 'Free GST Billing.sh';      now = 'Free GST Billing - LINUX.sh' },
+    @{ old = 'V-Bill.command'; now = 'V-Bill - MAC.command' },
+    @{ old = 'V-Bill.sh';      now = 'V-Bill - LINUX.sh' },
     # batch launchers from before the one-file launcher (v1.10.44)
-    @{ old = 'Install FreeGSTBill.bat';  now = 'Free GST Billing - WINDOWS.hta' },
-    @{ old = 'Start FreeGSTBill.bat';    now = 'Free GST Billing - WINDOWS.hta' },
-    @{ old = 'Stop FreeGSTBill.bat';     now = 'Free GST Billing - WINDOWS.hta' },
-    @{ old = 'Update FreeGSTBill.bat';   now = 'Free GST Billing - WINDOWS.hta' },
-    @{ old = 'start-freegstbill.bat';    now = 'Free GST Billing - WINDOWS.hta' },
-    @{ old = 'start-server-silent.bat';  now = 'Free GST Billing - WINDOWS.hta' }
+    @{ old = 'Install VBill.bat';  now = 'V-Bill - WINDOWS.hta' },
+    @{ old = 'Start VBill.bat';    now = 'V-Bill - WINDOWS.hta' },
+    @{ old = 'Stop VBill.bat';     now = 'V-Bill - WINDOWS.hta' },
+    @{ old = 'Update VBill.bat';   now = 'V-Bill - WINDOWS.hta' },
+    @{ old = 'start-vbill.bat';    now = 'V-Bill - WINDOWS.hta' },
+    @{ old = 'start-server-silent.bat';  now = 'V-Bill - WINDOWS.hta' }
   )
   foreach ($f in $obsolete) {
     $oldPath = Join-Path $RootDir $f.old
@@ -211,11 +211,11 @@ function TestServerUp {
 
 # v1.10.83 - Edge is on every Windows 10 / 11 PC; its --app window has no tabs
 # or address bar, so the app looks like a program. Otherwise: a browser tab.
-# FREEGSTBILL_TEST (the installer's test mode) opens nothing.
+# VBILL_TEST (the installer's test mode) opens nothing.
 function Open-App([int]$p) {
   $url = "http://localhost:$p/"
   if ($PrintUrl) { Write-Output "URL=$url"; return }
-  if ($env:FREEGSTBILL_TEST -or $NoWindow) { Write-Host "  (not opening a window: $url)"; return }
+  if ($env:VBILL_TEST -or $NoWindow) { Write-Host "  (not opening a window: $url)"; return }
   if ($AppWindow) {
     foreach ($d in @(${env:ProgramFiles(x86)}, $env:ProgramFiles, $env:LOCALAPPDATA)) {
       if (-not $d) { continue }
@@ -229,7 +229,7 @@ function Open-App([int]$p) {
 # Stops with the problem on screen. Run hidden (from the icon), nobody would
 # see it, so the same script is opened again in a normal window instead.
 function Exit-WithProblem {
-  if ($env:FREEGSTBILL_TEST -or $PrintUrl) { exit 1 }   # test mode / the app's window shows it: nobody to press Enter
+  if ($env:VBILL_TEST -or $PrintUrl) { exit 1 }   # test mode / the app's window shows it: nobody to press Enter
   if ($Hidden) {
     Start-Process powershell.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -AppWindow"
     exit 1
@@ -254,7 +254,7 @@ if (TestServerUp -p $port) {
 # v1.10.84 - the books folder may be on a drive that is not connected.
 if ($HomeMissing) {
   Write-Host "  home.txt in $SystemDir is missing or empty, so the app does not know where your books are." -ForegroundColor Yellow
-  Write-Host '  Run Free-GST-Billing-Windows-Setup.exe again to repair it. Your books are not changed.'
+  Write-Host '  Run V-Bill-Windows-Setup.exe again to repair it. Your books are not changed.'
   Exit-WithProblem
 }
 if (-not (Test-Path -LiteralPath $HomeDir)) {
@@ -266,7 +266,7 @@ if ($Installed) {
   # v1.10.84 - the Setup put Node.js and the packages in place; nothing to fetch.
   $NodeExe = Join-Path $SystemDir 'node\node.exe'
   if (-not (Test-Path -LiteralPath $NodeExe)) {
-    Write-Host "  $NodeExe is missing. Run Free-GST-Billing-Setup.exe again to repair the app (your books are kept)." -ForegroundColor Yellow
+    Write-Host "  $NodeExe is missing. Run V-Bill-Setup.exe again to repair the app (your books are kept)." -ForegroundColor Yellow
     Exit-WithProblem
   }
 } else {
@@ -300,7 +300,7 @@ if (-not $Installed -and -not (Test-PackagesReady)) {
 # folder's lock (held until this script ends) may start one.
 $serverJs = (Join-Path $SystemDir 'server.js').ToLower()
 $hash = [Security.Cryptography.SHA1]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($serverJs))
-$folderId = 'FreeGSTBilling-' + (($hash[0..7] | ForEach-Object { $_.ToString('x2') }) -join '')
+$folderId = 'VBill-' + (($hash[0..7] | ForEach-Object { $_.ToString('x2') }) -join '')
 $startLock = New-Object System.Threading.Mutex($false, "Local\$folderId")
 $haveLock = $false
 try { $haveLock = $startLock.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $haveLock = $true }

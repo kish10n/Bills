@@ -1,4 +1,4 @@
-# Free GST Billing - remove the app (Control Panel -> Remove the app).
+# V-Bill - remove the app (Control Panel -> Remove the app).
 #
 # The server starts this from a temp copy and exits; this waits for it, then
 # deletes. The program and its icons always go; -Data, -Pdfs and -Backups say
@@ -55,7 +55,7 @@ foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFo
 
 # Data deleted but backups kept: one last copy first. If that copy fails the
 # data is kept, never lost.
-$backupHome = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'FreeGSTBill Backups'
+$backupHome = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'V-Bill Backups'
 $dataDir = Join-Path $Sys 'data'
 if ($Data -and -not $Backups -and @(Get-ChildItem -LiteralPath $dataDir -Recurse -File -Force).Count) {
   New-Item -ItemType Directory -Path $backupHome -Force | Out-Null
@@ -72,7 +72,7 @@ if (-not $Pdfs) { $keep += 'Saved Invoices', 'Trash' }
 for ($try = 0; $try -lt 5; $try++) {
   Get-ChildItem -LiteralPath $Sys -Force | Where-Object { $keep -notcontains $_.Name } | Remove-Item -Recurse -Force
   # Only the app's own files beside _system; anything else there is the user's.
-  Get-ChildItem -LiteralPath $root -Force | Where-Object { $_.Name -like 'Free GST Billing - *' -or $_.Name -eq 'READ ME FIRST.txt' } | Remove-Item -Recurse -Force
+  Get-ChildItem -LiteralPath $root -Force | Where-Object { $_.Name -like 'V-Bill - *' -or $_.Name -eq 'READ ME FIRST.txt' } | Remove-Item -Recurse -Force
   if (-not @(Get-ChildItem -LiteralPath $Sys -Force | Where-Object { $keep -notcontains $_.Name }).Count) { break }
   Start-Sleep -Seconds 1
 }
@@ -82,7 +82,7 @@ if ($Backups) { Remove-Item -LiteralPath $backupHome -Recurse -Force }
 
 $left = @(Get-ChildItem -LiteralPath $Sys -Force | Where-Object { $keep -notcontains $_.Name })
 if ($left.Count) {
-  $wsh.Popup("Free GST Billing could not remove some of its files. Restart the computer, then delete this folder by hand:`n`n$root", 0, 'Free GST Billing', 48) | Out-Null
+  $wsh.Popup("V-Bill could not remove some of its files. Restart the computer, then delete this folder by hand:`n`n$root", 0, 'V-Bill', 48) | Out-Null
 }
 # The temp copy the server made; never the folder if run from _system by hand.
-if ((Split-Path -Leaf $PSScriptRoot) -like 'fgsb-remove-*') { Remove-Item -LiteralPath $PSScriptRoot -Recurse -Force }
+if ((Split-Path -Leaf $PSScriptRoot) -like 'vbill-remove-*') { Remove-Item -LiteralPath $PSScriptRoot -Recurse -Force }

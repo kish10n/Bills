@@ -107,7 +107,7 @@ test('Remind All: one reminder per client and currency', () => {
   assert.deepEqual(groups[0].unpaid.map((u) => [u.number, u.outstanding]), [['INV-1', 1000], ['INV-2', 300]]);
   assert.equal(groups[0].phone, '9876543210');
   assert.equal(groups[1].currency, 'USD');
-  const msg = balanceReminderMessage(groups[0].clientName, groups[0].unpaid, { businessName: 'DiceCodes' }, '2026-12-01');
+  const msg = balanceReminderMessage(groups[0].clientName, groups[0].unpaid, { businessName: 'Codegravy Infotech' }, '2026-12-01');
   assert.match(msg, /1,300/);
   assert.match(msg, /INV-1/);
   assert.match(msg, /INV-2/);

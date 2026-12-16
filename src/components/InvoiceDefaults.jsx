@@ -109,7 +109,7 @@ export function TaxRatesSetting() {
 // invoice follows it. Saved invoices keep their own choice.
 export function RoundOffSetting() {
   const read = () => {
-    try { return JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}').showRoundOff !== false; }
+    try { return JSON.parse(localStorage.getItem('vbill_invoiceOptions') || '{}').showRoundOff !== false; }
     catch { return true; }
   };
   const [on, setOn] = useState(read);
@@ -121,8 +121,8 @@ export function RoundOffSetting() {
     touched.current = true;
     setOn(value);
     try {
-      const local = JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}');
-      localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify({ ...local, showRoundOff: value }));
+      const local = JSON.parse(localStorage.getItem('vbill_invoiceOptions') || '{}');
+      localStorage.setItem('vbill_invoiceOptions', JSON.stringify({ ...local, showRoundOff: value }));
     } catch { /* storage blocked: the server copy below still applies */ }
     try {
       const server = await getInvoiceDisplayOptions().catch(() => null);

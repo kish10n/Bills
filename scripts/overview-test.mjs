@@ -1,7 +1,7 @@
 // v1.10.88 - Reports -> Overview (src/utils/overview.js).
 // Run: `node scripts/overview-test.mjs`
 //
-// A small DiceCodes book: two businesses, a credit note, a cancelled invoice,
+// A small Codegravy Infotech book: two businesses, a credit note, a cancelled invoice,
 // a quotation, an invoice in dollars (with a rate) and one in euros (without).
 import {
   periodFor, lastYear, monthsOf, changePct, shortMoney, prepare, headline, cashByMonth, salesByMonth,
@@ -16,8 +16,8 @@ function eq(actual, expected, label) {
   else { failed++; console.log(`  ✗ ${label}\n     expected: ${e}\n     actual:   ${a}`); }
 }
 
-const A = { businessName: 'DiceCodes', gstin: '07ABCDE1234F1Z5', country: 'India', state: 'Delhi' };
-const B = { businessName: 'DiceCodes Labs', gstin: '29ABCDE1234F1Z5', country: 'India', state: 'Karnataka' };
+const A = { businessName: 'Codegravy Infotech', gstin: '07ABCDE1234F1Z5', country: 'India', state: 'Delhi' };
+const B = { businessName: 'Codegravy Infotech Labs', gstin: '29ABCDE1234F1Z5', country: 'India', state: 'Karnataka' };
 const TODAY = '2026-11-28';
 const NOW = new Date(2026, 10, 28);
 const FY = { from: '2026-04-01', to: '2027-03-31' };

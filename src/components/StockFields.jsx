@@ -24,7 +24,7 @@ export function CategoryBrandFields({ form, products, onChange }) {
       <div className="form-group">
         <label className="form-label" htmlFor="product-brand">Brand (optional)</label>
         <ComboInput id="product-brand" type="text" className="form-input" options={brandOptions(products)} listLabel="Brands used before"
-          value={form.brand} onChange={(e) => onChange('brand', e.target.value)} placeholder="e.g. DiceCodes" />
+          value={form.brand} onChange={(e) => onChange('brand', e.target.value)} placeholder="e.g. Codegravy Infotech" />
       </div>
     </>
   );

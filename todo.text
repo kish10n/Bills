@@ -7,9 +7,11 @@
 - [x] Several firms share one product list and one supplier list, each with its own bill sequence.
 - [x] A cancelled bill stays in the invoice table, in its own filter tab; nothing is discarded.
 - [x] The product list prints or exports as PDF (Inventory → Print).
+- [x] CI: lint, unit tests, build, and design rules run on push and PR (green on GitHub).
 
 ## Now
-- [ ] CI: lint, unit tests, build, and design rules on push and PR (work order: ci-checks).
+- [ ] Fix `scripts/linux-packaging-test.mjs` on macOS: compare real paths so `npm run test:unit` passes locally as it does on CI.
+- [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
 
 ## Next
 - [ ] Rename to V-Bill and credit "Developed by Codegravy Infotech" — deep rename of visible strings, app home folder, backup folder, URL scheme, installers.

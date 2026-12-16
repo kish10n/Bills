@@ -321,7 +321,7 @@ export function pdfAccentRGB() {
 
 // v1.10.86 - fired when print settings change outside Print & PDF (Settings →
 // Company → Business type), so the open Print & PDF panel reloads them.
-export const PRINT_SETTINGS_EVENT = 'fgsb:print-settings';
+export const PRINT_SETTINGS_EVENT = 'vbill:print-settings';
 
 export function savePrintSettings(settings) {
   try {

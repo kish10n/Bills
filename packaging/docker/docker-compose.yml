@@ -1,12 +1,12 @@
-# Free GST Billing on a NAS or home server, with Docker.
+# V-Bill on a NAS or home server, with Docker.
 #   1. Put your own PIN below (6 or 8 digits), and your NAS's address.
 #   2. Start:  docker compose up -d
-#   3. Pair:   docker logs free-gst-billing   shows a link with a pairing code.
+#   3. Pair:   docker logs v-bill   shows a link with a pairing code.
 #      Open it on your phone, tablet or PC (same network), accept the
 #      certificate warning once (see below) and type the PIN.
 #   Stop:      docker compose down     (your books stay in the volume)
 #
-# Your books are in the "fgsb-data" volume (/data in the container).
+# Your books are in the "vbill-data" volume (/data in the container).
 #
 # SAFETY: every device must be paired (a one-time code + the PIN) before it can
 # open anything; the connection is encrypted (HTTPS, with a certificate the
@@ -22,31 +22,31 @@
 # its start too, but a fake page could copy that).
 # Then: Advanced -> Proceed (Chrome) or Show Details -> visit this website (Safari).
 services:
-  free-gst-billing:
+  v-bill:
     # Published on GitHub Packages for every release (.github/workflows/docker-image.yml).
     # To update: put the new version here, then  docker compose pull && docker compose up -d
-    image: ghcr.io/iamramgarhia/free-gst-billing:__VERSION__
-    container_name: free-gst-billing
+    image: ghcr.io/iamramgarhia/v-bill:__VERSION__
+    container_name: v-bill
     restart: unless-stopped
     init: true
     environment:
       # Phone / tablet / other-PC access with pairing. Always on in Docker:
       # it is the only way in. Every device must pair first.
-      FGSB_PHONE_ACCESS: "1"
+      VBILL_PHONE_ACCESS: "1"
       # The app's PIN, used only when the books have none yet. After the first
       # start you can delete this line: the PIN is kept with the books (change
       # it in Settings -> Privacy & Security -> App lock).
-      FGSB_PIN: "CHANGE-ME"
+      VBILL_PIN: "CHANGE-ME"
       # Your NAS's address or name as you type it in the browser (for the
       # pairing link in the log, and the certificate). Example: 192.168.1.50
-      FGSB_PHONE_HOSTS: ""
+      VBILL_PHONE_HOSTS: ""
       TZ: Asia/Kolkata
     # Only the HTTPS port. (On a PC the QR code first opens a help page on
     # 47444; in Docker there is none: the link in the log goes straight here.)
     ports:
       - "47443:47443"
     volumes:
-      - fgsb-data:/data
+      - vbill-data:/data
     read_only: true
     tmpfs:
       - /tmp
@@ -56,4 +56,4 @@ services:
       - no-new-privileges:true
 
 volumes:
-  fgsb-data:
+  vbill-data:

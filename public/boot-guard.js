@@ -1,4 +1,4 @@
-/* Free GST Billing - start-up guard (v1.10.83). A plain script, loaded before
+/* V-Bill - start-up guard (v1.10.83). A plain script, loaded before
    the app, so it runs even when the app's code cannot load.
 
    After an update, the browser's offline cache can still hold the previous
@@ -8,7 +8,7 @@
    app files are cleared: invoices, clients and settings live in the data
    folder and are never touched. */
 (function () {
-  var KEY = 'fgsb-boot-retry';
+  var KEY = 'vbill-boot-retry';
   // v1.10.84 - only when the app's server answers. With the server stopped a
   // file fails to load for that reason alone; clearing the offline copy then
   // left only the browser's "can't be reached" page instead of the app's own
@@ -41,8 +41,8 @@
     var t = e.target;
     if (t && t.tagName === 'SCRIPT' && t.type === 'module') recover();
   }, true);
-  // Belt and braces: main.jsx sets __fgsbBooted as soon as it runs.
+  // Belt and braces: main.jsx sets __vbillBooted as soon as it runs.
   window.addEventListener('load', function () {
-    setTimeout(function () { if (!window.__fgsbBooted) recover(); }, 3000);
+    setTimeout(function () { if (!window.__vbillBooted) recover(); }, 3000);
   });
 })();

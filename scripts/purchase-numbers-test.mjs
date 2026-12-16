@@ -43,25 +43,25 @@ test('next voucher number: ignores other series, old bills and the bill being ed
 });
 
 test('duplicate bill: same supplier GSTIN and bill number', () => {
-  const saved = [{ id: 'p1', supplierName: 'DiceCodes Paper Mart', supplierGstin: '29ABCDE1234F1ZW', invoiceNumber: 'INV-77', date: '2026-11-02', voucherNumber: 'PUR/26-27/0004' }];
+  const saved = [{ id: 'p1', supplierName: 'Codegravy Infotech Paper Mart', supplierGstin: '29ABCDE1234F1ZW', invoiceNumber: 'INV-77', date: '2026-11-02', voucherNumber: 'PUR/26-27/0004' }];
   assert.equal(findDuplicateBill({ supplierName: 'Paper Mart (new name)', supplierGstin: '29abcde1234f1zw ', invoiceNumber: ' inv-77' }, saved)?.id, 'p1');
-  assert.equal(findDuplicateBill({ supplierName: 'DiceCodes Paper Mart', supplierGstin: '27AAAAA0000A1Z5', invoiceNumber: 'INV-77' }, saved), null, 'two GSTINs: two suppliers, even with one name');
-  assert.equal(findDuplicateBill({ supplierName: 'DiceCodes Paper Mart', supplierGstin: '29ABCDE1234F1ZW', invoiceNumber: 'INV-78' }, saved), null);
+  assert.equal(findDuplicateBill({ supplierName: 'Codegravy Infotech Paper Mart', supplierGstin: '27AAAAA0000A1Z5', invoiceNumber: 'INV-77' }, saved), null, 'two GSTINs: two suppliers, even with one name');
+  assert.equal(findDuplicateBill({ supplierName: 'Codegravy Infotech Paper Mart', supplierGstin: '29ABCDE1234F1ZW', invoiceNumber: 'INV-78' }, saved), null);
 });
 
 test('duplicate bill: by name when either has no GSTIN; never the bill being edited', () => {
-  const saved = [{ id: 'p1', supplierName: '  dicecodes paper mart', supplierGstin: '', invoiceNumber: 'A/12' }];
-  assert.equal(findDuplicateBill({ supplierName: 'DiceCodes Paper Mart ', supplierGstin: '29ABCDE1234F1ZW', invoiceNumber: 'a/12' }, saved)?.id, 'p1');
+  const saved = [{ id: 'p1', supplierName: '  Codegravy Infotech Paper Mart', supplierGstin: '', invoiceNumber: 'A/12' }];
+  assert.equal(findDuplicateBill({ supplierName: 'Codegravy Infotech Paper Mart ', supplierGstin: '29ABCDE1234F1ZW', invoiceNumber: 'a/12' }, saved)?.id, 'p1');
   assert.equal(findDuplicateBill({ supplierName: 'Other Traders', invoiceNumber: 'A/12' }, saved), null);
-  assert.equal(findDuplicateBill({ supplierName: 'DiceCodes Paper Mart', invoiceNumber: 'A/12' }, saved, 'p1'), null);
-  assert.equal(findDuplicateBill({ supplierName: 'DiceCodes Paper Mart', invoiceNumber: '' }, saved), null);
+  assert.equal(findDuplicateBill({ supplierName: 'Codegravy Infotech Paper Mart', invoiceNumber: 'A/12' }, saved, 'p1'), null);
+  assert.equal(findDuplicateBill({ supplierName: 'Codegravy Infotech Paper Mart', invoiceNumber: '' }, saved), null);
   assert.equal(sameSupplier({ supplierName: '' }, { supplierName: '' }), false, 'two blank names are not one supplier');
 });
 
 test('supplier list: saved first, then past suppliers not saved (any case)', () => {
-  const saved = [{ name: 'DiceCodes Paper Mart', gstin: '29ABCDE1234F1ZW' }];
-  const past = [{ name: 'dicecodes paper mart', gstin: 'OLD' }, { name: 'Beta Supplies', gstin: '' }, { name: ' ' }];
+  const saved = [{ name: 'Codegravy Infotech Paper Mart', gstin: '29ABCDE1234F1ZW' }];
+  const past = [{ name: 'Codegravy Infotech Paper Mart', gstin: 'OLD' }, { name: 'Beta Supplies', gstin: '' }, { name: ' ' }];
   const out = mergeSuppliers(saved, past);
-  assert.deepEqual(out.map(s => [s.name, !!s.saved]), [['DiceCodes Paper Mart', true], ['Beta Supplies', false]]);
+  assert.deepEqual(out.map(s => [s.name, !!s.saved]), [['Codegravy Infotech Paper Mart', true], ['Beta Supplies', false]]);
   assert.equal(out[0].gstin, '29ABCDE1234F1ZW');
 });

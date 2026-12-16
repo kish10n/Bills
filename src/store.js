@@ -51,7 +51,7 @@ async function apiFetch(url, options = {}) {
     // v1.10.85 - the books are closed for that date: App.jsx says why, once
     // for every screen (each screen's own 'Save failed' would not).
     if (res.status === 423 && body?.code === 'period-locked' && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('fgsb:period-locked', { detail: body }));
+      window.dispatchEvent(new CustomEvent('vbill:period-locked', { detail: body }));
     }
     if (res.status >= 500) {
       logApiProblem(options, url, res.status, err.message);
@@ -67,7 +67,7 @@ async function apiFetch(url, options = {}) {
   return res.json();
 }
 const DATA_SAVED_PATHS = /\/api\/(bills|products|recurring|purchases|receipts|stock-adjustments|productions|import|trash)\b/;
-export const DATA_SAVED_EVENT = 'fgsb:data-saved';
+export const DATA_SAVED_EVENT = 'vbill:data-saved';
 
 // ---- Close the books + edit history (v1.10.85; checked by the server) ----
 export const getPeriodLock = () => apiFetch(`${API}/period-lock`);
@@ -218,8 +218,8 @@ export const setLastTermsPreset = async (last, biz = liveBusiness()) => {
 export const patchInvoiceDefaults = async (patch) => {
   if (!patch || !Object.keys(patch).length) return true;
   try {
-    const local = JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}');
-    localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify({ ...local, ...patch }));
+    const local = JSON.parse(localStorage.getItem('vbill_invoiceOptions') || '{}');
+    localStorage.setItem('vbill_invoiceOptions', JSON.stringify({ ...local, ...patch }));
   } catch { /* private window: the server copy below still applies */ }
   try {
     const server = (await getInvoiceDisplayOptions()) || {};
@@ -254,7 +254,7 @@ export const getEnabledModules = () => {
 };
 // v1.10.83 - the sidebar listens for this, so a switch in Settings shows
 // at once instead of on the next unrelated re-render.
-const MENU_EVENT = 'fgsb-menu-changed';
+const MENU_EVENT = 'vbill-menu-changed';
 export const menuChanged = () => { try { window.dispatchEvent(new Event(MENU_EVENT)); } catch { /* no window */ } };
 export const onMenuChanged = (fn) => {
   window.addEventListener(MENU_EVENT, fn);
@@ -793,7 +793,7 @@ export const switchBusiness = async (bp, current = null) => {
   const { id: _id, hidden: _hidden, isActive: _active, ...loaded } = next;
   await saveProfile(loaded);
   hideCompaniesAgain(bp.id);
-  window.dispatchEvent(new Event('fgsb:profiles-changed'));
+  window.dispatchEvent(new Event('vbill:profiles-changed'));
   return loaded;
 };
 
@@ -849,11 +849,11 @@ const EXPORTABLE_LOCALSTORAGE_KEYS = [
   'gst_itrPresumptive',              // v1.8.0 — presumptive taxation state
   'gst_itrAdvanceTax',               // v1.8.0 — advance tax state
   'gst_stockAlertSettings',          // v1.6.3 — low-stock threshold + on/off
-  'freegstbill_invoiceOptions',      // per-invoice display preference defaults
-  'freegstbill_theme',               // light/dark (was written as 'theme' in the old whitelist — typo)
-  'freegstbill_onboarded',           // skip welcome wizard on next launch
-  'freegstbill_dismissedUpdate',     // version the user dismissed the update banner for
-  'freegstbill_pwa_dismissed_at',    // 14-day PWA-install-banner cooldown timestamp
+  'vbill_invoiceOptions',      // per-invoice display preference defaults
+  'vbill_theme',               // light/dark (was written as 'theme' in the old whitelist — typo)
+  'vbill_onboarded',           // skip welcome wizard on next launch
+  'vbill_dismissedUpdate',     // version the user dismissed the update banner for
+  'vbill_pwa_dismissed_at',    // 14-day PWA-install-banner cooldown timestamp
 ];
 
 // Keys matched by prefix. Currently used for per-profile last-used payment
@@ -914,7 +914,7 @@ const getAppVersion = async () => {
 // `selection` shape: { profile, profiles, bills, clients, products, expenses,
 //   purchases, recurring, receipts, termsTemplates, meta, localStorage } — each bool.
 // v1.10.69 - starting an update. The "Update Now" buttons used to be links to
-// freegstbill-update://run, a URL protocol that the OLD Install FreeGSTBill.bat
+// vbill-update://run, a URL protocol that the OLD Install VBill.bat
 // registered in the registry. The HTA launcher replaced that installer in
 // v1.10.44 and registers no protocol, so on every install made since then the
 // button did nothing at all - no error, no window, nothing. The Control Panel
@@ -977,7 +977,7 @@ const updateSteps = async () => {
           }
         } catch { wentAway = true; /* stopped for the update: still installing */ }
       }
-      return { ok: false, error: `The new version did not start within 6 minutes. Open Free GST Billing again from its icon. What happened is written in ${data.log}.` };
+      return { ok: false, error: `The new version did not start within 6 minutes. Open V-Bill again from its icon. What happened is written in ${data.log}.` };
     }
     // v1.10.86 - a ZIP copy: the new files are in, but this server is still
     // the old program. Restart it (Control Panel's Restart) and reload once a
@@ -993,7 +993,7 @@ const updateSteps = async () => {
         } catch { /* still starting */ }
       }
     }
-    return { ok: false, error: 'The new version is in place, but the app could not restart by itself. Close Free GST Billing and open it again from its icon.' };
+    return { ok: false, error: 'The new version is in place, but the app could not restart by itself. Close V-Bill and open it again from its icon.' };
   } catch (e) {
     return { ok: false, error: e.message };
   } finally {
@@ -1005,7 +1005,7 @@ export const exportAllData = async (selection) => {
   const [all, version] = await Promise.all([apiFetch(`${API}/export`), getAppVersion()]);
   const sel = selection || { profile: true, profiles: true, bills: true, clients: true, products: true, expenses: true, purchases: true, recurring: true, receipts: true, termsTemplates: true, meta: true, localStorage: true };
 
-  const data = { exportedAt: new Date().toISOString(), version, __freegstbill_backup: true };
+  const data = { exportedAt: new Date().toISOString(), version, __vbill_backup: true };
   if (sel.profile)        data.profile = all.profile;
   if (sel.profiles)       data.profiles = all.profiles;
   if (sel.bills)          data.bills = all.bills;
@@ -1043,7 +1043,7 @@ export const inspectBackup = (jsonString) => {
   try { data = JSON.parse(jsonString); }
   catch { throw new Error('Not a valid JSON file'); }
   return {
-    valid: !!data && (data.__freegstbill_backup || data.bills || data.profile),
+    valid: !!data && (data.__vbill_backup || data.bills || data.profile),
     exportedAt: data.exportedAt || null,
     version: data.version || null,
     counts: {

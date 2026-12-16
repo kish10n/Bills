@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Free GST Billing — Linux launcher.
+# V-Bill — Linux launcher.
 #
 # Mark this executable once (chmod +x) and either double-click in
 # most file managers (Nautilus, Dolphin, Nemo — prompt to run) or
@@ -21,7 +21,7 @@ if [ -x "$SYSTEM_DIR/node/bin/node" ]; then export PATH="$SYSTEM_DIR/node/bin:$P
 clear
 echo
 echo "  ┌────────────────────────────────────────────────┐"
-echo "  │   Free GST Billing Software                    │"
+echo "  │   V-Bill                    │"
 echo "  │   Open-source · Offline-first · No signup      │"
 echo "  └────────────────────────────────────────────────┘"
 echo

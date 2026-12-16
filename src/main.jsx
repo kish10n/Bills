@@ -22,8 +22,8 @@ import './index.css'
 
 // v1.10.83 - the app's code loaded: tell public/boot-guard.js, and let it
 // try again next time something goes wrong.
-window.__fgsbBooted = true;
-try { sessionStorage.removeItem('fgsb-boot-retry'); } catch { /* storage blocked */ }
+window.__vbillBooted = true;
+try { sessionStorage.removeItem('vbill-boot-retry'); } catch { /* storage blocked */ }
 
 // v1.10.2 — Deferred SW update. Prior code called `updateSW(true)`
 // inside `onNeedRefresh` which triggers `location.reload()` immediately.
@@ -46,7 +46,7 @@ try { sessionStorage.removeItem('fgsb-boot-retry'); } catch { /* storage blocked
 //      `contenteditable`, `<input>`, or `<textarea>` with a non-empty
 //      value — if none, we're not editing.
 let __updateSW = null;
-window.__fgsbSwUpdateReady = false;
+window.__vbillSwUpdateReady = false;
 
 const hasUnsavedInput = () => {
   try {
@@ -61,35 +61,35 @@ const hasUnsavedInput = () => {
 
 __updateSW = registerSW({
   onNeedRefresh() {
-    window.__fgsbSwUpdateReady = true;
-    window.dispatchEvent(new CustomEvent('fgsb-sw-update-ready'));
+    window.__vbillSwUpdateReady = true;
+    window.dispatchEvent(new CustomEvent('vbill-sw-update-ready'));
     // If user is on a read-only view, apply immediately — no white-screen
     // risk from stale hash-mismatched bundle.
     if (!hasUnsavedInput()) {
-      setTimeout(() => window.__fgsbApplyUpdate?.(), 500);
+      setTimeout(() => window.__vbillApplyUpdate?.(), 500);
       return;
     }
     // Otherwise wait 20s — enough to finish typing a line or two, then
     // auto-apply. User can also blur / navigate to trigger it sooner.
-    setTimeout(() => window.__fgsbApplyUpdate?.(), 20_000);
+    setTimeout(() => window.__vbillApplyUpdate?.(), 20_000);
   },
   onOfflineReady() {
     // Prior console.log removed — production hygiene (v1.9.15 audit L1).
-    window.dispatchEvent(new CustomEvent('fgsb-sw-offline-ready'));
+    window.dispatchEvent(new CustomEvent('vbill-sw-offline-ready'));
   },
 });
 
 // Called by whichever UI component (or auto-defer logic) decides now is
 // the right moment to activate the pending SW and reload.
-window.__fgsbApplyUpdate = () => {
-  if (!window.__fgsbSwUpdateReady) return;
-  window.__fgsbSwUpdateReady = false;
+window.__vbillApplyUpdate = () => {
+  if (!window.__vbillSwUpdateReady) return;
+  window.__vbillSwUpdateReady = false;
   if (__updateSW) __updateSW(true);
 };
 
 // Auto-apply on blur (user tabbed away from the app) — safe moment.
 window.addEventListener('blur', () => {
-  if (window.__fgsbSwUpdateReady) window.__fgsbApplyUpdate();
+  if (window.__vbillSwUpdateReady) window.__vbillApplyUpdate();
 });
 
 // v1.10.35 — Nuclear defensive path for the "still white screen on

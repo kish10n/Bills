@@ -11,7 +11,7 @@ import { LABEL_LAYOUTS, labelQtysFromBill, labelSheetHtml, layoutById, mrpOf, ne
 import HelpButton from './HelpButton';
 import { toast } from './Toast';
 
-const PREFS_KEY = 'fgsb_labelPrefs';
+const PREFS_KEY = 'vbill_labelPrefs';
 const MAX_PER_ITEM = 999;
 const readPrefs = () => {
   try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; } catch { return {}; }

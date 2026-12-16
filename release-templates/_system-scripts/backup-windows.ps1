@@ -1,7 +1,7 @@
-# Free GST Billing - Windows backup.
+# V-Bill - Windows backup.
 #
 # Zips the books (the data/ folder) into
-#   %USERPROFILE%\Documents\FreeGSTBill Backups\backup-YYYY-MM-DD_HH-mm-ss.zip
+#   %USERPROFILE%\Documents\V-Bill Backups\backup-YYYY-MM-DD_HH-mm-ss.zip
 # Opens the folder in Explorer so the user knows where it went.
 #
 # v1.10.90 (ERR-120) - the app reads these lines for its progress bar and to
@@ -9,15 +9,15 @@
 #   "Saving to: <folder>", "<n>% done", "Saved: <file>"
 
 $ErrorActionPreference = 'Stop'
-$Host.UI.RawUI.WindowTitle = 'Free GST Billing - Backup'
+$Host.UI.RawUI.WindowTitle = 'V-Bill - Backup'
 # Read by the app as UTF-8: a folder name can be in any language.
 if ([Console]::IsOutputRedirected) { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false }
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $SystemDir = $ScriptDir
-# v1.10.84 - the books folder: FGSB_HOME, else home.txt, else this folder (as server.js).
+# v1.10.84 - the books folder: VBILL_HOME, else home.txt, else this folder (as server.js).
 $HomeDir = $SystemDir
-if ($env:FGSB_HOME) { $HomeDir = $env:FGSB_HOME.Trim() }
+if ($env:VBILL_HOME) { $HomeDir = $env:VBILL_HOME.Trim() }
 elseif (Test-Path -LiteralPath (Join-Path $SystemDir 'home.txt')) {
   $h = [string](Get-Content -LiteralPath (Join-Path $SystemDir 'home.txt') -Encoding UTF8 -TotalCount 1)
   if ($h.Trim()) { $HomeDir = $h.Trim() }
@@ -35,18 +35,18 @@ if (-not (Test-Path $dataDir)) {
 # then a backups folder beside the books.
 $backupsHome = $null
 $candidates = @()
-# FGSB_BACKUP_TO: a folder to use instead (scripts/backup-script-test.mjs).
-if ($env:FGSB_BACKUP_TO) { $candidates += $env:FGSB_BACKUP_TO }
+# VBILL_BACKUP_TO: a folder to use instead (scripts/backup-script-test.mjs).
+if ($env:VBILL_BACKUP_TO) { $candidates += $env:VBILL_BACKUP_TO }
 $docs = [Environment]::GetFolderPath('MyDocuments')
-if ($docs) { $candidates += (Join-Path $docs 'FreeGSTBill Backups') }
-if ($env:USERPROFILE) { $candidates += (Join-Path (Join-Path $env:USERPROFILE 'Documents') 'FreeGSTBill Backups') }
+if ($docs) { $candidates += (Join-Path $docs 'V-Bill Backups') }
+if ($env:USERPROFILE) { $candidates += (Join-Path (Join-Path $env:USERPROFILE 'Documents') 'V-Bill Backups') }
 $candidates += (Join-Path $HomeDir 'backups')
 foreach ($c in $candidates) {
   try {
     if (-not (Test-Path -LiteralPath $c)) { New-Item -ItemType Directory -Path $c -Force -ErrorAction Stop | Out-Null }
     # v1.10.87 (review) - it must also take a file (an offline OneDrive folder
     # exists but cannot be written to).
-    $probe = Join-Path $c ('.fgsb-write-test-' + [Guid]::NewGuid().ToString('N'))
+    $probe = Join-Path $c ('.vbill-write-test-' + [Guid]::NewGuid().ToString('N'))
     Set-Content -LiteralPath $probe -Value 'ok' -ErrorAction Stop
     Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
     $backupsHome = $c
@@ -125,7 +125,7 @@ Write-Host "  [OK] Backup created - $sizeMB MB" -ForegroundColor Green
 Write-Host "  Saved: $out"
 Write-Host ''
 # The app shows the place itself, with an Open folder button.
-if (-not $env:FGSB_FROM_APP) {
+if (-not $env:VBILL_FROM_APP) {
   Write-Host '  Opening backups folder in Explorer...'
   Start-Process explorer.exe "/select,`"$out`""
   Start-Sleep 1

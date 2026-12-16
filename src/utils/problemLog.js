@@ -4,8 +4,8 @@
 // (private windows and "block site data" make localStorage throw).
 import { makeEntry, pushEntry, buildIssueUrl } from './errorReport.js';
 
-const KEY = 'fgsb_problem_log';
-const EVENT = 'fgsb-problem-logged';
+const KEY = 'vbill_problem_log';
+const EVENT = 'vbill-problem-logged';
 // Injected by vite.config.js from package.json, so a report names the version
 // of the bundle that actually failed, even when the server cannot be reached.
 export const APP_VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'unknown';

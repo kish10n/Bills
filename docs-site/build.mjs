@@ -26,7 +26,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, 'out', SITE.folder);
 const IMG_SRC = join(HERE, 'assets', 'img');
 const TODAY = new Date().toISOString().slice(0, 10);
-const BRAND = 'Free GST Billing Software';
+const BRAND = 'V-Bill';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const pageUrl = (slug) => (slug === 'index' ? SITE.url : `${SITE.url}${slug}.html`);
@@ -255,7 +255,7 @@ function page(p) {
     <img src="assets/img/icon.svg" alt="" width="30" height="30">
     <span>${esc(SITE.name)}</span>
   </a>
-  <a class="top-link" href="support.html"${p.slug === 'support' ? ' aria-current="page"' : ''}><span aria-hidden="true">♥</span> <span class="top-link-text">Support &amp; About</span></a>
+  <a class="top-link" href="support.html"${p.slug === 'support' ? ' aria-current="page"' : ''}><span aria-hidden="true">♥</span> <span class="top-link-text">About</span></a>
   <div class="search">
     <label class="sr-only" for="q">Search the docs</label>
     <input id="q" type="search" placeholder="Search" autocomplete="off" spellcheck="false">
@@ -382,7 +382,7 @@ ${order.map((slug) => `  <url><loc>${pageUrl(slug)}</loc><lastmod>${TODAY}</last
 </urlset>
 `);
 // Search engines only read robots.txt at the root of the domain. This copy is
-// a ready-made block to add to https://dicecodes.com/robots.txt.
+// a ready-made block to add to https://github.com/kish10n/Bills/robots.txt.
 writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}sitemap.xml\n`);
 writeFileSync(join(OUT, 'llms.txt'), llmsTxt());
 writeFileSync(join(OUT, 'llms-full.txt'), llmsFullTxt());

@@ -175,7 +175,7 @@ const lineNote = (it) => [
 ].filter(Boolean).join(' · ');
 // v1.10.85 - the Discount and Serial No. columns of the form: shown when
 // switched on (remembered in this browser) or when a line already has one.
-const COLS_KEY = 'fgsb_purchaseLineCols';
+const COLS_KEY = 'vbill_purchaseLineCols';
 const savedCols = () => { try { return JSON.parse(localStorage.getItem(COLS_KEY) || '{}') || {}; } catch { return {}; } };
 
 // The TDS fields stored on a purchase bill (cleared when TDS is off).
@@ -1613,7 +1613,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
                   showed a datalist label INSTEAD of the value); the GSTIN is
                   filled in on picking anyway. */}
               {/* v1.10.87 (#194) - saved suppliers first (Suppliers tab), then past ones. */}
-              <ComboInput type="text" className="form-input" value={form.supplierName} listId="fgsb-supplier-history" listLabel="Suppliers"
+              <ComboInput type="text" className="form-input" value={form.supplierName} listId="vbill-supplier-history" listLabel="Suppliers"
                 options={supplierOptions}
                 onChange={e => updateSupplierName(e.target.value)}
                 placeholder={supplierChoices.length ? 'Type or pick a supplier' : 'Vendor / Supplier name'} />
@@ -1732,7 +1732,7 @@ export default function PurchaseBills({ onOpenGstReturns, startTab = 'bills' } =
                           with their HSN, rate and tax rates. v1.10.86 - in the
                           app's own list (ComboInput); the name only, as above. */}
                       <ComboInput type="text" className="form-input" value={item.name}
-                        listId="fgsb-item-history" listLabel="Previous items" options={itemNames}
+                        listId="vbill-item-history" listLabel="Previous items" options={itemNames}
                         onChange={e => updateItemName(idx, e.target.value)}
                         // #137 barcodes - a scanned (or typed) barcode + Enter puts in its product.
                         // Only with Barcodes on, and not when a product is called exactly what was typed.

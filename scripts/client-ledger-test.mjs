@@ -20,9 +20,9 @@ function ok(cond, label, got) {
   else { failed++; console.log(`  FAIL ${label}\n${JSON.stringify(got, null, 1)}`); }
 }
 
-const dice = { businessName: 'DiceCodes', gstin: '27AAAAA0000A1Z5' };
+const dice = { businessName: 'Codegravy Infotech', gstin: '27AAAAA0000A1Z5' };
 const other = { businessName: 'Other Co', gstin: '29BBBBB0000B1Z5' };
-const mine = { profile: { businessName: 'DiceCodes', gstin: '27AAAAA0000A1Z5' } };
+const mine = { profile: { businessName: 'Codegravy Infotech', gstin: '27AAAAA0000A1Z5' } };
 const theirs = { profile: { businessName: 'Other Co', gstin: '29BBBBB0000B1Z5' } };
 const bill = (id, extra) => ({ id, invoiceNumber: id, clientName: 'Demo Traders', invoiceType: 'tax-invoice', status: 'unpaid', totalAmount: 1000, data: { ...mine }, ...extra });
 
@@ -84,10 +84,10 @@ ok(findSavedClient(saved, null, ' demo traders ')?.id === 'c1', 'else the same n
 ok(findSavedClient(saved, null, '') === undefined, 'no name: none', '');
 
 // ---- share text ----
-const sm = statementShareMessage('Demo Traders', { total: 5000, paid: 2000, unpaid: 3000 }, { businessName: 'DiceCodes' });
-ok(sm.startsWith('*DiceCodes*') && sm.includes('Statement of account: Demo Traders') && /\*Outstanding: .*3,000/.test(sm), 'statement message: business, client, outstanding', sm);
+const sm = statementShareMessage('Demo Traders', { total: 5000, paid: 2000, unpaid: 3000 }, { businessName: 'Codegravy Infotech' });
+ok(sm.startsWith('*Codegravy Infotech*') && sm.includes('Statement of account: Demo Traders') && /\*Outstanding: .*3,000/.test(sm), 'statement message: business, client, outstanding', sm);
 ok(statementShareMessage('A', { total: 1, paid: 1, unpaid: 0 }, {}).includes('Nothing outstanding'), 'statement message when settled', '');
-const am = agingShareMessage('Demo Traders', { total: 4000, d90plus: 1000 }, { businessName: 'DiceCodes' });
+const am = agingShareMessage('Demo Traders', { total: 4000, d90plus: 1000 }, { businessName: 'Codegravy Infotech' });
 ok(/Total outstanding: .*4,000/.test(am) && /Over 90 days: .*1,000/.test(am), 'aging message: total and over 90 days', am);
 
 // ---- review fixes (v1.10.85) ----
@@ -130,7 +130,7 @@ const rem = balanceReminderMessage('Sharma Traders', [
 const remLines = rem.split('\n');
 ok(/balance of ₹1,680\.00/.test(remLines[0]), 'says the whole balance', remLines[0]);
 ok(/INV\/1.*30 days ago/.test(remLines[1]) && /INV\/2.*4 days ago/.test(remLines[2]), 'oldest first, with how late', remLines);
-ok(!rem.includes('INV/3') && remLines[remLines.length - 1] === '- DiceCodes', 'leaves out paid invoices, signed by the business', remLines);
+ok(!rem.includes('INV/3') && remLines[remLines.length - 1] === '- Codegravy Infotech', 'leaves out paid invoices, signed by the business', remLines);
 const many = balanceReminderMessage('X', Array.from({ length: 7 }, (_, i) => ({ number: `N${i}`, outstanding: 1 })), dice, '2026-11-14');
 ok(many.includes('- and 2 more') && !many.includes('N5'), 'five invoices at most', many);
 

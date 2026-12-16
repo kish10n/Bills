@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // build-installer.mjs - builds the Windows Setup (v1.10.84):
-//   release-build/Free-GST-Billing-Windows-Setup.exe
+//   release-build/V-Bill-Windows-Setup.exe
 //
 //   npm run release:exe                        build dist, stage, compile
 //   node scripts/build-installer.mjs --skip-build          dist/ is already built
@@ -29,7 +29,7 @@ const ROOT = resolve(fileURLToPath(import.meta.url), '..', '..');
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=').slice(1).join('=');
 const OUT_DIR = resolve(ROOT, arg('outDir') || 'release-build');
 const STAGE_ROOT = join(ROOT, 'release-build', 'installer-stage');
-const APP = join(STAGE_ROOT, 'Free-GST-Billing', '_system');
+const APP = join(STAGE_ROOT, 'V-Bill', '_system');
 const CACHE = join(ROOT, '.installer-cache');
 
 const fail = (msg) => { console.error(`\n  x ${msg}\n`); process.exit(1); };
@@ -84,7 +84,7 @@ async function portableNode() {
   return { exe, nodeVersion };
 }
 
-console.log(`\n  Free GST Billing - Windows Setup builder (v${version})\n`);
+console.log(`\n  V-Bill - Windows Setup builder (v${version})\n`);
 const iscc = findIscc();
 if (!iscc) fail('Inno Setup 6 is not installed (ISCC.exe not found). Install it from https://jrsoftware.org/isdl.php, or set ISCC=<path to ISCC.exe>.');
 
@@ -103,7 +103,7 @@ if (arg('version')) {
   writeFileSync(p, JSON.stringify({ ...JSON.parse(readFileSync(p, 'utf8')), version }, null, 2));
 }
 
-// 3. The app's own window, Free GST Billing.exe (installer/host): compiled with
+// 3. The app's own window, V-Bill.exe (installer/host): compiled with
 // the C# compiler that is part of Windows (.NET Framework 4.x, no SDK), with
 // Microsoft's WebView2 SDK (NuGet Microsoft.Web.WebView2 1.0.4258.31, its
 // files checked against these SHA-256s; a new SDK version: new hashes here).
@@ -128,9 +128,9 @@ if (arg('version')) {
   // WPF's assemblies (part of .NET Framework 4) for the taskbar jump list only.
   const wpf = ['WPF\\PresentationFramework.dll', 'WPF\\PresentationCore.dll', 'WPF\\WindowsBase.dll', 'System.Xaml.dll'].map((f) => `/r:${join(fw, f)}`);
   run(csc, ['/nologo', '/target:winexe', '/platform:x64', '/optimize+', `/win32icon:${join(APP, 'app-icon.ico')}`,
-    `/out:${join(APP, 'Free GST Billing.exe')}`, `/r:${join(APP, 'Microsoft.Web.WebView2.Core.dll')}`, ...wpf,
+    `/out:${join(APP, 'V-Bill.exe')}`, `/r:${join(APP, 'Microsoft.Web.WebView2.Core.dll')}`, ...wpf,
     `/r:${join(APP, 'Microsoft.Web.WebView2.WinForms.dll')}`, '/r:System.Windows.Forms.dll', '/r:System.Drawing.dll', '/r:System.Web.Extensions.dll',
-    join(ROOT, 'installer', 'host', 'FreeGSTBilling.cs')]);
+    join(ROOT, 'installer', 'host', 'VBill.cs')]);
 }
 
 // Microsoft's WebView2 Runtime installer (Evergreen bootstrapper, from
@@ -160,10 +160,10 @@ const bootstrapper = resolve(process.env.WEBVIEW2_BOOTSTRAPPER || join(ROOT, '.i
 const { exe: nodeExe, nodeVersion } = await portableNode();
 mkdirSync(OUT_DIR, { recursive: true });
 run(iscc, ['/Q', `/DAppVersion=${version}`, `/DStageDir=${APP}`, `/DNodeExe=${nodeExe}`, `/DBootstrapper=${bootstrapper}`, `/DOutputDir=${OUT_DIR}`,
-  join(ROOT, 'installer', 'free-gst-billing.iss')]);
+  join(ROOT, 'installer', 'v-bill.iss')]);
 rmSync(STAGE_ROOT, { recursive: true, force: true });
 
-const setup = join(OUT_DIR, 'Free-GST-Billing-Windows-Setup.exe');
+const setup = join(OUT_DIR, 'V-Bill-Windows-Setup.exe');
 if (!existsSync(setup)) fail(`${setup} was not made.`);
 // GitHub shows each release asset's SHA-256 next to it (and the updater checks
 // it), so no separate .sha256 file is made (removed 14 Nov 2026).

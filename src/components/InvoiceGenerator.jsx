@@ -311,7 +311,7 @@ function SuggestingInput({ item, suggestions, onFieldChange, onSelectProduct, on
 // #126 - fields the user names (an optician's R SPH / L SPH, a patient name),
 // printed with the order details when filled. The names are kept for the next
 // invoice, so they are typed once.
-const CUSTOM_LABELS_KEY = 'fgsb_customFieldLabels';
+const CUSTOM_LABELS_KEY = 'vbill_customFieldLabels';
 const savedCustomLabels = () => {
   try {
     const v = JSON.parse(localStorage.getItem(CUSTOM_LABELS_KEY) || '[]');
@@ -828,7 +828,7 @@ const LineItem = memo(function LineItem({
 // #140 - size billing (Settings -> Features) and the rounding step last used,
 // so a glass shop picks 3 or 6 inches once.
 const sizeBillingOn = () => isModuleEnabled('sizeBilling', getEnabledModules());
-const SIZE_STEP_KEY = 'fgsb_sizeStep';
+const SIZE_STEP_KEY = 'vbill_sizeStep';
 const lastSizeStep = () => {
   try { return Number(localStorage.getItem(SIZE_STEP_KEY)) || 0; } catch { return 0; }
 };
@@ -904,7 +904,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // browser copy of the defaults is read here; the server copy, a moment
   // later, in the display-options load below.
   const [blankNew] = useState(() => !editingBill && !draft);
-  const [localStart] = useState(() => { try { return JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')[START_KEY] || {}; } catch { return {}; } });
+  const [localStart] = useState(() => { try { return JSON.parse(localStorage.getItem('vbill_invoiceOptions') || '{}')[START_KEY] || {}; } catch { return {}; } });
   const [lastTypeAtOpen] = useState(lastInvoiceType);
   const typePicked = useRef(false); // the user picked a type on this invoice
   const salesOrdersOn = isModuleEnabled('salesOrders', getEnabledModules());
@@ -953,11 +953,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // offsetWidth less a scrollbar's room is used, so a vertical scrollbar
   // coming and going cannot make it re-fit back and forth.
   const [previewFit, setPreviewFitState] = useState(() => {
-    try { return localStorage.getItem('fgsb_previewFit') !== '0'; } catch { return true; }
+    try { return localStorage.getItem('vbill_previewFit') !== '0'; } catch { return true; }
   });
   const setPreviewFit = (on) => {
     setPreviewFitState(on);
-    try { localStorage.setItem('fgsb_previewFit', on ? '1' : '0'); } catch { /* sandboxed */ }
+    try { localStorage.setItem('vbill_previewFit', on ? '1' : '0'); } catch { /* sandboxed */ }
   };
   const handleFitToWidth = useCallback(() => {
     if (!previewPaneRef.current) { setPreviewZoom(100); return; }
@@ -993,10 +993,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // mode: hide the preview so the editor gets the full width during
   // heavy data entry.
   const [previewCollapsed, setPreviewCollapsed] = useState(() => {
-    try { return localStorage.getItem('fgsb_previewCollapsed') === '1'; } catch { return false; }
+    try { return localStorage.getItem('vbill_previewCollapsed') === '1'; } catch { return false; }
   });
   useEffect(() => {
-    try { localStorage.setItem('fgsb_previewCollapsed', previewCollapsed ? '1' : '0'); } catch { /* sandboxed */ }
+    try { localStorage.setItem('vbill_previewCollapsed', previewCollapsed ? '1' : '0'); } catch { /* sandboxed */ }
   }, [previewCollapsed]);
   const [details, setDetails] = useState(draft?.details || {
     invoiceNumber: '',
@@ -1090,7 +1090,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const [productSearch, setProductSearch] = useState({ itemId: null, query: '' });
   const [invoiceOptions, setInvoiceOptions] = useState(() => {
     try {
-      const saved = localStorage.getItem('freegstbill_invoiceOptions');
+      const saved = localStorage.getItem('vbill_invoiceOptions');
       const persisted = saved ? JSON.parse(saved) : {};
       // v1.10.20 — paymentAccountSnapshot is per-bill data (frozen bank
       // details at time of save). It must NEVER be inherited via the
@@ -1332,7 +1332,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // v1.10.19 backfill entirely.
     const { paymentAccountSnapshot: _snap, ...persistable } = invoiceOptions;
     stripLutOptions(persistable);
-    localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify(persistable));
+    localStorage.setItem('vbill_invoiceOptions', JSON.stringify(persistable));
     if (hasInitialized.current) {
       clearTimeout(optionsPersistTimer.current);
       const biz = liveBusiness(); // v1.10.89 (#279) - the business it was changed in
@@ -1419,7 +1419,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
             const nextOpts = { ...merged, paymentAccountSnapshot: prev.paymentAccountSnapshot, ...lutOptionsOf(prev) };
             const { paymentAccountSnapshot: _skip, ...toPersist } = nextOpts;
             stripLutOptions(toPersist);
-            localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify(toPersist));
+            localStorage.setItem('vbill_invoiceOptions', JSON.stringify(toPersist));
             return nextOpts;
           }
           return prev;
@@ -1732,7 +1732,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         // the entire v1.10.19 backfill in practice.
         let mergedOpts = null;
         try {
-          const saved = localStorage.getItem('freegstbill_invoiceOptions');
+          const saved = localStorage.getItem('vbill_invoiceOptions');
           const persisted = saved ? JSON.parse(saved) : {};
           delete persisted.paymentAccountSnapshot; stripLutOptions(persisted);
           // showRoundOff: a saved bill that never stored it was not rounded
@@ -2060,8 +2060,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // goods cost (each product's Purchase price, see costOfGoodsSold). Sales in
   // the business's own currency only (purchase prices are in it). Shown on
   // screen only; Hide is remembered (the customer may see the screen).
-  const [profitShown, setProfitShownState] = useState(() => { try { return localStorage.getItem('fgsb_billProfitHidden') !== '1'; } catch { return true; } });
-  const setProfitShown = (on) => { setProfitShownState(on); try { localStorage.setItem('fgsb_billProfitHidden', on ? '0' : '1'); } catch { /* storage blocked */ } };
+  const [profitShown, setProfitShownState] = useState(() => { try { return localStorage.getItem('vbill_billProfitHidden') !== '1'; } catch { return true; } });
+  const setProfitShown = (on) => { setProfitShownState(on); try { localStorage.setItem('vbill_billProfitHidden', on ? '0' : '1'); } catch { /* storage blocked */ } };
   const billProfit = useMemo(() => {
     if (!SALES_INVOICE_TYPES.includes(invoiceType) || (invoiceOptions.currency || baseCurrency) !== baseCurrency) return null;
     const lines = (items || []).filter((i) => String(i.name || '').trim() && !i.isCharge);
@@ -2981,7 +2981,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       //    onto the client record so next invoice for that client
       //    defaults to the same choice.
       //  - No client selected: fall through to global default (already
-      //    persisted via localStorage 'freegstbill_invoiceOptions' on
+      //    persisted via localStorage 'vbill_invoiceOptions' on
       //    every options change — see the useEffect around line 594).
       //  - Prior client-select code (~line 1131) reads cli.preferred*
       //    already, so this write-side fix closes the loop.
@@ -3520,7 +3520,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
           const css = collectDocumentStyles();
           if (css) {
             const styleEl = clonedDoc.createElement('style');
-            styleEl.setAttribute('data-fgsb-inlined', '1');
+            styleEl.setAttribute('data-vbill-inlined', '1');
             styleEl.textContent = css;
             (clonedDoc.head || clonedDoc.documentElement).appendChild(styleEl);
           }
@@ -4067,10 +4067,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // Belt: 90s hard timeout in case onload never fires.
     const timer = setTimeout(cleanup, 90_000);
     try {
-      let frame = document.getElementById('fgsb-print-frame');
+      let frame = document.getElementById('vbill-print-frame');
       if (!frame) {
         frame = document.createElement('iframe');
-        frame.id = 'fgsb-print-frame';
+        frame.id = 'vbill-print-frame';
         frame.style.cssText = 'position:fixed;left:-99999px;top:-99999px;width:0;height:0;border:0;';
         document.body.appendChild(frame);
       }

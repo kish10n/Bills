@@ -1,6 +1,6 @@
 // v1.10.84 - integration test of the one-server-per-books lock with real
 // servers: a copy of server.js in a throw-away folder, its books in another
-// (FGSB_HOME), on test port 47463.
+// (VBILL_HOME), on test port 47463.
 //   1. server A starts and takes data/server.lock;
 //   2. server B on the same books refuses to start, and A keeps answering;
 //   3. A is killed (no clean exit: the lock stays behind, stale);
@@ -34,7 +34,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(await lockIsLive(lock, { ...base, identify: async () => ({ pid: 99, lockId: 'y' }), isListening: async () => true }) === false, 'H1: a port answering as ANOTHER server is stale');
 }
 
-const T = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-lock-test-'));
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-lock-test-'));
 const APP = path.join(T, 'app');
 const BOOKS = path.join(T, 'books');
 for (const f of ['server.js', 'package.json', 'src/utils.js', ...fs.readdirSync(path.join(ROOT, 'src', 'utils')).filter((n) => n.endsWith('.js')).map((n) => `src/utils/${n}`)]) {
@@ -48,7 +48,7 @@ const lockFile = path.join(BOOKS, 'data', 'server.lock');
 
 const children = [];
 function start(books = BOOKS) {
-  const child = spawn(process.execPath, [path.join(APP, 'server.js')], { cwd: APP, env: { ...process.env, FGSB_HOME: books }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, [path.join(APP, 'server.js')], { cwd: APP, env: { ...process.env, VBILL_HOME: books }, stdio: ['ignore', 'pipe', 'pipe'] });
   child.out = '';
   child.stdout.on('data', (d) => { child.out += d; });
   child.stderr.on('data', (d) => { child.out += d; });

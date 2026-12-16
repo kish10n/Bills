@@ -14,7 +14,7 @@ export default function UpdateOverlay() {
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="update-overlay-title" style={{ zIndex: 10002 }}>
       <div className="modal-content" style={{ maxWidth: 460, padding: '1.75rem', textAlign: 'center' }}>
         <h3 id="update-overlay-title" style={{ margin: 0, fontSize: '1.15rem' }}>
-          {failed ? 'The update did not finish' : 'Updating Free GST Billing…'}
+          {failed ? 'The update did not finish' : 'Updating V-Bill…'}
         </h3>
         {!failed && (
           <div className={`update-bar${pct === null ? ' update-bar-moving' : ''}`} role="progressbar"

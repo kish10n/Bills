@@ -21,7 +21,7 @@ export default [
   <li><a href="#support"><strong>Support &amp; About</strong></a> and <strong>Settings</strong>. Updating, backup ZIPs, restarting and stopping the app are in Settings (<a href="settings.html#updates">App &amp; updates</a> and <a href="backup.html#backup-zip">Data &amp; Backups</a>); the Control Panel moved there in version 1.10.86.</li>
   <li><a href="#menu-dots">Red dots</a> on the screens that need you.</li>
 </ul>
-<p>At the end of the Dashboard, below the invoices, a small line shows the app's version, a link to DiceCodes and <a href="#support">Support</a>. It is never printed.</p>
+<p>At the end of the Dashboard, below the invoices, a small line shows the app's version, a link to Codegravy Infotech and <a href="#support">Support</a>. It is never printed.</p>
 <p>The button beside the app name (an arrow pointing left) collapses the menu to a slim strip of icons and gives the page more room. It stays collapsed until you open it again: click the same button (now an arrow pointing right) or press <kbd>Ctrl</kbd> + <kbd>B</kbd>. Point at an icon to see its name. In the strip every item is shown, with a thin line between the groups. On a PC, <b>Free forever</b> sits in the top bar, just before Search.</p>
 <p><b>At the top of every screen</b> is one line. On the left is the screen's name with its ${ui('?')} (point at it for a line about the screen; click it for this guide), a count such as <b>12 invoices</b>, and the screen's own choices (the Dashboard's <b>Totals for</b>, the year on Income Tax). On the right are the <b>Search…</b> box, which opens <a href="#command-palette">Quick search</a> (<kbd>Ctrl</kbd> + <kbd>K</kbd>), then ${ui('Lock')}, which locks the app at once (only when a <a href="settings.html#lock">PIN</a> is set; or press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd>), the screen's main button (${ui('Add Product')}, ${ui('Add Purchase Bill')}…; on the Dashboard ${ui('New Invoice')} sits above the invoice list instead), the 🔔 bell, which opens <a href="#notifications">Notifications</a>, and the gear. In a narrower window the search box becomes a magnifying glass. On a phone the bar at the top has the ☰ menu button, the app name, your business, the search, Lock, the bell and the gear; under it is the screen's name with its main button.</p>
 <p>Every button shows what it does when you rest the mouse on it or move to it with the <kbd>Tab</kbd> key.</p>
@@ -75,10 +75,8 @@ export default [
 
 <section id="support">
 <h2>Support &amp; About</h2>
-<p>Who makes the app, and how to help it grow. Free ways come first: star it on GitHub, tell another business, report a bug or ask for a feature. If you want to give money, scan the UPI QR with any UPI app, for any amount. The page also lists what DiceCodes builds for businesses: custom software and web apps, changes to this app, setup and data migration, support plans, AI integration and automation, and mobile apps.</p>
-<p>The app stays free whatever you choose. Nothing is locked, and nothing is ever printed on your invoices. Once you have made 10 invoices, the Dashboard shows a small <a href="dashboard.html#support-card">support card</a> once a week (not every day); ${ui('Not now')} hides it for the rest of that day and ${ui('Hide for 30 days')} for a month. Right after a big moment (your first GSTR-1 file downloaded, your 100th invoice, a backup restored, or the books closed for a period) a one-time thank-you takes its place that day; each of these shows only once, and ${ui('Not now')} closes it for good.</p>
-<p>Scanning the QR fills in the payment note "Free GST Billing support - <i>your business name</i>", so DiceCodes can thank you; untick <b>Include my business name</b> to leave it out. The page also shows how much users have given so far and what it is going towards.</p>
-<p>Once a week, the first time you open the app in the morning (5 am to noon), a small window asks: <b>Enjoying Free GST Billing?</b> A star on GitHub or any amount by UPI keeps it free for every business. ${ui('⭐ Star on GitHub')} opens the app's GitHub page (a free account is needed to give a star), ${ui('Support with UPI')} opens <a href="support.html">Support &amp; About</a>, ${ui('Share on WhatsApp')} opens WhatsApp with a short message about the app, ${ui('Already did ✓')} stops the star part (a support-only note then comes once a month), and ${ui('Later')} (or Esc, or a click outside) closes it until next week. If you do not open the app on a morning that week, it waits for the next morning you do. It never shows on the first day you use the app, over another window or the PIN screen, or on a paired phone, and on a day it shows the Dashboard's support card waits for the next day.</p>
+<p>The Support &amp; About page says who makes V-Bill: Codegravy Infotech. It also links to the <a href="${SITE.repo}">GitHub repository</a>, where the source code, releases and issue tracker are.</p>
+<p>The app is free and open source under the MIT licence. Nothing is locked, and nothing is ever printed on your invoices.</p>
 </section>
 
 <section id="switch-business">
@@ -189,13 +187,13 @@ export default [
 
 <section id="install-as-app">
 <h2>Opening it like a desktop app</h2>
-<p>It already is one. The <b>Free GST Billing</b> icon (the blue <b>B</b>) on your Desktop and in the Start menu starts the app and opens it in its own window, with no tabs or address bar.</p>
+<p>It already is one. The <b>V-Bill</b> icon (the blue <b>B</b>) on your Desktop and in the Start menu starts the app and opens it in its own window, with no tabs or address bar.</p>
 <p>Don't use the browser's own ${ui('Install app')} button (in Chrome or Edge's address bar). That makes a second icon which opens a window but cannot start the app, so after a restart it only shows "Needs a Quick Start". If you have one, right-click it and choose ${ui('Uninstall')}.</p>
 </section>
 
 <section id="app-not-running">
 <h2>"Needs a Quick Start"</h2>
-<p>If the app's engine is not running, the page says <b>Free GST Billing Software Needs a Quick Start</b>. Your data is safe. Double-click the <b>Free GST Billing</b> icon on your Desktop or in the Start menu: it starts the app, and the page carries on by itself once it is running. An app icon made by Chrome or Edge cannot start the app; use ours, and remove the other one (right-click it, then ${ui('Uninstall')}).</p>
+<p>If the app's engine is not running, the page says <b>V-Bill Needs a Quick Start</b>. Your data is safe. Double-click the <b>V-Bill</b> icon on your Desktop or in the Start menu: it starts the app, and the page carries on by itself once it is running. An app icon made by Chrome or Edge cannot start the app; use ours, and remove the other one (right-click it, then ${ui('Uninstall')}).</p>
 </section>
 `,
 },
@@ -222,7 +220,7 @@ export default [
 <ol>
   <li>Close the launcher.</li>
   <li>Right-click the ZIP and choose ${ui('Extract All…')}.</li>
-  <li>Open the extracted <b>Free-GST-Billing</b> folder and double-click the launcher there. Keep the launcher and the <code>_system</code> folder together.</li>
+  <li>Open the extracted <b>V-Bill</b> folder and double-click the launcher there. Keep the launcher and the <code>_system</code> folder together.</li>
   <li>Still missing? Download the ZIP again; the download may have been cut short.</li>
 </ol>
 <p>See <a href="install.html#extract-first">Step 2: Unzip (extract) it</a>.</p>
@@ -243,25 +241,25 @@ export default [
 <p>The black window shows <strong>PROBLEM:</strong> and what went wrong. Fix it, then click ${ui('Install')} again; it carries on where it stopped.</p>
 <ul>
   <li><strong>"The app cannot reach the internet to download its packages"</strong>, <strong>"Could not download Node.js"</strong> or <strong>"The download did not work"</strong>: the first install needs the internet. Check the connection (open any website). On an office network, a proxy or firewall may block it; ask whoever runs the network to allow <code>registry.npmjs.org</code> and <code>nodejs.org</code>.</li>
-  <li><strong>"The app packages did not install"</strong>: the internet, disk and folder look fine, so antivirus is the usual cause. Add the Free-GST-Billing folder to its exclusions and click ${ui('Install')} again.</li>
+  <li><strong>"The app packages did not install"</strong>: the internet, disk and folder look fine, so antivirus is the usual cause. Add the V-Bill folder to its exclusions and click ${ui('Install')} again.</li>
   <li><strong>"Node.js could not be set up automatically"</strong>: install Node.js LTS yourself from <a href="https://nodejs.org">nodejs.org</a> (the page opens by itself), keep the default options, and open the launcher again. If antivirus removed it, add the folder to its exclusions.</li>
   <li><strong>"Windows can install Node.js LTS for this PC ... Install Node.js LTS now?"</strong>: the app could not download Node.js itself, so it offers Windows' own installer. Type <b>Y</b> and press <kbd>Enter</kbd> to accept (Windows may ask for permission), or anything else to install it yourself.</li>
   <li><strong>"This version of Windows is too old"</strong>: the app needs Windows 10 or 11. Node.js no longer runs on Windows 7 or 8.</li>
   <li><strong>"The app cannot write to its own folder"</strong>: see <a href="#no-permission">The app is not allowed to write</a>.</li>
   <li><strong>"Drive C:\\ is almost full"</strong>: the install needs about 400 MB. See <a href="#disk-full">The disk is full</a>.</li>
   <li><strong>"too old"</strong>, <strong><code>npm ERR!</code></strong> or <strong>"Unsupported engine"</strong>: see <a href="#old-node">Node.js is too old</a>.</li>
-  <li><strong>"Free GST Billing is already installed on this computer"</strong>: see <a href="#already-installed">Already installed on this computer</a>.</li>
+  <li><strong>"V-Bill is already installed on this computer"</strong>: see <a href="#already-installed">Already installed on this computer</a>.</li>
 </ul>
 <p>Never delete the <code>data</code> folder to fix an install.</p>
 </section>
 
 <section id="already-installed">
 <h3>"Already installed on this computer"</h3>
-<p>You may see: <strong>"Already installed on this computer"</strong> in the launcher, or <strong>"Free GST Billing is already installed on this computer, in: ..."</strong> in the black window.</p>
+<p>You may see: <strong>"Already installed on this computer"</strong> in the launcher, or <strong>"V-Bill is already installed on this computer, in: ..."</strong> in the black window.</p>
 <p>You extracted a new ZIP into a new folder. Your invoices are in the copy it names, so it does not make a second, empty copy.</p>
 <ol>
   <li>Click ${ui('Update the installed copy')}. It uses the files you just extracted, so no download is needed.</li>
-  <li>When it finishes, open the app from your <b>Free GST Billing</b> shortcut as usual.</li>
+  <li>When it finishes, open the app from your <b>V-Bill</b> shortcut as usual.</li>
   <li>The new folder is not needed after that. You can delete it.</li>
 </ol>
 </section>
@@ -298,10 +296,10 @@ export default [
 
 <section id="cannot-connect">
 <h3>"Failed to fetch", "App Not Running" or "Needs a Quick Start"</h3>
-<p>You may see: <strong>"Failed to fetch"</strong> (Chrome, Edge), <strong>"NetworkError when attempting to fetch resource"</strong> (Firefox) or <strong>"Load failed"</strong> (Safari), often after words like <i>Restore failed:</i> or <i>Export failed:</i>; a red dot on <b>Control Panel</b> in the menu; a page saying <strong>"Free GST Billing Software Needs a Quick Start"</strong>; <strong>"Could not check the PIN. Is the app still running?"</strong>; or the browser's own <strong>"This site can't be reached"</strong> or a blank page.</p>
+<p>You may see: <strong>"Failed to fetch"</strong> (Chrome, Edge), <strong>"NetworkError when attempting to fetch resource"</strong> (Firefox) or <strong>"Load failed"</strong> (Safari), often after words like <i>Restore failed:</i> or <i>Export failed:</i>; a red dot on <b>Control Panel</b> in the menu; a page saying <strong>"V-Bill Needs a Quick Start"</strong>; <strong>"Could not check the PIN. Is the app still running?"</strong>; or the browser's own <strong>"This site can't be reached"</strong> or a blank page.</p>
 <p>The app's engine (the server on your computer) is not running: the computer was restarted, the app was stopped, or it closed. Nothing already saved is lost.</p>
 <ol>
-  <li>Double-click the <b>Free GST Billing</b> icon on your Desktop or in the Start menu (Mac: <b>Free GST Billing - MAC</b>; Linux: the start command in <a href="install-linux.html#start">Step 3</a>). It starts the app if needed and opens the right address. If a small launcher window opens instead (an install from before version 1.10.83, the first time), click ${ui('Open App')}.</li>
+  <li>Double-click the <b>V-Bill</b> icon on your Desktop or in the Start menu (Mac: <b>V-Bill - MAC</b>; Linux: the start command in <a href="install-linux.html#start">Step 3</a>). It starts the app if needed and opens the right address. If a small launcher window opens instead (an install from before version 1.10.83, the first time), click ${ui('Open App')}.</li>
   <li>Wait up to a minute. The "Needs a Quick Start" page carries on by itself once the app is running; otherwise press <kbd>F5</kbd> to reload.</li>
   <li>Try what failed again.</li>
 </ol>
@@ -311,9 +309,9 @@ export default [
 <section id="port-in-use">
 <h3>"Port 47371 is busy" or "address already in use"</h3>
 <p>You may see: <strong>"Port 47371 is busy, trying 47372..."</strong>, <strong><code>EADDRINUSE</code></strong> or <strong>"address already in use"</strong>. These lines only appear when the app is started from a Terminal or Command Prompt.</p>
-<p>Another program, or a second copy of Free GST Billing, already uses that port (the "door" the browser knocks on). The app picks the next free one by itself and saves it in <code>data\\port.txt</code>; the launcher reads that file, so ${ui('Open App')} goes to the right address.</p>
+<p>Another program, or a second copy of V-Bill, already uses that port (the "door" the browser knocks on). The app picks the next free one by itself and saves it in <code>data\\port.txt</code>; the launcher reads that file, so ${ui('Open App')} goes to the right address.</p>
 <ol>
-  <li>Always open the app with its <b>Free GST Billing</b> icon (or the launcher's ${ui('Open App')}), not a bookmark of <code>localhost:47371</code>, which may now be the other program.</li>
+  <li>Always open the app with its <b>V-Bill</b> icon (or the launcher's ${ui('Open App')}), not a bookmark of <code>localhost:47371</code>, which may now be the other program.</li>
   <li>If the launcher says it has not answered, close it and click ${ui('Open App')} once more: it reads the new port.</li>
   <li><a href="settings.html#updates">Settings → App &amp; updates</a> shows the port the app is using, under <b>Technical details (for support)</b>.</li>
   <li>Two copies of the app on one computer? Keep using the one with your invoices; see <a href="#already-installed">Already installed</a>.</li>
@@ -328,11 +326,11 @@ export default [
 <ol>
   <li><b>Open the folder.</b> Click ${ui('Open the folder')} on the lock screen, or copy the path it shows (${ui('Copy the path')}) into the address bar of File Explorer or Finder. Where it usually is:
     <ul>
-      <li><b>Windows Setup:</b> your books folder, by default <code>C:\Users\&lt;your name&gt;\Free GST Billing</code> (or the folder you chose when installing).</li>
-      <li><b>ZIP or the one-line install on Windows:</b> the <b>Free GST Billing</b> folder with the launcher in it (one-line install: <code>%LOCALAPPDATA%\Programs\Free GST Billing</code>).</li>
-      <li><b>Apple Mac (Terminal line):</b> <code>~/Applications/Free GST Billing</code>.</li>
-      <li><b>Linux .deb or AppImage:</b> <code>~/.local/share/free-gst-billing-data</code>.</li>
-      <li><b>Docker / NAS:</b> one line does it: <code>docker exec free-gst-billing touch /data/RESET-PIN</code>.</li>
+      <li><b>Windows Setup:</b> your books folder, by default <code>C:\Users\&lt;your name&gt;\V-Bill</code> (or the folder you chose when installing).</li>
+      <li><b>ZIP or the one-line install on Windows:</b> the <b>V-Bill</b> folder with the launcher in it (one-line install: <code>%LOCALAPPDATA%\Programs\V-Bill</code>).</li>
+      <li><b>Apple Mac (Terminal line):</b> <code>~/Applications/V-Bill</code>.</li>
+      <li><b>Linux .deb or AppImage:</b> <code>~/.local/share/v-bill-data</code>.</li>
+      <li><b>Docker / NAS:</b> one line does it: <code>docker exec v-bill touch /data/RESET-PIN</code>.</li>
     </ul></li>
   <li><b>Make an empty file named RESET-PIN there.</b> On Windows: right-click an empty space, ${ui('New')} → ${ui('Text Document')}, name it <code>RESET-PIN</code> and press Enter; if Windows asks about changing the file name extension, click ${ui('Yes')} (<code>RESET-PIN.txt</code> also works). On a Mac or Linux the lock screen shows a Terminal line with ${ui('Copy the line')}: paste it in Terminal and press Return.</li>
   <li><b>Back to the app.</b> Click ${ui('I made the file: open the app')} (or reload the page). The PIN is removed and the file deleted by itself. Your invoices are not touched.</li>
@@ -349,7 +347,7 @@ export default [
 <section id="update-failed">
 <h3>An update went wrong</h3>
 <p>You may see: <strong>"The update did not finish"</strong> in the app's update window, <strong>"ERROR: could not reach GitHub. Are you online?"</strong>, <strong>"Could not check for updates. Check internet connection."</strong>, or <strong>"The new version is in place, but it is not ready to run yet"</strong>.</p>
-<p>Your data folder is never changed by an update, and a backup was saved in <code>Documents\\FreeGSTBill Backups</code> before it started.</p>
+<p>Your data folder is never changed by an update, and a backup was saved in <code>Documents\\V-Bill Backups</code> before it started.</p>
 <ol>
   <li>Check the internet, then run the update again. This fixes most problems.</li>
   <li>If the window showed a <strong>PROBLEM:</strong>, fix that first (see <a href="#install-failed">The install stopped with an error</a>), then click ${ui('Open App')}: it finishes the install by itself.</li>
@@ -374,7 +372,7 @@ export default [
 <p>The browser kept parts of the old version after an update. The app normally reloads itself once to fix this.</p>
 <ol>
   <li>Press <kbd>Ctrl</kbd> + <kbd>F5</kbd> (Mac: <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>).</li>
-  <li>If it comes back, close every tab of the app, then open it again from its <b>Free GST Billing</b> icon.</li>
+  <li>If it comes back, close every tab of the app, then open it again from its <b>V-Bill</b> icon.</li>
 </ol>
 </section>
 
@@ -434,7 +432,7 @@ export default [
 <p>The drive the app is on has no free space, so the app could not write. The app writes each file in full or not at all, so nothing already saved is lost or half-written.</p>
 <ol>
   <li>Free some space: empty the Recycle Bin (Mac: Bin), delete old downloads and videos you do not need.</li>
-  <li>Backups you have already copied somewhere else can be deleted from <code>Documents\\FreeGSTBill Backups</code>.</li>
+  <li>Backups you have already copied somewhere else can be deleted from <code>Documents\\V-Bill Backups</code>.</li>
   <li>Try again.</li>
 </ol>
 </section>
@@ -445,9 +443,9 @@ export default [
 <p>Windows or antivirus is stopping the app from changing its own files. Usual causes: the app folder is inside <code>C:\\Program Files</code>, on a read-only or synced drive, or antivirus <b>Controlled folder access</b> blocks it.</p>
 <ol>
   <li>Stop the app (launcher, ${ui('More options')} → ${ui('Stop the app')}).</li>
-  <li>Move the whole <b>Free-GST-Billing</b> folder to <b>Documents</b> or <code>D:\\</code>, and open the launcher from there. The old Desktop shortcut points at the old place: right-click the launcher → ${ui('Send to')} → ${ui('Desktop (create shortcut)')} for a new one.</li>
+  <li>Move the whole <b>V-Bill</b> folder to <b>Documents</b> or <code>D:\\</code>, and open the launcher from there. The old Desktop shortcut points at the old place: right-click the launcher → ${ui('Send to')} → ${ui('Desktop (create shortcut)')} for a new one.</li>
   <li>If antivirus blocks it, allow the app: in <b>Windows Security → Virus &amp; threat protection → Ransomware protection</b>, use <b>Allow an app through Controlled folder access</b>, or add the folder to your antivirus's exclusions.</li>
-  <li><strong>Mac or Linux:</strong> the folder may belong to another user (for example after using <code>sudo</code>). In the Terminal: <code>sudo chown -R $(whoami) ~/Free-GST-Billing</code> (change the path if your folder is elsewhere).</li>
+  <li><strong>Mac or Linux:</strong> the folder may belong to another user (for example after using <code>sudo</code>). In the Terminal: <code>sudo chown -R $(whoami) ~/V-Bill</code> (change the path if your folder is elsewhere).</li>
 </ol>
 </section>
 
@@ -596,13 +594,13 @@ export default [
 
 <section id="restore-failed">
 <h3>A backup or restore failed</h3>
-<p>You may see: <strong>"This file doesn't look like a Free GST Billing backup."</strong>, <strong>"Could not read the file"</strong>, <strong>"Import failed: ..."</strong>, <strong>"Restore failed: ..."</strong>, <strong>"Backup failed: ..."</strong> or <strong>"No data folder found - nothing to back up."</strong>, <strong>"This ZIP has another ZIP inside it, not the books."</strong> or <strong>"This ZIP does not look like a Free GST Billing backup."</strong></p>
+<p>You may see: <strong>"This file doesn't look like a V-Bill backup."</strong>, <strong>"Could not read the file"</strong>, <strong>"Import failed: ..."</strong>, <strong>"Restore failed: ..."</strong>, <strong>"Backup failed: ..."</strong> or <strong>"No data folder found - nothing to back up."</strong>, <strong>"This ZIP has another ZIP inside it, not the books."</strong> or <strong>"This ZIP does not look like a V-Bill backup."</strong></p>
 <p>A restore saves what you have now first, so a failed one changes nothing.</p>
 <ol>
   <li>Read the end of the message: <a href="#cannot-connect">Failed to fetch</a>, <a href="#payload-too-large">Request body too large</a>, <a href="#disk-full">disk full</a> and <a href="#no-permission">permission</a> each have their own entry.</li>
-  <li>For <b>Import Backup</b>, choose the <code>freegstbill-backup-<i>date</i>.json</code> file saved by Export Backup. A ZIP from the launcher or ${ui('Create Backup')} is restored with ${ui('Choose Backup ZIP')} under <a href="backup.html#backup-zip">Backup file (ZIP)</a> instead.</li>
+  <li>For <b>Import Backup</b>, choose the <code>vbill-backup-<i>date</i>.json</code> file saved by Export Backup. A ZIP from the launcher or ${ui('Create Backup')} is restored with ${ui('Choose Backup ZIP')} under <a href="backup.html#backup-zip">Backup file (ZIP)</a> instead.</li>
   <li><b>Backup from Google Drive?</b> Download the backup file itself, not the folder: Drive puts a folder download into a new ZIP. If you already have that ZIP, unzip it and choose the <code>backup-<i>date</i>.zip</code> inside it.</li>
-  <li><b>The button stays on "Restoring…"?</b> The window to choose the ZIP is open behind the app. Find <b>Select a Free GST Billing backup ZIP</b> on the taskbar.</li>
+  <li><b>The button stays on "Restoring…"?</b> The window to choose the ZIP is open behind the app. Find <b>Select a V-Bill backup ZIP</b> on the taskbar.</li>
   <li>Try another day from <b>Settings, Data &amp; Backups, Backups</b>.</li>
 </ol>
 <p>See <a href="backup.html">Backups and updates</a>.</p>
@@ -612,7 +610,7 @@ export default [
 <h3>"Cannot write to that folder" (backup copy folder)</h3>
 <p>You may see: <strong>"Give the full folder path, for example D:\\Backups"</strong>, <strong>"Choose a folder outside the app's data folder."</strong>, <strong>"Cannot write to that folder: ..."</strong>, or <strong>"Folder saved, but copying today's backup failed: ..."</strong>.</p>
 <ol>
-  <li>Type the whole path, starting with the drive letter, such as <code>D:\\FreeGSTBill</code>; on a Mac or Linux, a path starting with <code>/</code>.</li>
+  <li>Type the whole path, starting with the drive letter, such as <code>D:\\VBill</code>; on a Mac or Linux, a path starting with <code>/</code>.</li>
   <li>Choose a folder outside the app's own folder.</li>
   <li>For a USB disk, plug it in first. Settings says when a copy fails.</li>
   <li>For a permission code such as <code>EACCES</code>, choose a folder in your own Documents or another drive.</li>
@@ -640,7 +638,7 @@ export default [
   <li>Open the data folder: ${ui('Open Data Folder')} under <a href="backup.html#backup-zip">Settings → Data &amp; Backups → Backup file (ZIP)</a>.</li>
   <li>Open <code>backups</code>, then the newest date folder, then the same subfolder (<code>bills</code>). Copy that file.</li>
   <li>Paste it into the same subfolder of the data folder, replacing the damaged one, and reload the page.</li>
-  <li>No good copy there? Look in the ZIPs in <code>Documents\\FreeGSTBill Backups</code>, or move the damaged file to your Desktop (everything else keeps working) and <a href="#report-problem">send it to us</a>.</li>
+  <li>No good copy there? Look in the ZIPs in <code>Documents\\V-Bill Backups</code>, or move the damaged file to your Desktop (everything else keeps working) and <a href="#report-problem">send it to us</a>.</li>
 </ol>
 <p>Restoring a whole day from <b>Settings, Data &amp; Backups, Backups</b> also works, but it puts all your data back to that day. See <a href="backup.html#automatic-backups">Automatic daily backups</a>.</p>
 </section>
@@ -653,8 +651,8 @@ export default [
 <section id="mac-blocked">
 <h3>The Mac will not open the launcher</h3>
 <ul>
-  <li><strong>"could not be executed because you do not have appropriate access privileges"</strong>: open <b>Terminal</b> (Applications → Utilities), type <code>chmod +x </code> with a space after it, drag <b>Free GST Billing - MAC</b> into the Terminal window, press <kbd>Return</kbd>, and open the file again. Downloads from v1.10.82 do not need this. See <a href="terminal.html#example">the step-by-step example</a>.</li>
-  <li><strong>"cannot be opened because Apple cannot check it for malicious software"</strong> or <strong>"unidentified developer"</strong>: the app is not signed by Apple. Hold <kbd>Control</kbd>, click <b>Free GST Billing - MAC</b>, choose <b>Open</b>, then <b>Open</b> again. Only the first time. Or use <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</li>
+  <li><strong>"could not be executed because you do not have appropriate access privileges"</strong>: open <b>Terminal</b> (Applications → Utilities), type <code>chmod +x </code> with a space after it, drag <b>V-Bill - MAC</b> into the Terminal window, press <kbd>Return</kbd>, and open the file again. Downloads from v1.10.82 do not need this. See <a href="terminal.html#example">the step-by-step example</a>.</li>
+  <li><strong>"cannot be opened because Apple cannot check it for malicious software"</strong> or <strong>"unidentified developer"</strong>: the app is not signed by Apple. Hold <kbd>Control</kbd>, click <b>V-Bill - MAC</b>, choose <b>Open</b>, then <b>Open</b> again. Only the first time. Or use <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</li>
   <li><strong>"Node.js is not installed"</strong> or <strong>too old</strong>: see <a href="#old-node">Node.js is too old</a>.</li>
 </ul>
 <p>Updating on a Mac: never drag a new download over the old folder; see <a href="update.html#mac">Mac: other ways</a>.</p>
@@ -667,9 +665,9 @@ export default [
 
 <section id="linux-permission">
 <h3>"Permission denied" or "bash: not found"</h3>
-<p>You may see: <strong>"Permission denied"</strong> when starting <code>./Free GST Billing - LINUX.sh</code>, or <strong>"bash: not found"</strong> on a NAS.</p>
+<p>You may see: <strong>"Permission denied"</strong> when starting <code>./V-Bill - LINUX.sh</code>, or <strong>"bash: not found"</strong> on a NAS.</p>
 <ol>
-  <li>Start it through bash, which needs no permission change: <code>cd ~/Free-GST-Billing &amp;&amp; bash "Free GST Billing - LINUX.sh"</code>.</li>
+  <li>Start it through bash, which needs no permission change: <code>cd ~/V-Bill &amp;&amp; bash "V-Bill - LINUX.sh"</code>.</li>
   <li>No bash (Alpine, some NAS systems): install it, for example <code>sudo apk add bash</code>.</li>
   <li>"Permission denied" while the app writes files: see <a href="#no-permission">The app is not allowed to write</a>.</li>
 </ol>
@@ -683,7 +681,7 @@ export default [
   <li><strong>"Could not download the update"</strong>: check the internet and try again.</li>
   <li><strong>"could not be extracted (damaged download, or the disk is full)"</strong>: free some space (see <a href="#disk-full">The disk is full</a>) and try again.</li>
   <li><strong>"Update Node.js as shown above"</strong>: see <a href="#old-node">Node.js is too old</a>.</li>
-  <li><strong>"npm install failed."</strong>: check the internet and the free space, then run <code>sh ~/Free-GST-Billing/_system/update-unix.sh</code> again.</li>
+  <li><strong>"npm install failed."</strong>: check the internet and the free space, then run <code>sh ~/V-Bill/_system/update-unix.sh</code> again.</li>
   <li><strong>"This copy runs from a git checkout"</strong>: update it with <code>git pull &amp;&amp; npm install &amp;&amp; npm run build</code>.</li>
 </ul>
 <p>After <strong>"[OK] Update complete"</strong>, restart the app (or its Docker container or service).</p>
@@ -691,38 +689,25 @@ export default [
 
 <section id="problem-log">
 <h2>Problem log and reporting a problem</h2>
-<p>The app keeps a list of recent problems on this computer: a save that failed, a screen that went wrong, the app server not answering. Open <b>Support &amp; About</b> in the sidebar and scroll to the <b>Problem log</b> card. Use it when something did not work and you want to know why, or when you want to send the details to get it fixed.</p>
-<p>Private details are removed before anything is kept: GSTIN, PAN, phone numbers, email addresses, UPI IDs and bank account numbers. Nothing is sent anywhere unless you click ${ui('Report')}.</p>
-<div class="table-wrap"><table>
-  <tr><th>On the card</th><th>What it is or does</th></tr>
-  <tr><td>The list</td><td>Newest first. Each line shows the date and time, the screen it happened on, and the message. If the app was talking to its server, the request and its answer (for example <code>POST /api/bills (500)</code>, or <i>no answer</i>) come first.</td></tr>
-  <tr><td><b>How to fix</b></td><td>Shown on a line the app recognises (a full disk, a damaged file, a blocked pop-up…). It opens the matching fix on this Troubleshooting page.</td></tr>
-  <tr><td>${ui('Copy')} / ${ui('Report')} on a line</td><td>Copy that one problem as text, or open the GitHub report form already filled in. See <a href="#report-problem">Reporting a problem</a>.</td></tr>
-  <tr><td>${ui('Copy all')}</td><td>Copies every problem, newest first, plus the server log lines, ready to paste into an email or a GitHub issue.</td></tr>
-  <tr><td>${ui('Clear log')}</td><td>Empties the list once the problem is solved. It does not touch your invoices or any other data.</td></tr>
-  <tr><td><b>Server log</b></td><td>Click to open. The app server's last lines from the <code>errors.log</code> file in your data folder. Known problems found in it are listed above the lines, each with a <b>How to fix</b> link.</td></tr>
-</table></div>
-<p><b>No problems logged. Good.</b> means nothing has gone wrong in this browser. <b>The server log is empty.</b> means the same for the server.</p>
-<div class="note tip"><strong>Something wrong?</strong>
-<p><b>"Could not copy."</b> Your browser blocked the clipboard. Open <b>Server log</b> or select the text with the mouse and press <kbd>Ctrl</kbd> + <kbd>C</kbd>.</p>
-<p><b>The list is empty but something failed.</b> The list is kept in this browser (in a private window it may not be kept at all). If the problem happened in another browser or on another computer, open the app there. Problems from before you cleared the log are gone.</p>
-</div>
+<p>The app keeps a list of recent problems on this computer: a save that failed, a screen that went wrong, the app server not answering. When something fails, the message or panel that appears offers <b>Copy details</b> or <b>Report this problem</b>. Use them when you want to know why, or when you want to send the details to get it fixed.</p>
+<p>Private details are removed before anything is kept: GSTIN, PAN, phone numbers, email addresses, UPI IDs and bank account numbers. Nothing is sent anywhere unless you click <b>Report this problem</b>.</p>
+<p>The app server also writes <code>errors.log</code> in your data folder with its last lines.</p>
 </section>
 
 <section id="report-problem">
 <h3>Reporting a problem</h3>
 <ol>
-  <li>In the Problem log, click ${ui('Report')} next to the problem (or ${ui('Report this problem')} on the panel that showed it).</li>
+  <li>Click ${ui('Report this problem')} on the panel or message that showed the problem.</li>
   <li>GitHub's <a href="${SITE.repo}/issues/new?template=bug_report.yml">Report a problem</a> form opens, already filled in with the version, your computer and the error details. Private details (GSTIN, PAN, phone, email, UPI ID, bank account) are removed first.</li>
   <li>Add what you did just before it happened, check the text, and submit. This needs a free GitHub account.</li>
 </ol>
 <p>Reporting without the Problem log: the form asks for the version (bottom of the Dashboard, or <b>Settings, App Updates</b>), your computer, what you did and what you saw, and a screenshot (hide your GSTIN and bank details). If the app does not start, add what <code>node -v</code> and <code>npm -v</code> show in Command Prompt; see <a href="terminal.html#windows">Using the Terminal</a>.</p>
-<p>Problems are fixed in the <a href="support.html#weekly">weekly update</a>, and anything urgent, such as the app not opening, straight away. For a new feature use <a href="${SITE.repo}/issues/new?template=feature_request.yml">Ask for a feature</a>.</p>
+<p>Problems are fixed in the <a href="update.html">weekly update</a>, and anything urgent, such as the app not opening, straight away. For a new feature use <a href="${SITE.repo}/issues/new?template=feature_request.yml">Ask for a feature</a>.</p>
 </section>
 
 <section id="copy-details">
 <h3>Sending the details another way</h3>
-<p>No GitHub account? Click ${ui('Copy details')} (or ${ui('Copy')} in the Problem log), paste it into an email to <a href="mailto:contact@dicecodes.com">contact@dicecodes.com</a> or a WhatsApp message, and add what you did just before it happened. Read it before sending; it is plain text.</p>
+<p>No GitHub account? Click ${ui('Copy details')}, paste the details into the <a href="${SITE.repo}/issues/new?template=bug_report.yml">bug report form</a> or send them in a message, and add what you did just before it happened. Read it before sending; it is plain text.</p>
 </section>
 
 <section id="questions">

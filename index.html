@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Free GST Billing Software - Control Panel</title>
+  <title>V-Bill - Control Panel</title>
   <link rel="icon" type="image/svg+xml" href="public/favicon.svg">
   <style>
     * { box-sizing: border-box; }
@@ -158,7 +158,7 @@
 <body>
   <div class="wrap">
     <header>
-      <h1>Free GST Billing Software</h1>
+      <h1>V-Bill</h1>
       <p>Control Panel - start, stop, and open your local billing app</p>
     </header>
 
@@ -167,7 +167,7 @@
         <div class="nojs-warning">
           <strong>JavaScript is disabled in your browser.</strong>
           This control panel needs JavaScript to check server status. Either enable it,
-          or open the file <code>Start FreeGSTBill.bat</code> in the install folder
+          or open the file <code>Start VBill.bat</code> in the install folder
           and then go to <a href="http://localhost:47371/">http://localhost:47371/</a>
           in your browser.
         </div>
@@ -187,10 +187,10 @@
         <a id="open-app" class="btn btn-primary btn-primary-full" href="#" target="_blank" rel="noopener" aria-disabled="true">
           Open Billing App
         </a>
-        <a id="start-btn" class="btn" href="freegstbill://run">
+        <a id="start-btn" class="btn" href="vbill://run">
           Start Server
         </a>
-        <a id="stop-btn" class="btn btn-danger" href="freegstbill-stop://run" aria-disabled="true">
+        <a id="stop-btn" class="btn btn-danger" href="vbill-stop://run" aria-disabled="true">
           Stop Server
         </a>
       </div>
@@ -210,11 +210,11 @@
         <div class="help">
           <p>Try these in order:</p>
           <ol>
-            <li>Click <strong>Start Server</strong> above. Your browser may ask to allow <code>freegstbill://</code> - click Allow.</li>
-            <li>If nothing happens after 30 seconds, open the install folder and double-click <code>Start FreeGSTBill.bat</code> directly. A small black window should appear briefly.</li>
-            <li>If you see "Node.js is not installed", run <code>Install FreeGSTBill.bat</code> first.</li>
+            <li>Click <strong>Start Server</strong> above. Your browser may ask to allow <code>vbill://</code> - click Allow.</li>
+            <li>If nothing happens after 30 seconds, open the install folder and double-click <code>Start VBill.bat</code> directly. A small black window should appear briefly.</li>
+            <li>If you see "Node.js is not installed", run <code>Install VBill.bat</code> first.</li>
             <li>If the port is busy, open <code>data\port.txt</code> in Notepad to see which port the app picked, or delete that file and restart to let the server pick a fresh one.</li>
-            <li>Still stuck? Email <a href="mailto:Contact@dicecodes.com">Contact@dicecodes.com</a> or open a <a href="https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues" target="_blank" rel="noopener">GitHub issue</a>.</li>
+            <li>Still stuck? Open a <a href="https://github.com/kish10n/Bills/issues" target="_blank" rel="noopener">GitHub issue</a>.</li>
           </ol>
           <p><strong>Tip:</strong> Press <kbd>F12</kbd> to open browser developer tools and check the Console tab for any errors. Share what you see if you ask for support.</p>
         </div>
@@ -222,9 +222,9 @@
     </div>
 
     <footer>
-      Free GST Billing Software &middot; MIT Licensed &middot;
-      <a href="https://github.com/IamRamgarhia/Free-GST-Billing-Software" target="_blank" rel="noopener">GitHub</a> &middot;
-      made by <a href="https://dicecodes.com" target="_blank" rel="noopener">DiceCodes</a>
+      V-Bill &middot; MIT Licensed &middot;
+      <a href="https://github.com/kish10n/Bills" target="_blank" rel="noopener">GitHub</a> &middot;
+      made by <a href="https://github.com/kish10n/Bills" target="_blank" rel="noopener">Codegravy Infotech</a>
     </footer>
   </div>
 
@@ -264,7 +264,7 @@
       var currentInterval = 2000; // ms; grows on failure, resets on success
 
       try {
-        var cached = window.sessionStorage && sessionStorage.getItem('fgsb_port');
+        var cached = window.sessionStorage && sessionStorage.getItem('vbill_port');
         if (cached) {
           var n = parseInt(cached, 10);
           if (n >= 1024 && n <= 65535) activePort = n;
@@ -360,7 +360,7 @@
         return findRunningPort().then(function (hit) {
           if (hit) {
             activePort = hit.port;
-            try { sessionStorage.setItem('fgsb_port', String(hit.port)); } catch (e) {}
+            try { sessionStorage.setItem('vbill_port', String(hit.port)); } catch (e) {}
             // Success — reset backoff, poll every 2s
             consecutiveFailures = 0;
             currentInterval = 2000;
@@ -372,7 +372,7 @@
             // Failure — increment counter, back off exponentially, and
             // eventually stop auto-polling. User then uses "Retry now".
             consecutiveFailures += 1;
-            var detailMsg = 'Click "Start Server" — your browser may ask to allow freegstbill://. Click Allow.';
+            var detailMsg = 'Click "Start Server" — your browser may ask to allow vbill://. Click Allow.';
             if (consecutiveFailures === 1) currentInterval = 5000;
             else if (consecutiveFailures === 2) currentInterval = 15000;
             else if (consecutiveFailures >= 3) {

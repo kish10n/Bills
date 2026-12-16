@@ -3,7 +3,7 @@ import { BIZ_PREFS, BIZ_MARK, copyKey, hasCopy, liveBusiness } from './bizKeys.j
 // v1.10.77 (#84) - settings that lived ONLY in this browser's storage are now
 // also kept in the app's data folder, and put back if the browser loses them.
 //
-// Reported: "Welcome to Free GST Billing pops up repeatedly" and "Region
+// Reported: "Welcome to V-Bill pops up repeatedly" and "Region
 // Preference saved as India is back to Both/Auto after a restart". Print &
 // PDF settings (including "setup finished"), Region, Features, custom units,
 // GST "filed" marks and the income-tax inputs were stored only in the
@@ -27,18 +27,17 @@ import { BIZ_PREFS, BIZ_MARK, copyKey, hasCopy, liveBusiness } from './bizKeys.j
 // lists) and the last version whose "What's new" slides were seen.
 // v1.10.86 - and gst_menuHidden: the items taken out of the menu (Customise menu).
 // v1.10.86 - and gst_menuDots (the red dots switch) and gst_newScreensSeen ("New" dots seen).
-// v1.10.86 - and fgsb_invoiceCards: New Invoice's card order and the cards closed.
-// v1.10.88 - and freegstbill_happyMoments: the one-time thank-you cards already seen.
-// v1.10.88 - and freegstbill_weeklyAsk: the weekly star / support window (first day, last shown, starred).
-// v1.10.88 - and freegstbill_backupCopy: the last backup ZIP / export, for the bell's backup reminder.
+// v1.10.86 - and vbill_invoiceCards: New Invoice's card order and the cards closed.
+// v1.10.88 - and vbill_happyMoments: the one-time thank-you cards already seen.
+// v1.10.88 - and vbill_backupCopy: the last backup ZIP / export, for the bell's backup reminder.
 // v1.10.88 - and gst_reminders: Settings -> Features -> Reminders, the switch of each kind.
-// v1.10.88 - and freegstbill_screenNews: "New on this screen" seen per version, and its switch.
+// v1.10.88 - and vbill_screenNews: "New on this screen" seen per version, and its switch.
 // v1.10.89 (#279) - and gst_settingsBusiness: whose settings these are. Each
 // business's own copy (bizKeys.js) is written here too, never into the browser.
-const MIRRORED = /^(gst_settingsBusiness|freegstbill_appColour|freegstbill_textSize|freegstbill_compactLists|freegstbill_highContrast|freegstbill_biggerTargets|freegstbill_reduceMotion|freegstbill_showFocus|freegstbill_lastSeenVersion|gst_printSettings|gst_regionMode|gst_enabledModules|gst_priceLevels|gst_businessType|gst_offlineMode|gst_menuOrder|gst_menuClosed|gst_menuHidden|gst_menuDots|gst_reminders|gst_newScreensSeen|gst_customUnits|gst_dashboardColumns|gst_dashboardBlocks|gst_dashboardFilters|gst_savedFilters|gst_startView|gst_listSort_.*|gst_filing_status(_.*)?|gst_itr[A-Za-z]*|freegstbill_onboarded|freegstbill_theme|freegstbill_startedDismissed|freegstbill_openingStepSkipped|freegstbill_supportNudge|freegstbill_welcomeCard|freegstbill_starBanner|freegstbill_happyMoments|freegstbill_weeklyAsk|freegstbill_screenNews|freegstbill_backupCopy|freegstbill_sidebarAutoHide|fgsb_customFieldLabels|fgsb_sizeStep|fgsb_previewCollapsed|fgsb_invoiceCards|fgsb_dismissedNotifs|gst_lastUsedAccountId_.*|gst_settingsTab|freegstbill_dismissedUpdate|freegstbill_notifiedUpdate|freegstbill_notifyAsked)$/;
+const MIRRORED = /^(gst_settingsBusiness|vbill_appColour|vbill_textSize|vbill_compactLists|vbill_highContrast|vbill_biggerTargets|vbill_reduceMotion|vbill_showFocus|vbill_lastSeenVersion|gst_printSettings|gst_regionMode|gst_enabledModules|gst_priceLevels|gst_businessType|gst_offlineMode|gst_menuOrder|gst_menuClosed|gst_menuHidden|gst_menuDots|gst_reminders|gst_newScreensSeen|gst_customUnits|gst_dashboardColumns|gst_dashboardBlocks|gst_dashboardFilters|gst_savedFilters|gst_startView|gst_listSort_.*|gst_filing_status(_.*)?|gst_itr[A-Za-z]*|vbill_onboarded|vbill_theme|vbill_startedDismissed|vbill_openingStepSkipped|vbill_welcomeCard|vbill_starBanner|vbill_happyMoments|vbill_firstDay|vbill_screenNews|vbill_backupCopy|vbill_sidebarAutoHide|vbill_customFieldLabels|vbill_sizeStep|vbill_previewCollapsed|vbill_invoiceCards|vbill_dismissedNotifs|gst_lastUsedAccountId_.*|gst_settingsTab|vbill_dismissedUpdate|vbill_notifiedUpdate|vbill_notifyAsked)$/;
 const ENDPOINT = '/api/local-prefs';
 const BIZ = new Set(BIZ_PREFS);
-const BEHIND = 'fgsb_settingsBehind';
+const BEHIND = 'vbill_settingsBehind';
 
 export const isMirrored = (key) => MIRRORED.test(String(key));
 

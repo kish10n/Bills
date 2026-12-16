@@ -211,8 +211,8 @@ export default function PrintSettings() {
   // v1.10.88 - the signature moved to Branding: the preview and the note follow.
   useEffect(() => {
     const take = (e) => { if (e.detail?.signature) setProfile((p) => (p ? { ...p, signature: p.signature || e.detail.signature } : p)); };
-    window.addEventListener('fgsb:signature-moved', take);
-    return () => window.removeEventListener('fgsb:signature-moved', take);
+    window.addEventListener('vbill:signature-moved', take);
+    return () => window.removeEventListener('vbill:signature-moved', take);
   }, []);
   // v1.10.86 - Settings → Company → Business type sets the print style too.
   useEffect(() => {
@@ -339,10 +339,10 @@ export default function PrintSettings() {
         let cleaned = false;
         const cleanup = () => { if (!cleaned) { cleaned = true; URL.revokeObjectURL(url); } };
         const timer = setTimeout(cleanup, 90_000);
-        let frame = document.getElementById('fgsb-print-frame');
+        let frame = document.getElementById('vbill-print-frame');
         if (!frame) {
           frame = document.createElement('iframe');
-          frame.id = 'fgsb-print-frame';
+          frame.id = 'vbill-print-frame';
           frame.style.cssText = 'position:fixed;left:-99999px;top:-99999px;width:0;height:0;border:0;';
           document.body.appendChild(frame);
         }
@@ -1166,7 +1166,7 @@ const LINK_BTN = { background: 'none', border: 0, color: 'var(--primary)', textD
 const newInvoiceDesignOf = (o) => ({ pdfStyle: o?.pdfStyle === undefined ? 'classic' : (o.pdfStyle || ''), accentColor: o?.accentColor || '' });
 function useNewInvoiceDesign() {
   const [saved, setSaved] = useState(() => {
-    try { return newInvoiceDesignOf(JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')); } catch { return newInvoiceDesignOf({}); }
+    try { return newInvoiceDesignOf(JSON.parse(localStorage.getItem('vbill_invoiceOptions') || '{}')); } catch { return newInvoiceDesignOf({}); }
   });
   useEffect(() => { getInvoiceDisplayOptions().then((o) => { if (o) setSaved(newInvoiceDesignOf(o)); }).catch(() => {}); }, []);
   return [saved, setSaved];
@@ -1269,7 +1269,7 @@ function PrintStyleRow({ settings, set, activeBiz }) {
           {activeBiz && activeBiz === getBusinessType() && <span style={{ color: 'var(--text-muted)' }}> (from your business type)</span>}
         </span>
         <button title="Go to Settings to change your business type" type="button" className="btn-link" style={LINK_BTN}
-          onClick={() => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-biztype' }))}>
+          onClick={() => window.dispatchEvent(new CustomEvent('vbill:settings-open', { detail: 'section-biztype' }))}>
           Change business type
         </button>
         <HelpButton title="Print style" doc="print-settings#business-type" size={16} />
@@ -1477,7 +1477,7 @@ const signatureChoiceOf = (o) => (invoiceOptionOn(o, 'showSystemGeneratedNote') 
 // unless 'note' is picked. Kept per business, like every invoice default (#279).
 function SignatureDefault() {
   const [choice, setChoice] = useState(() => {
-    try { return signatureChoiceOf(JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')); } catch { return 'block'; }
+    try { return signatureChoiceOf(JSON.parse(localStorage.getItem('vbill_invoiceOptions') || '{}')); } catch { return 'block'; }
   });
   useEffect(() => { getInvoiceDisplayOptions().then((o) => { if (o) setChoice(signatureChoiceOf(o)); }).catch(() => {}); }, []);
   const pick = async (id) => {
@@ -1512,7 +1512,7 @@ function SignatureDefault() {
 function SignatureNote({ settings, set, profile }) {
   const old = settings.signatureImage;
   const openBranding = () => {
-    window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-company' }));
+    window.dispatchEvent(new CustomEvent('vbill:settings-open', { detail: 'section-company' }));
     // ponytail: Branding has no section id of its own (SettingsView), so find its heading.
     setTimeout(() => [...document.querySelectorAll('#section-company h3')]
       .find((h) => /^Branding/.test(h.textContent.trim()))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
@@ -1535,7 +1535,7 @@ function SignatureNote({ settings, set, profile }) {
       for (const p of list) if (key && businessKeyOf(p) === key && !p.signature) await saveBusinessProfile({ ...p, signature: old });
       // v1.10.88 (maintainer: no reload) - Settings and the app take the new
       // signature from this event, keeping anything not saved yet.
-      window.dispatchEvent(new CustomEvent('fgsb:signature-moved', { detail: { signature: old } }));
+      window.dispatchEvent(new CustomEvent('vbill:signature-moved', { detail: { signature: old } }));
       toast('Signature moved to Branding', 'success');
       openBranding();
     } catch { toast('Could not move the signature. It is still saved here.', 'error'); }

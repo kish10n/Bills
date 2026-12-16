@@ -1,6 +1,6 @@
 // v1.10.85 (#175) - bank matching: reading a statement, suggestions (exact,
 // round-off, date window, name / number hints), duplicates and undo.
-// Every name and number here is made up (demo brand DiceCodes).
+// Every name and number here is made up (demo brand Codegravy Infotech).
 //
 // Run: `node scripts/bank-match-test.mjs`
 
@@ -19,9 +19,9 @@ function eq(actual, expected, label) {
 }
 
 const HDFC = [
-  'DiceCodes Demo Account Statement',
+  'Codegravy Infotech Demo Account Statement',
   'Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance',
-  '03/11/26,NEFT CR-DICECODES CLIENT ONE-INV/26-27/0007,N123456789,03/11/26,,"11,800.00","61,800.00"',
+  '03/11/26,NEFT CR-CODEGRAVY CLIENT ONE-INV/26-27/0007,N123456789,03/11/26,,"11,800.00","61,800.00"',
   '04/11/26,UPI-SHARMA PAPER MART-PAYMENT,UPI998877,04/11/26,"5,900.00",,"55,900.00"',
   '05/11/26,SMS CHARGES,,05/11/26,17.70,,"55,882.30"',
   '06/11/26,IMPS-ROUNDOFF CLIENT,IMPS1111,06/11/26,,"2,360.00","58,242.30"',
@@ -37,15 +37,15 @@ const lines = toBankLines(parsed.transactions, 'st1');
 eq(lines.length, 4, 'Four transaction lines; the title row is skipped');
 eq([lines[0].date, lines[0].credit, lines[0].debit, lines[0].status], ['2026-11-03', 11800, 0, 'open'], 'Date to YYYY-MM-DD, amounts with commas read');
 eq(lines[2].debit, 17.7, 'A debit of 17.70');
-const xl = parseBankRows([['Txn Date', 'Value Date', 'Description', 'Ref No./Cheque No.', 'Debit', 'Credit', 'Balance'], [46330, 46330, 'NEFT DiceCodes', 'R1', '', 1000, 5000]]);
+const xl = parseBankRows([['Txn Date', 'Value Date', 'Description', 'Ref No./Cheque No.', 'Debit', 'Credit', 'Balance'], [46330, 46330, 'NEFT Codegravy Infotech', 'R1', '', 1000, 5000]]);
 eq([xl.bankName, toBankLines(xl.transactions, 'x')[0]?.date, xl.transactions[0].reference], ['SBI', '2026-11-04', 'R1'], 'Rows from an .xlsx: an Excel day number is a date');
 eq(toBankLines([{ date: '05/11/2026 10:42:00', description: 'x', credit: 5 }], 's')[0]?.date, '2026-11-05', 'A date with the time after it');
 eq(toBankLines([{ date: 'Opening balance', credit: 5 }, { date: '01/11/2026', credit: 0, debit: 0 }], 's').length, 0, 'Rows with no date or no amount are left out');
 eq(['5 November 2026', '05-November-2026', '5 Nov 2026', 'November 5, 2026'].map((d) => toBankLines([{ date: d, description: 'x', credit: 5 }], 's')[0]?.date),
   ['2026-11-05', '2026-11-05', '2026-11-05', undefined], 'Dates with the month in full; month-first is not guessed');
 const rowsOf = (rows) => parseBankRows(rows).transactions.map((t) => [t.description, t.debit, t.credit]);
-eq(rowsOf([['Date', 'Description', 'Debit', 'Credit', 'Balance'], ['05/11/2026', 'NEFT DiceCodes', '', '1,000.00', '5000'], ['06/11/2026', 'Fee', '10', '', '4990']]),
-  [['NEFT DiceCodes', 0, 1000], ['Fee', 10, 0]], 'Date, Description, Debit, Credit, Balance: "desCRiption" is not the credit column');
+eq(rowsOf([['Date', 'Description', 'Debit', 'Credit', 'Balance'], ['05/11/2026', 'NEFT Codegravy Infotech', '', '1,000.00', '5000'], ['06/11/2026', 'Fee', '10', '', '4990']]),
+  [['NEFT Codegravy Infotech', 0, 1000], ['Fee', 10, 0]], 'Date, Description, Debit, Credit, Balance: "desCRiption" is not the credit column');
 eq(rowsOf([['Date', 'Description', 'Amount', 'Balance'], ['05/11/2026', 'In', '1,000.00', '5000'], ['06/11/2026', 'Out', '-10', '4990']]),
   [['In', 0, 1000], ['Out', 10, 0]], 'One signed Amount column: minus is money out');
 eq(rowsOf([['Date', 'Narration', 'Amount', 'Dr / Cr', 'Balance'], ['05/11/2026', 'In', '1000', 'CR', '5000'], ['06/11/2026', 'Out', '10', 'DR', '4990']]),
@@ -62,14 +62,14 @@ const twin = [{ date: '2026-11-08', credit: 100, debit: 0, reference: '' }, { da
 eq(freshLines([], twin).length, 2, 'Two equal payments on one day in one file both stay');
 eq(freshLines([twin[0]], twin).length, 1, '... and only the one not saved yet is added');
 eq(freshLines([{ date: '2026-11-08', credit: 0, debit: 100, reference: 'A-1' }], [{ date: '2026-11-08', credit: 100, debit: 0, reference: 'A-1' }]).length, 1, 'Money in and money out of the same amount are different lines');
-const saved = [{ date: '2026-11-09', credit: 250, debit: 0, reference: '', description: 'UPI/DICECODES' }];
-eq(freshLines(saved, [{ date: '2026-11-09', credit: 250, debit: 0, reference: 'UPI123', description: 'UPI/DICECODES' }]).length, 0, 'One file has the reference, the other not: the same description is the same line');
+const saved = [{ date: '2026-11-09', credit: 250, debit: 0, reference: '', description: 'UPI/CODEGRAVY' }];
+eq(freshLines(saved, [{ date: '2026-11-09', credit: 250, debit: 0, reference: 'UPI123', description: 'UPI/CODEGRAVY' }]).length, 0, 'One file has the reference, the other not: the same description is the same line');
 eq(freshLines(saved, [{ date: '2026-11-09', credit: 250, debit: 0, reference: '', description: 'IMPS OTHER' }]).length, 1, '... another description is another line');
 eq(freshLines([{ ...saved[0], reference: 'R1' }], [{ ...saved[0], reference: 'R2' }]).length, 1, 'Both with references: different references are different lines');
 
 console.log('\n[bank match] Suggestions');
-const prof = { gstin: '07ABCDE1234F1Z5', businessName: 'DiceCodes' };
-const invUnpaid = { id: 'b1', invoiceNumber: 'INV/26-27/0007', invoiceType: 'tax-invoice', clientName: 'DiceCodes Client One', invoiceDate: '2026-11-01', totalAmount: 11800, status: 'unpaid', payments: [], data: { profile: prof, totals: {} } };
+const prof = { gstin: '07ABCDE1234F1Z5', businessName: 'Codegravy Infotech' };
+const invUnpaid = { id: 'b1', invoiceNumber: 'INV/26-27/0007', invoiceType: 'tax-invoice', clientName: 'Codegravy Infotech Client One', invoiceDate: '2026-11-01', totalAmount: 11800, status: 'unpaid', payments: [], data: { profile: prof, totals: {} } };
 const invRound = { id: 'b2', invoiceNumber: 'INV/26-27/0008', invoiceType: 'tax-invoice', clientName: 'Roundoff Client', invoiceDate: '2026-10-30', totalAmount: 2359.6, status: 'unpaid', payments: [], data: { profile: prof, totals: {} } };
 const invPaid = { id: 'b3', invoiceNumber: 'INV/26-27/0009', invoiceType: 'tax-invoice', clientName: 'Third Client', invoiceDate: '2026-10-01', totalAmount: 500, status: 'paid', payments: [{ id: 'pay_x', amount: 500, date: '2026-11-07', mode: 'upi' }], data: { profile: prof, totals: {} } };
 const invOld = { id: 'b4', invoiceNumber: 'INV/26-27/0010', invoiceType: 'tax-invoice', clientName: 'Late Client', invoiceDate: '2026-11-20', totalAmount: 11800, status: 'unpaid', payments: [], data: { profile: prof, totals: {} } };
@@ -86,7 +86,7 @@ eq(entries.map((e) => e.key), ['invoice:b1:open', 'invoice:b2:open', 'invoice:b3
 const best = (line) => suggestFor(line, entries)[0];
 let s = best(lines[0]);
 eq([s.key, s.record], ['invoice:b1:open', true], 'Exact: money in of 11,800 is the unpaid invoice of 11,800');
-eq(s.why, ['Same amount', '2 days after the unpaid invoice', 'INV/26-27/0007 is in the description', 'DiceCodes Client One is in the description'], 'It says why: amount, date, number, name');
+eq(s.why, ['Same amount', '2 days after the unpaid invoice', 'INV/26-27/0007 is in the description', 'Codegravy Infotech Client One is in the description'], 'It says why: amount, date, number, name');
 eq(suggestFor(lines[0], entries).map((x) => x.key), ['invoice:b1:open'], 'An invoice dated after the payment by more than 7 days is not suggested');
 s = best(lines[1]);
 eq([s.key, s.why.includes('Sharma Paper Mart is in the description')], ['purchase:p1:open', true], 'Money out of 5,900 is the unpaid purchase bill, with the supplier named');

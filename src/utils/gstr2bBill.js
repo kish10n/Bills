@@ -88,9 +88,9 @@ export const twoBNoteCount = (root) => (root?.docdata?.cdnr || root?.cdnr || [])
   .reduce((s, sup) => s + ((sup?.nt || []).length), 0);
 
 // ---- hand-over between GST Returns and Purchases (this tab only) ----
-const DRAFT = 'fgsb_purchaseFrom2B';
-const FILE = 'fgsb_gstr2bFile';
-const BACK = 'fgsb_backTo2B';
+const DRAFT = 'vbill_purchaseFrom2B';
+const FILE = 'vbill_gstr2bFile';
+const BACK = 'vbill_backTo2B';
 const put = (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode / too big: nothing kept */ } };
 const read = (k) => { try { const raw = sessionStorage.getItem(k); return raw ? JSON.parse(raw) : null; } catch { return null; } };
 const drop = (k) => { try { sessionStorage.removeItem(k); } catch { /* nothing to drop */ } };

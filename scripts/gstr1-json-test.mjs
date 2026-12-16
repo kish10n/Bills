@@ -170,7 +170,7 @@ console.log('\n[#209] Table 14: supplies through e-commerce operators (supeco.cl
   });
   const walkIn = { name: 'Walk-in', state: 'Karnataka', country: 'India' };
   const away = { name: 'Asha Test', state: 'Maharashtra', country: 'India' };
-  const reg = { name: 'DiceCodes Traders', gstin: '29ABCDE1234F1ZW', state: 'Karnataka', country: 'India' };
+  const reg = { name: 'Codegravy Infotech Traders', gstin: '29ABCDE1234F1ZW', state: 'Karnataka', country: 'India' };
   const tiffin = (quantity) => ({ name: 'Steel Tiffin', hsn: '7323', unit: 'Pcs', quantity, rate: 100, taxPercent: 18 });
   const bills = [
     bill('FK/1', walkIn, [tiffin(10)], { ecoGstin: FK }),

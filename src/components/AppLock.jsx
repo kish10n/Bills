@@ -37,7 +37,7 @@ function ForgotPin({ folder, os, onUnlock }) {
   if (!folder) {
     return (
       <div className="app-lock-help">
-        <p>The PIN can be removed only on the computer where Free GST Billing is installed: open the app there and click <strong>Forgot PIN?</strong> for the steps. Your invoices are not touched.</p>
+        <p>The PIN can be removed only on the computer where V-Bill is installed: open the app there and click <strong>Forgot PIN?</strong> for the steps. Your invoices are not touched.</p>
         <p><a href={`${TROUBLESHOOTING_URL}#pin-forgotten`} target="_blank" rel="noopener noreferrer">Read the full steps</a></p>
       </div>
     );
@@ -117,7 +117,7 @@ function LockScreen({ length, onUnlock, resetFolder, os }) {
       <form className="glass-panel app-lock-card" onSubmit={(e) => { e.preventDefault(); if (pin.length === length) submit(pin); }}>
         <Lock size={32} aria-hidden="true" />
         <h1>Enter your PIN <HelpButton title="PIN lock and a forgotten PIN" doc="troubleshooting#pin-forgotten" size={16} /></h1>
-        <p className="text-muted">Free GST Billing is locked.</p>
+        <p className="text-muted">V-Bill is locked.</p>
         <input ref={input} className="form-input app-lock-input" type="password" inputMode="numeric" autoComplete="off" autoFocus
           aria-label={`${length} digit PIN`} placeholder={'•'.repeat(length)} value={pin} onChange={onChange} disabled={busy} maxLength={length} />
         <p className="app-lock-error" role="alert">{error}</p>

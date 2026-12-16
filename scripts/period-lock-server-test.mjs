@@ -1,6 +1,6 @@
 // v1.10.85 - Close the books and the edit history, against a real server: a
 // copy of server.js in a throw-away folder, its books in another
-// (FGSB_HOME), on test port 47471.
+// (VBILL_HOME), on test port 47471.
 //   1. with the books closed up to a date, an invoice dated then cannot be
 //      added, changed (amount, cancel) or deleted, but a payment can be added;
 //   2. an invoice after the date is free; opening the books frees all again;
@@ -21,7 +21,7 @@ let passed = 0, failed = 0;
 const ok = (cond, label, extra = '') => { if (cond) { passed++; console.log(`  ok ${label}`); } else { failed++; console.log(`  FAIL ${label} ${extra}`); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const T = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-lock-test-'));
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-lock-test-'));
 const APP = path.join(T, 'app');
 const BOOKS = path.join(T, 'books');
 for (const f of ['server.js', 'package.json', 'src/utils.js', ...fs.readdirSync(path.join(ROOT, 'src', 'utils')).filter((n) => n.endsWith('.js')).map((n) => `src/utils/${n}`)]) {
@@ -33,7 +33,7 @@ fs.mkdirSync(path.join(BOOKS, 'data'), { recursive: true });
 fs.writeFileSync(path.join(BOOKS, 'data', 'port.txt'), String(PORT));
 
 const child = spawn(process.execPath, [path.join(APP, 'server.js')], {
-  cwd: APP, env: { ...process.env, FGSB_HOME: BOOKS, FGSB_PHONE_ACCESS: '', FGSB_PIN: '' }, stdio: ['ignore', 'pipe', 'pipe'],
+  cwd: APP, env: { ...process.env, VBILL_HOME: BOOKS, VBILL_PHONE_ACCESS: '', VBILL_PIN: '' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 let out = '';
 child.stdout.on('data', (d) => { out += d; });
@@ -47,9 +47,9 @@ const call = async (method, url, body) => {
   return { status: res.status, json };
 };
 const bill = (id, date, total = 1180, over = {}) => ({
-  id, invoiceNumber: id, invoiceType: 'tax-invoice', invoiceDate: date, clientName: 'DiceCodes Labs', status: 'unpaid',
+  id, invoiceNumber: id, invoiceType: 'tax-invoice', invoiceDate: date, clientName: 'Codegravy Infotech Labs', status: 'unpaid',
   totalAmount: total, totalTaxAmount: total - total / 1.18, payments: [],
-  data: { items: [{ name: 'Design', quantity: 1, rate: total / 1.18, taxPercent: 18 }], totals: { total }, profile: { businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW' } },
+  data: { items: [{ name: 'Design', quantity: 1, rate: total / 1.18, taxPercent: 18 }], totals: { total }, profile: { businessName: 'Codegravy Infotech', gstin: '29ABCDE1234F1ZW' } },
   ...over,
 });
 
@@ -75,7 +75,7 @@ try {
   ok((await call('POST', '/bills', bill('DC-1005', '2026-10-05'))).status === 200, 'an invoice dated 5 Oct (after the lock): saves');
   ok((await call('POST', '/expenses', { id: 'exp_aug', date: '2026-08-10', amount: 500, description: 'Tea' })).status === 423, 'an expense dated in the closed period: refused');
   // v1.10.85 - stock adjustments are dated records too.
-  const adj = (id, date) => ({ id, date, productId: 'p1', productName: 'DiceCodes Pen', quantity: -2, reason: 'damaged', stockApplied: { p1: -2 } });
+  const adj = (id, date) => ({ id, date, productId: 'p1', productName: 'Codegravy Infotech Pen', quantity: -2, reason: 'damaged', stockApplied: { p1: -2 } });
   ok((await call('POST', '/stock-adjustments', adj('adj_sep', '2026-09-20'))).status === 423, 'a stock adjustment dated in the closed period: refused');
   const saved = await call('POST', '/stock-adjustments', { ...adj('adj_oct', '2026-10-20'), stockApplied: { p1: -999, other: 5 }, extra: 'dropped' });
   ok(saved.status === 200, 'one dated after it: saves');

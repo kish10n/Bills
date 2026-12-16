@@ -3,7 +3,7 @@
 // are in utils/screenNews.js (update them every release). Mounted once in App
 // with the screen on show. Rules:
 // - once per screen per version in this browser; never on the first day the
-//   app is used (utils/weeklyAsk.js keeps that day);
+//   app is used (utils/screenNews.js keeps that day);
 // - never over another window, the What's new slides, the weekly ask, the
 //   update window or the PIN screen: it waits for a clear screen;
 // - never on the screen where the What's new slides showed: the next one;
@@ -11,22 +11,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import { readScreenNews, writeScreenNews, screenNewsDue } from '../utils/screenNews';
-import { readAsk, ASK_EVENT } from '../utils/weeklyAsk';
-import { localDay } from '../utils/supporters';
+import { localDay, readFirstDay } from '../utils/screenNews';
 import { APP_VERSION } from '../utils/problemLog';
 import { parseChangelog } from '../utils/changelog';
 import WhatsNewSlides, { whatsNewShownThisSession } from './WhatsNewSlides';
 
 const BUSY = '.modal-overlay, [role="dialog"], [aria-modal="true"], .app-lock-screen';
-const FIRST_LOOK_MS = 3500; // on opening: the slides and the weekly ask (3 s) go first
+const FIRST_LOOK_MS = 3500; // on opening: the slides go first
 const LOOK_MS = 1200;
 const RETRY_MS = 2000;
 let opened = false;
 
 const due = (screen) => screenNewsDue(readScreenNews(), screen,
-  { firstDay: readAsk().firstDay, today: localDay(), appVersion: APP_VERSION });
+  { firstDay: readFirstDay(), today: localDay(), appVersion: APP_VERSION });
 
-export default function ScreenNews({ screen, onOpenSupport }) {
+export default function ScreenNews({ screen }) {
   const [items, setItems] = useState(null);
   const [slides, setSlides] = useState(null);
   const okBtn = useRef(null);
@@ -37,21 +36,18 @@ export default function ScreenNews({ screen, onOpenSupport }) {
     // Never under automation (the smoke and design runs click through screens).
     if (!screen || navigator.webdriver || !due(screen)) return undefined;
     const slidesBefore = whatsNewShownThisSession();
-    let askAt = 0;
-    const onAsk = () => { askAt = Date.now(); };
-    window.addEventListener(ASK_EVENT, onAsk);
     let timer = null;
     const tryShow = () => {
       const d = due(screen);
       if (!d) return;
       if (!d.items) { writeScreenNews(d.state); return; } // first day: nothing is "new"
       if (whatsNewShownThisSession() && !slidesBefore) return; // the slides had this screen
-      if (document.querySelector(BUSY) || Date.now() - askAt < RETRY_MS) { timer = setTimeout(tryShow, RETRY_MS); return; }
+      if (document.querySelector(BUSY)) { timer = setTimeout(tryShow, RETRY_MS); return; }
       writeScreenNews(d.state);
       setItems(d.items);
     };
     timer = setTimeout(tryShow, wait);
-    return () => { clearTimeout(timer); window.removeEventListener(ASK_EVENT, onAsk); };
+    return () => { clearTimeout(timer); };
   }, [screen]);
 
   useEffect(() => {
@@ -68,12 +64,12 @@ export default function ScreenNews({ screen, onOpenSupport }) {
       .then((r) => (r.ok ? r.json() : { text: '' }))
       .then(({ text }) => {
         const e = parseChangelog(text, 20).find((x) => x.version === APP_VERSION);
-        if (e) setSlides(e); else onOpenSupport();
+        if (e) setSlides(e);
       })
-      .catch(() => onOpenSupport());
+      .catch(() => { /* offline: nothing to show */ });
   };
 
-  if (slides) return <WhatsNewSlides entry={slides} onClose={() => setSlides(null)} onOpenSupport={onOpenSupport} />;
+  if (slides) return <WhatsNewSlides entry={slides} onClose={() => setSlides(null)} />;
   if (!items) return null;
   return (
     <div className="modal-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>

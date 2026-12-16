@@ -1,6 +1,6 @@
 # Weekly releases: one update every Saturday
 
-From v1.10.81, Free GST Billing ships **one update every Saturday** with that
+From v1.10.81, V-Bill ships **one update every Saturday** with that
 week's fixes and new features. Users are told this in the app (Support &
 About), in the README, on the docs site and in the GitHub issue forms, so the
 promise has to be kept.
@@ -24,7 +24,7 @@ The app's Support & About page links straight to both forms.
 | **Sunday – Monday** | Read every new issue. Reply within a day: thank them, say whether it is a bug (fixed this week), already in the app (point to it), or a request (noted). Add the `this-saturday` label to what goes into the coming update. |
 | **Tuesday – Thursday** | Fix and build. Reproduce every bug first, add a test that fails without the fix, log it in `docs/KNOWN_ERRORS.md`. Features get the docs-site page updated in the same change. |
 | **Friday** | Freeze. Review the week's changes (an independent review, not the author's), then run the full gate: `npm run release:zip` (lint, unit tests, build, fresh install, smoke), the Docker fresh install, and `npm run test:update-unix`. Write the CHANGELOG entry with its **How to update** block. |
-| **Saturday** | Release: bump the version, commit, push, create the GitHub release with one `Free-GST-Billing.zip`, swap the v1.10.44 asset, check `releases/latest`. Reply on every issue that shipped and close it. Redeploy the docs site. |
+| **Saturday** | Release: bump the version, commit, push, create the GitHub release with one `V-Bill.zip`, swap the v1.10.44 asset, check `releases/latest`. Reply on every issue that shipped and close it. Redeploy the docs site. |
 
 ## Rules
 
@@ -51,8 +51,8 @@ The app's Support & About page links straight to both forms.
 - [ ] Version bumped in `package.json`, `package-lock.json`, `docs-site/site.mjs`
 - [ ] `npm run release:zip` passes (lint 0 errors, unit tests, smoke on a fresh install)
 - [ ] Docker fresh install passes, and `npm run test:update-unix`
-- [ ] Committed and pushed; release `v<version>` with one `Free-GST-Billing.zip`
-- [ ] `gh api repos/IamRamgarhia/Free-GST-Billing-Software/releases/latest` shows the new tag
+- [ ] Committed and pushed; release `v<version>` with one `V-Bill.zip`
+- [ ] `gh api repos/kish10n/Bills/releases/latest` shows the new tag
 - [ ] Replies posted, shipped issues closed
 - [ ] Docs site rebuilt and zipped into `release-build/` (never with PowerShell's
       `Compress-Archive`: it writes `\` paths and the site 404s on the host, ERR-061):
@@ -61,4 +61,4 @@ The app's Support & About page links straight to both forms.
       cd docs-site/out && tar -a -c -f ../../release-build/docs-v<version>.zip free-gst-software-documentation && cd ../..
       node scripts/check-zip-paths.mjs release-build/docs-v<version>.zip
       ```
-      then uploaded in place of `/free-gst-software-documentation/` on dicecodes.com
+      then uploaded in place of `/free-gst-software-documentation/` on the docs host

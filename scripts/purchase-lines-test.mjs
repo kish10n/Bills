@@ -27,8 +27,8 @@ function eq(actual, expected, label) {
 const r2 = (n) => Math.round(n * 100) / 100;
 
 const bill = {
-  id: 'pur_1', invoiceNumber: 'DCP/118', date: '2026-11-02', supplierName: 'DiceCodes Paper Mart', interstate: false,
-  ownerGstin: '29ABCDE1234F1ZW', ownerName: 'DiceCodes',
+  id: 'pur_1', invoiceNumber: 'DCP/118', date: '2026-11-02', supplierName: 'Codegravy Infotech Paper Mart', interstate: false,
+  ownerGstin: '29ABCDE1234F1ZW', ownerName: 'Codegravy Infotech',
   items: [
     { name: 'A4 Paper', quantity: 10, rate: 250, taxPercent: 12, cessPercent: 0 },
     { name: 'Gel Pen', quantity: 100, rate: 10, taxPercent: 18, cessPercent: 0 },
@@ -55,13 +55,13 @@ console.log('\n[review 1] Editing a bill that has returns');
 console.log('\n[review 3] Debit notes of a bill with no business');
 {
   const old = { ...bill, ownerGstin: '', ownerName: '' };
-  const dn = debitNoteFromBill(old, [], { 0: 1 }, { owner: { gstin: '27AAPFS9999Q1Z1', name: 'DiceCodes West' } });
-  eq([dn.ownerGstin, dn.ownerName], ['27AAPFS9999Q1Z1', 'DiceCodes West'], 'Takes the open business');
-  eq(belongsToProfile(dn, { gstin: '29ABCDE1234F1ZW', businessName: 'DiceCodes' }), false, 'So it does not show under another company');
+  const dn = debitNoteFromBill(old, [], { 0: 1 }, { owner: { gstin: '27AAPFS9999Q1Z1', name: 'Codegravy Infotech West' } });
+  eq([dn.ownerGstin, dn.ownerName], ['27AAPFS9999Q1Z1', 'Codegravy Infotech West'], 'Takes the open business');
+  eq(belongsToProfile(dn, { gstin: '29ABCDE1234F1ZW', businessName: 'Codegravy Infotech' }), false, 'So it does not show under another company');
   eq(debitNoteFromBill(bill, [], { 0: 1 }, { owner: { gstin: 'X', name: 'Y' } }).ownerGstin, '29ABCDE1234F1ZW', 'A bill with a business keeps its own');
   const stale = { id: 'dn_9', purchaseId: 'pur_1', ownerGstin: '', ownerName: '' };
-  eq(notesToRestamp([bill], [stale]).map((d) => [d.id, d.ownerGstin, d.ownerName]), [['dn_9', '29ABCDE1234F1ZW', 'DiceCodes']], 'A bill assigned (or edited) to a business: its debit notes follow');
-  eq(notesToRestamp([bill], [{ ...stale, ownerGstin: '29ABCDE1234F1ZW', ownerName: 'DiceCodes' }]), [], 'Already the same: nothing to save');
+  eq(notesToRestamp([bill], [stale]).map((d) => [d.id, d.ownerGstin, d.ownerName]), [['dn_9', '29ABCDE1234F1ZW', 'Codegravy Infotech']], 'A bill assigned (or edited) to a business: its debit notes follow');
+  eq(notesToRestamp([bill], [{ ...stale, ownerGstin: '29ABCDE1234F1ZW', ownerName: 'Codegravy Infotech' }]), [], 'Already the same: nothing to save');
   eq(notesToRestamp([{ ...bill, ownerGstin: '', ownerName: '' }], [stale]), [], 'A bill still without a business: left alone');
 }
 
@@ -160,7 +160,7 @@ console.log('\n[#171] Discount on purchase lines');
   const po = { id: 'po_1', items: [{ name: 'Ink', quantity: 10, rate: 50, taxPercent: 18, discount: 50 }] };
   eq(billFormFromPo(po, []).items[0].discount, 50, 'A bill made from a PO keeps its discount');
   eq(poRemainingItems(po, [{ fromPo: 'po_1', items: [{ name: 'Ink', quantity: 6 }] }])[0].discount, 20, '...shared out over what is still to come');
-  const csv = purchaseCsvToRecords('Date,Supplier Name,Invoice Number,Item Name,Quantity,Rate,GST %\n2026-11-02,DiceCodes Paper Mart,X1,Pen,2,10,18\n', {});
+  const csv = purchaseCsvToRecords('Date,Supplier Name,Invoice Number,Item Name,Quantity,Rate,GST %\n2026-11-02,Codegravy Infotech Paper Mart,X1,Pen,2,10,18\n', {});
   eq(csv.purchases?.[0]?.totalAmount, 23.6, 'CSV import totals unchanged (now through the shared maths)');
 }
 
@@ -227,7 +227,7 @@ console.log('\n[#199] One product per item from Purchases');
   eq(add.items.map((i) => i.productId), ['p_pen', 'prod_new1', 'prod_new1'], 'New bill: each line keeps its productId (two lines of a new item share one)');
   eq([stockOf(add, 'p_pen'), stockOf(add, 'prod_new1'), add.writes.length], [15, 5, 2], 'Stock: Blue Pen +5, one new Gel Pen with 5, no duplicate');
   eq(add.writes.find((p) => p.id === 'p_pen').purchasePrice, 6, 'Latest cost on the existing product');
-  eq(purchaseStockPlan(products, [{ name: 'DiceCodes Pen', barcode: '8901234567890', quantity: 1, rate: 5 }], [], newId).writes.map((p) => p.id), ['p_pen'], 'Same barcode: linked, no new product');
+  eq(purchaseStockPlan(products, [{ name: 'Codegravy Infotech Pen', barcode: '8901234567890', quantity: 1, rate: 5 }], [], newId).writes.map((p) => p.id), ['p_pen'], 'Same barcode: linked, no new product');
   eq(purchaseStockPlan(products, [{ name: 'Blue Pen (from GSTR-2B)', quantity: 1, rate: 5 }], [], newId).writes.length, 0, 'A GSTR-2B placeholder line moves no stock');
 
   // Editing: the line renamed but still the same product (productId kept).
@@ -267,18 +267,18 @@ console.log('\n[#199] One product per item from Purchases');
 
 console.log('\n[#213] Import says why nothing was imported');
 {
-  const flipkartHead = 'Order Id,FSN,Tracking ID,Invoice No.,Product,Quantity,Invoice Amount\nOD1,FSN1,TRK1,,DiceCodes Pen,1,100\n';
+  const flipkartHead = 'Order Id,FSN,Tracking ID,Invoice No.,Product,Quantity,Invoice Amount\nOD1,FSN1,TRK1,,Codegravy Infotech Pen,1,100\n';
   eq(/Flipkart orders file, but none of its orders has an invoice number/.test(salesCsvToBills(flipkartHead).errors[0]), true, 'Flipkart file with no invoice numbers: says so');
-  const cancelled = 'Invoice Number,Invoice Date,Invoice Type,Client Name,Item Name,Quantity,Rate\nA1,2026-11-01,Sale[Cancelled],DiceCodes,Pen,1,10\n';
+  const cancelled = 'Invoice Number,Invoice Date,Invoice Type,Client Name,Item Name,Quantity,Rate\nA1,2026-11-01,Sale[Cancelled],Codegravy Infotech,Pen,1,10\n';
   eq(salesCsvToBills(cancelled).errors, ['All the invoices in the file are cancelled, so there is nothing to import.'], 'Every row cancelled: says so');
   const meesho = 'Reason for Credit Entry,Sub Order No,Order Date,SKU,Quantity\nDELIVERED,123_1,2026-11-01,PEN-1,1\n';
   const m = salesCsvToBills(meesho).errors;
   eq([m.length, /marketplace orders file \(Sub Order No, SKU\).*Template/.test(m[0])], [1, true], 'Meesho-like file: one message naming its columns and the Template');
   eq(/marketplace orders file/.test(purchaseCsvToRecords(meesho).errors[0]), true, '...same on the purchase import');
-  const quoted = 'Invoice Number,Invoice Date,Client Name,Item Name\n"A1,2026-11-01,DiceCodes,Pen\nA2,2026-11-02,DiceCodes,Ink\n';
+  const quoted = 'Invoice Number,Invoice Date,Client Name,Item Name\n"A1,2026-11-01,Codegravy Infotech,Pen\nA2,2026-11-02,Codegravy Infotech,Ink\n';
   eq(/opening quote/.test(salesCsvToBills(quoted).errors[0]), true, 'An unclosed quote swallowing the file: says to save it again from Excel');
   eq(emptyImportMessage('Invoice Number,Item Name\n'), 'The file has no rows under the header.', 'Only a header: the plain message');
-  const neg = 'Invoice Number,Invoice Date,Supplier Name,Item Name,Quantity,Rate\nS1,2026-11-01,DiceCodes Paper Mart,A4 Paper,-2,250\n';
+  const neg = 'Invoice Number,Invoice Date,Supplier Name,Item Name,Quantity,Rate\nS1,2026-11-01,Codegravy Infotech Paper Mart,A4 Paper,-2,250\n';
   eq(/returns \(negative quantities\) are not imported.*Return to supplier/.test(purchaseCsvToRecords(neg).errors[0]), true, 'A negative purchase quantity: says to use Return to supplier');
 }
 

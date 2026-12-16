@@ -16,14 +16,14 @@ function eq(actual, expected, label) {
   else { failed++; console.log(`  ✗ ${label}\n     expected: ${JSON.stringify(expected)}\n     actual:   ${JSON.stringify(actual)}`); }
 }
 
-const sup = { ctin: '27aaaaa0000a1z5', trdnm: 'DiceCodes Traders' };
+const sup = { ctin: '27aaaaa0000a1z5', trdnm: 'Codegravy Infotech Traders' };
 
 console.log('\n[#175] Intra-state invoice with two rates');
 {
   const inv = { inum: 'DT/101', dt: '05-10-2026', val: 1600, pos: '29', rev: 'N', itcavl: 'Y',
     items: [{ num: 1, rt: 18, txval: 1000, cgst: 90, sgst: 90, cess: 0 }, { num: 2, rt: 5, txval: 400, cgst: 10, sgst: 10, cess: 0 }] };
   const f = purchaseFromTwoB(sup, inv, { ownGstin: '29ABCDE1234F1ZW', period: '102026' });
-  eq(f.supplierName, 'DiceCodes Traders', 'supplier name');
+  eq(f.supplierName, 'Codegravy Infotech Traders', 'supplier name');
   eq(f.supplierGstin, '27AAAAA0000A1Z5', 'GSTIN in capitals');
   eq(f.invoiceNumber, 'DT/101', 'their invoice number');
   eq(f.date, '2026-10-05', 'date dd-mm-yyyy -> yyyy-mm-dd');

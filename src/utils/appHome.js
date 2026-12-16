@@ -1,8 +1,8 @@
 // v1.10.84 - where the books are: data/, Saved Invoices/ and Trash/ always
 // live together in one "home" folder, chosen by (first that is set):
-//   1. the FGSB_HOME environment variable (Linux packages, the NAS image);
+//   1. the VBILL_HOME environment variable (Linux packages, the NAS image);
 //   2. home.txt next to server.js (the Windows Setup writes the folder the
-//      user chose: Documents\Free GST Billing, or their earlier copy's folder);
+//      user chose: Documents\V-Bill, or their earlier copy's folder);
 //   3. server.js's own folder - as it always was, so the ZIP is unchanged.
 //
 // Standalone on purpose (Node built-ins only): server.js imports it and the
@@ -10,7 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 
-export const HOME_ENV = 'FGSB_HOME';
+export const HOME_ENV = 'VBILL_HOME';
 export const HOME_FILE = 'home.txt';
 
 // Throws with a sentence for the user when the named folder is not there (a
@@ -29,7 +29,7 @@ export function resolveAppHome(appDir, env = process.env) {
     // A copy installed by the Windows Setup never keeps books in its program
     // folder: starting there would show an empty app as if the books were gone.
     if (fs.existsSync(path.join(appDir, 'installed.txt'))) {
-      throw new Error(`${HOME_FILE} is missing or empty in ${appDir}, so the app does not know where your books are. Run Free-GST-Billing-Windows-Setup.exe again to repair it (your books are not changed).`);
+      throw new Error(`${HOME_FILE} is missing or empty in ${appDir}, so the app does not know where your books are. Run V-Bill-Windows-Setup.exe again to repair it (your books are not changed).`);
     }
     return appDir;
   }

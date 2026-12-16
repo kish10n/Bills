@@ -39,33 +39,33 @@ ok(levelCsvCells(chair, levels).join() === ',1300,', 'export cells (blank where 
 // product that gets the level price it does not have yet.
 const csv = [
   toCsvLine(['Name', 'Selling Price', 'GST %', 'Retail price', 'Wholesale price', 'Dealer price']),
-  toCsvLine(['DiceCodes Pen', 20, 18, '', 16, 14]),
-  toCsvLine(['DiceCodes Pad', 50, 18, 'abc', '', '']),
-  toCsvLine(['DiceCodes Saved', 30, 18, '', 25, '']),
+  toCsvLine(['Codegravy Infotech Pen', 20, 18, '', 16, 14]),
+  toCsvLine(['Codegravy Infotech Pad', 50, 18, 'abc', '', '']),
+  toCsvLine(['Codegravy Infotech Saved', 30, 18, '', 25, '']),
 ].join('\n');
-const existing = [{ id: 'p1', name: 'DiceCodes Saved', sellingPrice: 30, taxPercent: 18, hsn: '9608', unit: 'Nos', description: 'x', stock: 1, purchasePrice: 10, levelPrices: { 3: 22 } }];
+const existing = [{ id: 'p1', name: 'Codegravy Infotech Saved', sellingPrice: 30, taxPercent: 18, hsn: '9608', unit: 'Nos', description: 'x', stock: 1, purchasePrice: 10, levelPrices: { 3: 22 } }];
 const r = productsCsvToList(csv, existing, levels);
 ok(JSON.stringify(r.products[0]?.levelPrices) === '{"2":16,"3":14}', 'imported level prices', r.products[0]);
 ok(r.errors.length === 1 && /Retail price must be a number/.test(r.errors[0]), 'a level price that is not a number is an error', r.errors);
 ok(JSON.stringify(r.updates[0]?.levelPrices) === '{"2":25,"3":22}', 'a saved product gets the missing level price, keeps its own', r.updates[0]);
 const off = productsCsvToList(csv, [], []);
 ok(off.products.every((p) => !p.levelPrices) && off.errors.length === 0, 'with Price levels off the columns are ignored', off);
-const byNumber = productsCsvToList([toCsvLine(['Name', 'Selling Price', 'Level 2 price']), toCsvLine(['DiceCodes Ink', 40, 35])].join('\n'), [], levels);
+const byNumber = productsCsvToList([toCsvLine(['Name', 'Selling Price', 'Level 2 price']), toCsvLine(['Codegravy Infotech Ink', 40, 35])].join('\n'), [], levels);
 ok(byNumber.products[0]?.levelPrices?.['2'] === 35, '"Level 2 price" works too', byNumber.products[0]);
 
 // ---- review fixes (v1.10.85) ----
 // 2. "Tax inclusive = Y": the level prices lose the tax too, like the selling price.
-const incl = productsCsvToList([toCsvLine(['Name', 'Selling Price', 'GST %', 'Tax Inclusive', 'Wholesale price']), toCsvLine(['DiceCodes Mug', 118, 18, 'Y', 59])].join('\n'), [], levels);
+const incl = productsCsvToList([toCsvLine(['Name', 'Selling Price', 'GST %', 'Tax Inclusive', 'Wholesale price']), toCsvLine(['Codegravy Infotech Mug', 118, 18, 'Y', 59])].join('\n'), [], levels);
 ok(incl.products[0]?.sellingPrice === 100 && incl.products[0]?.levelPrices?.['2'] === 50, 'tax-inclusive file: selling 118 -> 100, Wholesale 59 -> 50', incl.products[0]);
 
 // 5. "Level N price" always works; a "... price" column that is no level is a row error.
 const renamed = priceLevelList(['Retail', 'Bulk', 'Dealer']);
-const old = productsCsvToList([toCsvLine(['Name', 'Selling Price', 'Level 2 price']), toCsvLine(['DiceCodes Tape', 40, 30])].join('\n'), [], renamed);
+const old = productsCsvToList([toCsvLine(['Name', 'Selling Price', 'Level 2 price']), toCsvLine(['Codegravy Infotech Tape', 40, 30])].join('\n'), [], renamed);
 ok(old.products[0]?.levelPrices?.['2'] === 30, '"Level 2 price" works whatever level 2 is called', old.products[0]);
-const strayFile = [toCsvLine(['Name', 'Selling Price', 'Wholesale price']), toCsvLine(['DiceCodes Clip', 10, 8]), toCsvLine(['DiceCodes Pin', 5, ''])].join('\n');
+const strayFile = [toCsvLine(['Name', 'Selling Price', 'Wholesale price']), toCsvLine(['Codegravy Infotech Clip', 10, 8]), toCsvLine(['Codegravy Infotech Pin', 5, ''])].join('\n');
 const stray = productsCsvToList(strayFile, [], renamed);
-ok(stray.errors.length === 1 && /Row 2 \(DiceCodes Clip\): "Wholesale price" is not one of your price levels/.test(stray.errors[0]), 'a "Wholesale price" column after Wholesale was renamed: the row that fills it is an error', stray.errors);
-ok(stray.products.length === 1 && stray.products[0].name === 'DiceCodes Pin', 'a row that leaves it empty imports', stray.products);
+ok(stray.errors.length === 1 && /Row 2 \(Codegravy Infotech Clip\): "Wholesale price" is not one of your price levels/.test(stray.errors[0]), 'a "Wholesale price" column after Wholesale was renamed: the row that fills it is an error', stray.errors);
+ok(stray.products.length === 1 && stray.products[0].name === 'Codegravy Infotech Pin', 'a row that leaves it empty imports', stray.products);
 ok(productsCsvToList(strayFile, [], []).errors.length === 0, 'with Price levels off, other price columns are ignored as before', '');
 
 // 5. Level names that clash with a product column, or each other, are refused.
@@ -83,7 +83,7 @@ ok(productDiscountProblem('120', 'percent') !== '' && productDiscountProblem('-1
 ok(discountCell({ defaultDiscount: 10, defaultDiscountType: 'percent' }) === '10%' && discountCell({ defaultDiscount: 50, defaultDiscountType: 'fixed' }) === 50 && discountCell({}) === '', 'cell: 10% / 50 / blank', '');
 ok(same(parseDiscountCell('12.5 %'), { defaultDiscount: 12.5, defaultDiscountType: 'percent' }) && same(parseDiscountCell('₹ 1,000'), { defaultDiscount: 1000, defaultDiscountType: 'fixed' }), 'cell read back: percent and amount', parseDiscountCell('12.5 %'));
 ok(!!parseDiscountCell('abc').error && !!parseDiscountCell('150%').error, 'a bad cell is an error', parseDiscountCell('abc'));
-const discounted = { id: 'p1', name: 'DiceCodes Dice', defaultDiscount: 10, defaultDiscountType: 'percent' };
+const discounted = { id: 'p1', name: 'Codegravy Infotech Dice', defaultDiscount: 10, defaultDiscountType: 'percent' };
 ok(same(lineDiscountFromProduct({ discount: 0 }, discounted), { discount: 10, discountType: 'percent', discountFromProduct: 'p1' }), 'invoice line: the product discount fills an empty discount (marked as from that product)', lineDiscountFromProduct({ discount: 0 }, discounted));
 // v1.10.87 (review) - picking another product on the line: its default replaces the old one, or none clears it.
 const filled = { discount: 10, discountType: 'percent', discountFromProduct: 'p1' };
@@ -92,9 +92,9 @@ ok(lineDiscountFromProduct(filled, { id: 'p3', defaultDiscount: 5, defaultDiscou
 ok(same(lineDiscountFromProduct({ discount: 7, discountType: 'percent' }, { id: 'p2' }), {}), 'invoice line: a discount typed by hand stays when the product changes', '');
 ok(same(lineDiscountFromProduct({ discount: 5, discountType: 'fixed' }, discounted), {}), 'invoice line: a typed discount is kept', '');
 ok(same(lineDiscountFromProduct({ discount: '' }, { name: 'Plain' }), {}), 'invoice line: no product discount, nothing changes', '');
-const dcsv = productsCsvToList('Name,Selling Price,Default Discount,GST %\nDiceCodes Dice,100,5%,18\nDiceCodes Box,50,20,18\nDiceCodes Bad,50,lots,18\n', [], []);
+const dcsv = productsCsvToList('Name,Selling Price,Default Discount,GST %\nCodegravy Infotech Dice,100,5%,18\nCodegravy Infotech Box,50,20,18\nCodegravy Infotech Bad,50,lots,18\n', [], []);
 ok(dcsv.products[0].defaultDiscount === 5 && dcsv.products[0].defaultDiscountType === 'percent' && dcsv.products[1].defaultDiscountType === 'fixed' && dcsv.errors.length === 1, 'CSV: Default Discount column is read, a bad one is named', dcsv);
-const dfill = productsCsvToList('Name,Default Discount\nDiceCodes Dice,7%\n', [{ id: 'x', name: 'DiceCodes Dice', sellingPrice: 100 }], []);
+const dfill = productsCsvToList('Name,Default Discount\nCodegravy Infotech Dice,7%\n', [{ id: 'x', name: 'Codegravy Infotech Dice', sellingPrice: 100 }], []);
 ok(dfill.updates[0]?.defaultDiscount === 7 && dfill.updates[0]?.defaultDiscountType === 'percent', 'CSV: a saved product without one gets it (with its type)', dfill);
 const bulk = bulkRowToProduct({ ...discounted, sellingPrice: 100, taxPercent: 18 }, { defaultDiscount: '25' });
 ok(bulk.product.defaultDiscount === 25 && bulk.product.defaultDiscountType === 'fixed', 'Bulk edit: "25" is an amount', bulk);

@@ -1,5 +1,5 @@
 name: Report a problem
-description: Something in Free GST Billing is wrong or does not work.
+description: Something in V-Bill is wrong or does not work.
 title: "[Problem] "
 labels: ["bug"]
 body:

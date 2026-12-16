@@ -80,11 +80,11 @@ async function cleanup(page) {
       await del('recurring');
       await del('templates');
       // v1.10.84 - "marked read" is kept in the books folder now
-      // (fgsb_dismissedNotifs); one that names this suite's invoices would
+      // (vbill_dismissedNotifs); one that names this suite's invoices would
       // silence #53 in the next run.
       const prefs = (await (await fetch('/api/local-prefs')).json())?.value || {};
-      if (/SMOKE-|smoketest-/.test(prefs.fgsb_dismissedNotifs || '')) {
-        await fetch('/api/local-prefs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ set: {}, remove: ['fgsb_dismissedNotifs'] }) });
+      if (/SMOKE-|smoketest-/.test(prefs.vbill_dismissedNotifs || '')) {
+        await fetch('/api/local-prefs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ set: {}, remove: ['vbill_dismissedNotifs'] }) });
       }
       // v1.10.85 - books this suite closed (only its own date) open again.
       const lock = await (await fetch('/api/period-lock')).json().catch(() => ({}));
@@ -246,14 +246,14 @@ try {
   // The suggestions come from products and past purchases loaded in the
   // background: on a slow machine (Docker) a fixed wait read them too early.
   // v1.10.86 - the app's own list (ComboInput), open while the box is clicked.
-  const itemBox = page.locator('input[data-list="fgsb-item-history"]').first();
-  for (let i = 0; i < 16 && !(await page.locator('#fgsb-item-history [role="option"]').count()); i++) {
+  const itemBox = page.locator('input[data-list="vbill-item-history"]').first();
+  for (let i = 0; i < 16 && !(await page.locator('#vbill-item-history [role="option"]').count()); i++) {
     await itemBox.click().catch(() => {});
     await sleep(500);
   }
 
   const opts = await page.evaluate(() =>
-    [...document.querySelectorAll('#fgsb-item-history [role="option"]')].map((o) => ({
+    [...document.querySelectorAll('#vbill-item-history [role="option"]')].map((o) => ({
       value: o.dataset.value,
       // ERR-008: Firefox rendered a datalist label INSTEAD of the value. Assert
       // on what the user would actually SEE, not on the data behind the option.
@@ -270,9 +270,9 @@ try {
     opts.find((o) => o.displayed !== o.value)?.displayed || '');
 
   // ---- Purchase bill: re-selection refreshes details ---------------------
-  const item = page.locator('input[data-list="fgsb-item-history"]').first();
+  const item = page.locator('input[data-list="vbill-item-history"]').first();
   const rowVals = () => page.evaluate(() => {
-    const el = document.querySelector('input[data-list="fgsb-item-history"]');
+    const el = document.querySelector('input[data-list="vbill-item-history"]');
     const wrap = el.closest('.purchase-item-row'); // v1.10.88 (#255) - the item line on the purchase page
     return [...(wrap?.querySelectorAll('input.form-input') || [])].map((i) => i.value);
   });
@@ -303,7 +303,7 @@ try {
     edited[1] === 'MYOWN', `hsn=${edited[1]}`);
 
   // ---- Purchase bill: supplier re-selection ------------------------------
-  const sup = page.locator('input[data-list="fgsb-supplier-history"]');
+  const sup = page.locator('input[data-list="vbill-supplier-history"]');
   const gstinBox = page.locator('input[placeholder="15-digit GSTIN"]');
   await sup.fill('Alpha Traders'); await sleep(600);
   await sup.fill('Beta Supplies'); await sleep(600);
@@ -1698,7 +1698,7 @@ try {
   // ---- v1.10.69: the getting-started checklist -------------------------
   // It has to read the real saved data, not "have you seen this screen",
   // and it has to retire itself once there is nothing left to do.
-  await page.evaluate(() => { try { localStorage.removeItem('freegstbill_startedDismissed'); } catch { /* private mode */ } });
+  await page.evaluate(() => { try { localStorage.removeItem('vbill_startedDismissed'); } catch { /* private mode */ } });
   const setBank = async (withBank) => {
     await page.evaluate(async ({ withBank, prof }) => {
       const body = { ...prof };
@@ -2195,7 +2195,7 @@ try {
       check('v86 the phone card keeps a gap between its boxes', phoneGap >= 12, String(phoneGap));
       // Turning it on opens a port on the network (and Windows asks about the
       // firewall), so only against a server started for that:
-      // FGSB_PHONE_LISTEN=127.0.0.1 FGSB_PHONE_PORT=<test port> + SMOKE_PHONE=1.
+      // VBILL_PHONE_LISTEN=127.0.0.1 VBILL_PHONE_PORT=<test port> + SMOKE_PHONE=1.
       if (process.env.SMOKE_PHONE === '1') {
         // The switch follows the server's answer, so click and wait for it.
         await page.locator('#phone-access-switch').click();
@@ -2552,16 +2552,14 @@ try {
     await page.evaluate(() => { sessionStorage.removeItem('gst_editingBill'); sessionStorage.removeItem('gst_invoiceDraft'); });
   }
 
-  // ---- v1.10.80: Support page payment note names the business ------------
+  // ---- About page: the publisher credit and the based-on line ---------------
   {
-    const prof80 = await page.evaluate(async () => (await fetch('/api/profile')).json());
     await page.evaluate(() => { sessionStorage.removeItem('gst_editingBill'); sessionStorage.removeItem('gst_invoiceDraft'); sessionStorage.setItem('gst_currentView', 'support'); });
     await page.reload({ waitUntil: 'networkidle' });
     await sleep(2500);
     await dismissFirstRun(page);
-    const noteText = await page.getByText(/^Payment note:/).first().innerText().catch(() => '');
-    const expected = ('Free GST Billing support - ' + String(prof80.businessName || '').replace(/[^A-Za-z0-9 .-]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 50).trim();
-    check('v80 the UPI payment note names the business', !!prof80.businessName && noteText.includes(expected), noteText);
+    const aboutText = await page.locator('.dashboard-container').innerText().catch(() => '');
+    check('About page credits Codegravy Infotech and links GitHub', /Developed by\s+Codegravy Infotech/.test(aboutText) && aboutText.includes('github.com/kish10n/Bills'), aboutText.slice(0, 160));
   }
 
   // ---- v1.10.84 (#177): tick products and delete them in one go -----------
@@ -2848,21 +2846,21 @@ try {
     }, modules137);
   }
 
-  // ---- v1.10.85 (#175): Bank matching - a made-up DiceCodes statement is
+  // ---- v1.10.85 (#175): Bank matching - a made-up Codegravy Infotech statement is
   // imported, its credit is suggested for the unpaid invoice of that amount,
   // and Confirm records the payment (bank date, Bank transfer, reference):
   // the invoice is Paid. The same file again adds nothing.
   {
     const get85 = (url) => page.evaluate(async (url) => (await fetch(url)).json(), url);
     const prof85 = await get85('/api/profile');
-    await api('/api/bills', { id: 'smoketest-bank85', invoiceNumber: 'SMK-BANK-85', invoiceType: 'tax-invoice', clientName: 'DiceCodes Smoke Client',
+    await api('/api/bills', { id: 'smoketest-bank85', invoiceNumber: 'SMK-BANK-85', invoiceType: 'tax-invoice', clientName: 'Codegravy Infotech Smoke Client',
       status: 'unpaid', totalAmount: 4720, paidAmount: 0, invoiceDate: today, payments: [], items: [],
-      data: { profile: { gstin: prof85.gstin || '', businessName: prof85.businessName || '' }, client: { name: 'DiceCodes Smoke Client' }, details: {}, totals: { total: 4720 } } });
+      data: { profile: { gstin: prof85.gstin || '', businessName: prof85.businessName || '' }, client: { name: 'Codegravy Infotech Smoke Client' }, details: {}, totals: { total: 4720 } } });
     const [y, m, d] = today.split('-');
     const csv = ['Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance',
-      `${d}/${m}/${y.slice(2)},NEFT CR-DICECODES SMOKE CLIENT-SMK-BANK-85,SMKREF85,${d}/${m}/${y.slice(2)},,"4,720.00","14,720.00"`].join('\n');
+      `${d}/${m}/${y.slice(2)},NEFT CR-CODEGRAVY SMOKE CLIENT-SMK-BANK-85,SMKREF85,${d}/${m}/${y.slice(2)},,"4,720.00","14,720.00"`].join('\n');
     const importCsv = async () => {
-      await page.locator('input[aria-label="Bank statement file"]').setInputFiles({ name: 'dicecodes-smoke.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+      await page.locator('input[aria-label="Bank statement file"]').setInputFiles({ name: 'vbill-smoke.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
       await sleep(2000);
     };
     await reopenView('Cash & bank');
@@ -2907,7 +2905,7 @@ try {
       localStorage.removeItem('gst_priceLevels'); // the default names: Retail, Wholesale, Dealer
     });
     const CLIENT = 'Smoke Ledger Client';
-    await api('/api/clients', { id: 'smoketest-cli-157', name: CLIENT, phone: '919800000157', email: 'ledger@dicecodes.example', creditLimit: 1000, priceLevel: '2' });
+    await api('/api/clients', { id: 'smoketest-cli-157', name: CLIENT, phone: '919800000157', email: 'ledger@codegravy.example', creditLimit: 1000, priceLevel: '2' });
     await api('/api/products', { id: 'smoketest-lvl-157', name: 'Smoke Level Widget', hsn: '9608', sellingPrice: 100, rate: 100, taxPercent: 18, unit: 'Nos', levelPrices: { 2: 80 } });
     // Owes 1180 - 500 = 680 of a 1000 limit.
     await api('/api/bills', {
@@ -3059,7 +3057,7 @@ try {
     await sleep(300);
     await page.getByRole('button', { name: /Make purchase order/ }).first().click();
     await sleep(3500);
-    const poNames = await page.evaluate(() => [...document.querySelectorAll('input[data-list="fgsb-item-history"]')].map((i) => i.value));
+    const poNames = await page.evaluate(() => [...document.querySelectorAll('input[data-list="vbill-item-history"]')].map((i) => i.value));
     check('v85 low stock -> Make purchase order opens the PO form with the low product in it', poNames.includes('Smoke Formal Shirt'), JSON.stringify(poNames));
     await page.getByRole('button', { name: /^Cancel$/ }).first().click().catch(() => {});
 
@@ -3084,7 +3082,7 @@ try {
 
     await page.evaluate(async (m) => {
       if (m === null) localStorage.removeItem('gst_enabledModules'); else localStorage.setItem('gst_enabledModules', m);
-      sessionStorage.removeItem('fgsb_reorderDraft');
+      sessionStorage.removeItem('vbill_reorderDraft');
       for (const a of await (await fetch('/api/stock-adjustments')).json()) {
         if (String(a.productId).startsWith('smoketest-')) await fetch(`/api/stock-adjustments/${encodeURIComponent(a.id)}`, { method: 'DELETE' });
       }
@@ -3099,11 +3097,11 @@ try {
     const get86 = (url) => page.evaluate(async (url) => (await fetch(url)).json(), url);
     const prof86 = await get86('/api/profile');
     const owner86 = { ownerGstin: prof86.gstin || '', ownerName: prof86.businessName || '' };
-    const keepOpts86 = await page.evaluate(() => localStorage.getItem('freegstbill_invoiceOptions'));
+    const keepOpts86 = await page.evaluate(() => localStorage.getItem('vbill_invoiceOptions'));
     await api('/api/products', { id: 'smoketest-mrp86', name: 'Smoke MRP Pen', hsn: '9608', sellingPrice: 10, rate: 10, mrp: 15, taxPercent: 18, unit: 'Nos' });
     await page.evaluate(() => {
-      const o = JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}');
-      localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify({ ...o, showMRP: true }));
+      const o = JSON.parse(localStorage.getItem('vbill_invoiceOptions') || '{}');
+      localStorage.setItem('vbill_invoiceOptions', JSON.stringify({ ...o, showMRP: true }));
       sessionStorage.removeItem('gst_invoiceDraft'); sessionStorage.removeItem('gst_editingBill');
     });
     await page.reload({ waitUntil: 'networkidle' });
@@ -3116,7 +3114,7 @@ try {
     check('v86 #189 picking a product brings its MRP onto the line, and the MRP column prints it',
       mrp86 === '15' && /\bMRP\b/.test(prev86) && /15\.00/.test(prev86), `mrp=${mrp86} ${prev86.slice(0, 200)}`);
     await page.evaluate((o) => {
-      if (o === null) localStorage.removeItem('freegstbill_invoiceOptions'); else localStorage.setItem('freegstbill_invoiceOptions', o);
+      if (o === null) localStorage.removeItem('vbill_invoiceOptions'); else localStorage.setItem('vbill_invoiceOptions', o);
       sessionStorage.removeItem('gst_invoiceDraft');
     }, keepOpts86);
     await page.reload({ waitUntil: 'networkidle' });
@@ -3165,7 +3163,7 @@ try {
       for (const p of await (await fetch('/api/purchases')).json()) {
         if (p.invoiceNumber === 'SMK-2B-86') await fetch(`/api/purchases/${encodeURIComponent(p.id)}`, { method: 'DELETE' });
       }
-      sessionStorage.removeItem('fgsb_gstr2bFile');
+      sessionStorage.removeItem('vbill_gstr2bFile');
     });
   }
 

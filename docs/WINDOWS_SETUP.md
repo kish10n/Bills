@@ -1,7 +1,7 @@
-# The Windows Setup (`Free-GST-Billing-Windows-Setup.exe`) - for maintainers
+# The Windows Setup (`V-Bill-Windows-Setup.exe`) - for maintainers
 
 From v1.10.84 there is a normal Windows installer beside the ZIP. It is built
-with Inno Setup 6 from `installer/free-gst-billing.iss`.
+with Inno Setup 6 from `installer/v-bill.iss`.
 
 ## The top rule
 
@@ -20,10 +20,10 @@ earlier copy's folder (its `data/`, `Saved Invoices/`, `Trash/`, scripts,
   `data/` is made with `tar.exe` **in the new folder** (`Setup backups\`).
 - Old Desktop / Start-menu / Startup shortcuts are **moved** into
   `<new folder>\Old shortcuts (backup)\`, never deleted (put one back to undo).
-- Everything is written to `Free GST Billing - install log.txt` in the new
+- Everything is written to `V-Bill - install log.txt` in the new
   folder; the last page shows its path.
 - With Keep (or "use books in another folder"), the log, backup ZIP and old
-  shortcuts go to `C:\Users\<name>\Free GST Billing` instead - never into the old copy.
+  shortcuts go to `C:\Users\<name>\V-Bill` instead - never into the old copy.
 
 `scripts/test-windows-setup.mjs` hashes the whole earlier copy before and after
 every install, update and uninstall and fails on any difference.
@@ -32,7 +32,7 @@ every install, update and uninstall and fails on any difference.
 
 | | What | How |
 | --- | --- | --- |
-| H1 | The one-line installer's copy lives in `%LOCALAPPDATA%\Programs\Free GST Billing\_system` | Setup installs only into a folder of its own: when that folder exists and is not a Setup copy, it uses `...\Free GST Billing App`. Keep and Copy work from there. |
+| H1 | The one-line installer's copy lives in `%LOCALAPPDATA%\Programs\V-Bill\_system` | Setup installs only into a folder of its own: when that folder exists and is not a Setup copy, it uses `...\V-Bill App`. Keep and Copy work from there. |
 | H2 | After Copy, an old icon could start the OLD server on the old port and the new icon opened it | The copy gets a free port of its own; the launcher opens a running server only if `/api/version` says it serves this install's books (a Setup copy refuses one too old to say); old taskbar pins and Start-menu subfolder shortcuts are moved to the backup too. |
 | H3 | "Choose" took any folder with `data\`; Yes to delete could empty it | Choose needs books (`data\profile.json`, or `*.json` in `data\bills`, `clients` or `profiles`). Delete-my-books refuses Documents, the user folder, the Desktop, a drive root, AppData, the program folder, an earlier copy's own folder, and any folder without `data\profile.json` or `data\bills`; it only ever deletes that folder's `data`, `Saved Invoices` and `Trash`. |
 | H4 | With two earlier copies only one was offered | All are listed, last changed first (folder, invoices, date), and the user picks. A silent Setup with more than one and no `/DATAMODE` + `/OLDDIR` stops without changing anything. |
@@ -43,7 +43,7 @@ every install, update and uninstall and fails on any difference.
 | M5 | Updater | Every download hop must be https on `github.com`, `objects.githubusercontent.com` or `release-assets.githubusercontent.com`; the size must equal the GitHub API's; the SHA-256 must equal the release asset's `digest` when GitHub gives one (else the gap is noted). No `[InstallDelete]`: old program files go only after the new ones are in (`installed-files.txt` + `prune`); an update that fails starts the version that is there again, and the page shows the Setup's log path. |
 | M6 | `-Command` strings | `stop-app.ps1` runs with `-File` and separate arguments; arguments ending in `\` are quoted so `E:\` survives; the old server must no longer answer before anything is copied. Tested with spaces, `'`, `‘ ’` and Hindi in the folder names. |
 
-**Signing (later):** sign `Free-GST-Billing-Windows-Setup.exe` with an
+**Signing (later):** sign `V-Bill-Windows-Setup.exe` with an
 Authenticode certificate (`SignTool=` in the .iss); the updater should then
 also check the signature (`Get-AuthenticodeSignature`) before running it.
 
@@ -58,7 +58,7 @@ npm run release:exe            # = node scripts/build-installer.mjs
    the ZIP's `_system/` holds, production packages included.
 3. Takes out what only the ZIP uses: `install-` / `update-` / `move-` /
    `uninstall-windows.ps1`, the `.sh` / `.command` files, the empty `data/`.
-4. Builds the app's own window, `Free GST Billing.exe` (below), with the C#
+4. Builds the app's own window, `V-Bill.exe` (below), with the C#
    compiler that is part of Windows
    (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, C# 5, .NET
    Framework 4.x - nothing to install) and Microsoft's WebView2 SDK: the NuGet
@@ -82,7 +82,7 @@ npm run release:exe            # = node scripts/build-installer.mjs
    `ensure-node.ps1` (Node.js 20); ZIP users move in a later release.
 6. Compiles with `ISCC.exe` (found in `%LOCALAPPDATA%\Programs\Inno Setup 6`,
    Program Files, or `ISCC=<path>`) into
-   `release-build/Free-GST-Billing-Windows-Setup.exe` (about 30 MB).
+   `release-build/V-Bill-Windows-Setup.exe` (about 30 MB).
 
 Run it **after** `npm run release:zip` (which empties `release-build/`).
 Inno Setup 6: <https://jrsoftware.org/isdl.php> (per-user install is enough:
@@ -94,9 +94,9 @@ Inno Setup 6: <https://jrsoftware.org/isdl.php> (per-user install is enough:
 Upload the exe to the same GitHub release as the ZIP, under exactly this name:
 
 ```bash
-gh release upload v<NEW> release-build/Free-GST-Billing-Windows-Setup.exe
+gh release upload v<NEW> release-build/V-Bill-Windows-Setup.exe
 curl -sIL -o /dev/null -w "%{http_code}\n" \
-  https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest/download/Free-GST-Billing-Windows-Setup.exe
+  https://github.com/kish10n/Bills/releases/latest/download/V-Bill-Windows-Setup.exe
 ```
 
 An installed copy's **Update now** reads the latest release from the GitHub API,
@@ -116,25 +116,25 @@ Updates from inside the app are not affected (a file Node.js downloads has no
 
 | What | Where |
 | --- | --- |
-| Program | `%LOCALAPPDATA%\Programs\Free GST Billing` (per user, no admin), with `node\node.exe`; `...\Free GST Billing App` when the one-line installer's copy is in the first folder |
-| Books folder | `home.txt` next to `server.js` (one line, the full path); default `C:\Users\<name>\Free GST Billing` (not Documents: Windows Security's Controlled folder access blocks unknown programs there, ERR-082) |
+| Program | `%LOCALAPPDATA%\Programs\V-Bill` (per user, no admin), with `node\node.exe`; `...\V-Bill App` when the one-line installer's copy is in the first folder |
+| Books folder | `home.txt` next to `server.js` (one line, the full path); default `C:\Users\<name>\V-Bill` (not Documents: Windows Security's Controlled folder access blocks unknown programs there, ERR-082) |
 | "Installed by Setup" marker | `installed.txt` next to `server.js` (test mode: `testroot=...`) |
-| Uninstall entry | `HKCU\...\Uninstall\FreeGSTBilling_is1` (test mode: `FreeGSTBilling-TEST_is1`) |
+| Uninstall entry | `HKCU\...\Uninstall\VBill_is1` (test mode: `VBill-TEST_is1`) |
 | Icons | Start menu, Desktop (task, ticked), Startup (task; ticked when the old copy had one) |
 | One server per books | `data/server.lock` (`{pid, port, at}`), `src/utils/serverLock.js` |
 
-- **Where the books are** (`src/utils/appHome.js`): `FGSB_HOME` (environment,
+- **Where the books are** (`src/utils/appHome.js`): `VBILL_HOME` (environment,
   used by the Linux packages), else `home.txt`, else `server.js`'s own folder -
   so the ZIP is unchanged. `start-`, `stop-`, `backup-` and
   `restore-windows.ps1` use the same order.
-- **Opening the app**: the icons open `Free GST Billing.exe`, the app's own
+- **Opening the app**: the icons open `V-Bill.exe`, the app's own
   window (next section). It runs `start-windows.ps1 -PrintUrl` (the ZIP's
   mechanics: TEMP start file, `port.txt`, hidden start, and the H2 rule: only
   a server that serves this install's books), which prints the address. In a
   Setup copy the launcher uses `node\node.exe` and skips the ZIP-only tidy-ups.
 - **Finding an earlier copy** (`installer/setup-helper.mjs detect`): the
   shortcuts on the Desktop, in the Start menu and Startup, plus the usual
-  folders (`%LOCALAPPDATA%\Programs\Free GST Billing`, `Documents`, `Desktop`,
+  folders (`%LOCALAPPDATA%\Programs\V-Bill`, `Documents`, `Desktop`,
   `Downloads\*GST*`). From each, up to 4 folders up, a folder whose
   `package.json` is this app. **A source checkout run from its own shortcut is
   found too** (the maintainer's PC).
@@ -173,30 +173,30 @@ window. In test mode nothing real is installed; `/FAKEWEBVIEW2=<program>`
 acts as if it were missing and runs that program instead (scenario H uses a
 stand-in that fails).
 
-## The app's own window (`Free GST Billing.exe`)
+## The app's own window (`V-Bill.exe`)
 
 Only the Setup has it; the ZIP (Mac, Linux, Windows without installing) is
 unchanged and opens Edge's app window or the browser. Source:
-`installer/host/FreeGSTBilling.cs` (one file, WinForms + WebView2, the Edge
+`installer/host/VBill.cs` (one file, WinForms + WebView2, the Edge
 engine every Windows 10/11 has).
 
 | What | How |
 | --- | --- |
-| Start | Shows "Starting Free GST Billing..." at once; runs `start-windows.ps1 -PrintUrl` and opens the address it prints. If the launcher fails, its text is shown in the window (never a blank page). |
+| Start | Shows "Starting V-Bill..." at once; runs `start-windows.ps1 -PrintUrl` and opens the address it prints. If the launcher fails, its text is shown in the window (never a blank page). |
 | No WebView2 Runtime (or it fails to start) | Setup installs it first (below). Still missing: hands over to `start-windows.ps1 -AppWindow -Hidden`, Edge's app window as before, else the default browser. That fallback has no tray icon. |
 | Close (X) | Hides the window to the tray (the icon near the clock); the app and its server keep running, no taskbar button. The first time, a tip says so (`tray-tip-shown.txt` in the window's folder). Click the icon, or start the app again, to show it. Windows shutting down / logging off and Task Manager's End task (a bare WM_CLOSE) close it for real. A window that only shows a start-up problem closes for real. |
-| Self-repair | While the window is open or in the tray it asks `/api/version` every 12 s (quietly, 8 s time limit). Three misses, or a page that cannot load: "Starting again...", `start-windows.ps1 -PrintUrl` (the same lock rules: never a second server for the books), then the page reloads - only if the server is a new process (its `pid`) or the page had failed: a server that was only slow keeps the page as it was, so nothing typed is lost. Not while a Setup runs (its `FreeGSTBillingSetup` mutex) or Quit runs; after 3 tries the launcher's own text is shown. |
+| Self-repair | While the window is open or in the tray it asks `/api/version` every 12 s (quietly, 8 s time limit). Three misses, or a page that cannot load: "Starting again...", `start-windows.ps1 -PrintUrl` (the same lock rules: never a second server for the books), then the page reloads - only if the server is a new process (its `pid`) or the page had failed: a server that was only slow keeps the page as it was, so nothing typed is lost. Not while a Setup runs (its `VBillSetup` mutex) or Quit runs; after 3 tries the launcher's own text is shown. |
 | Notifications | The app's notifications (the Notification API: "an update is out") are shown near the clock through `NotificationReceived`, also while the window is hidden; a click opens the window. A hidden window keeps running (timers too). The overdue / low-stock notices are the bell inside the app, not Windows notifications. |
-| Jump list | Right-click the taskbar or Start icon: New Invoice, Dashboard, Clients, Reports = `Free GST Billing.exe /view=<screen>` (the app's own `?view=`). A running window goes to that screen (`open-view.txt` in the window's folder + the `-show` event). Built with WPF's `JumpList` (part of .NET Framework), under the window's AppUserModelID. |
-| Tray menu | The version (greyed), **Open Free GST Billing**, **Check for updates** (opens Settings on its App & updates tab, the app's own check), **Open books folder** (the `home.txt` folder in Explorer), **Make a backup now** (the app's own backup, Settings > Data & Backups > Backup Data: `backup-windows.ps1` into Documents\FreeGSTBill Backups; the result is shown near the clock), **Quit (stop the app)**: Quit closes the window and the tray icon and stops this install's server by its own id (`stop-app.ps1 -Sys`, as the uninstaller), never "all node.exe". |
-| Start with Windows | The Startup icon runs `Free GST Billing.exe /tray`: the server starts and the app waits near the clock, no window. |
-| Events | `Local\FreeGSTBillingHost-<first 8 bytes of SHA-1 of the lower-case program folder>` + `-show` (a second start), `-close` (the uninstaller: `stop-app.ps1 -CloseWindow`, which kills only if the window has not closed within 5 s) and `-quit`. |
-| Title | The page's `document.title` ("Invoices - DiceCodes"). |
-| Taskbar | AppUserModelID `DiceCodes.FreeGSTBilling` on the window and on the Setup's icons ([Icons] `AppUserModelID`), so a pin is this program with its icon (test mode: `DiceCodes.FreeGSTBilling.Test`). |
+| Jump list | Right-click the taskbar or Start icon: New Invoice, Dashboard, Clients, Reports = `V-Bill.exe /view=<screen>` (the app's own `?view=`). A running window goes to that screen (`open-view.txt` in the window's folder + the `-show` event). Built with WPF's `JumpList` (part of .NET Framework), under the window's AppUserModelID. |
+| Tray menu | The version (greyed), **Open V-Bill**, **Check for updates** (opens Settings on its App & updates tab, the app's own check), **Open books folder** (the `home.txt` folder in Explorer), **Make a backup now** (the app's own backup, Settings > Data & Backups > Backup Data: `backup-windows.ps1` into Documents\V-Bill Backups; the result is shown near the clock), **Quit (stop the app)**: Quit closes the window and the tray icon and stops this install's server by its own id (`stop-app.ps1 -Sys`, as the uninstaller), never "all node.exe". |
+| Start with Windows | The Startup icon runs `V-Bill.exe /tray`: the server starts and the app waits near the clock, no window. |
+| Events | `Local\VBillHost-<first 8 bytes of SHA-1 of the lower-case program folder>` + `-show` (a second start), `-close` (the uninstaller: `stop-app.ps1 -CloseWindow`, which kills only if the window has not closed within 5 s) and `-quit`. |
+| Title | The page's `document.title` ("Invoices - Codegravy Infotech"). |
+| Taskbar | AppUserModelID `Codegravy Infotech.VBill` on the window and on the Setup's icons ([Icons] `AppUserModelID`), so a pin is this program with its icon (test mode: `Codegravy Infotech.VBill.Test`). |
 | One window | A mutex per program folder; a second start brings the open window forward. |
-| Size and place | `%LOCALAPPDATA%\Free GST Billing\window.txt` (place, size, maximized). |
-| WebView2 profile | `%LOCALAPPDATA%\Free GST Billing\WebView2` (never Documents - ERR-082 - or the program folder). Test mode: `<test folder>\LocalAppData\Free GST Billing`. |
-| Links | The app's own pages stay; other sites, `target=_blank` to other sites and `mailto:` open in the default browser / mail program. The app's own pop-ups (print a table or receipt, a PDF) open in a WebView2 window. |
+| Size and place | `%LOCALAPPDATA%\V-Bill\window.txt` (place, size, maximized). |
+| WebView2 profile | `%LOCALAPPDATA%\V-Bill\WebView2` (never Documents - ERR-082 - or the program folder). Test mode: `<test folder>\LocalAppData\V-Bill`. |
+| Links | The app's own pages stay; other sites, `target=_blank` to other sites and email links open in the default browser / mail program. The app's own pop-ups (print a table or receipt, a PDF) open in a WebView2 window. |
 | Downloads, print, file pickers, clipboard, service worker | WebView2's own: downloads go to Downloads with its download list, `window.print()` shows the print preview. Notifications and clipboard reading are allowed for the app only. |
 | Context menu | WebView2's, without Inspect (DevTools off), no status bar. |
 
@@ -229,11 +229,11 @@ starts those few with their defaults.
 
 ## Test mode - use it for every test on a PC with real books
 
-`/TESTROOT=<folder>`: the program goes to `<folder>\Programs\Free GST Billing`,
-books to `<folder>\Free GST Billing`, icons to `<folder>\Desktop`,
+`/TESTROOT=<folder>`: the program goes to `<folder>\Programs\V-Bill`,
+books to `<folder>\V-Bill`, icons to `<folder>\Desktop`,
 `\Programs`, `\Startup`; earlier copies are looked for **only** inside the
-folder; its own AppId (`FreeGSTBilling-TEST`), so its uninstall entry cannot
-touch a real one; port 47461; no browser window opens (`FREEGSTBILL_TEST`);
+folder; its own AppId (`VBill-TEST`), so its uninstall entry cannot
+touch a real one; port 47461; no browser window opens (`VBILL_TEST`);
 the app's own window opens only from its icons or the last page, with its
 profile in `<folder>\LocalAppData`; and the books folder must be inside the
 test folder.
@@ -250,7 +250,7 @@ node scripts/test-windows-setup.mjs        # A: new, in-app update, uninstall, r
                                            #    fallback, uninstall with it open
 ```
 
-The window can be checked by hand in test mode: `FGSB_HOST_SMOKE=<file>`
+The window can be checked by hand in test mode: `VBILL_HOST_SMOKE=<file>`
 makes it load the app and Settings, write what it saw to `<file>` and close;
 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=<n>` lets
 Playwright drive it (`chromium.connectOverCDP`); and
@@ -260,9 +260,9 @@ WebView2.
 By hand, a test install and its removal:
 
 ```powershell
-.\Free-GST-Billing-Windows-Setup.exe /TESTROOT=$env:TEMP\fgsb-try
+.\V-Bill-Windows-Setup.exe /TESTROOT=$env:TEMP\vbill-try
 # ... try it (http://localhost:47461) ...
-& "$env:TEMP\fgsb-try\Programs\Free GST Billing\unins000.exe"
+& "$env:TEMP\vbill-try\Programs\V-Bill\unins000.exe"
 ```
 
 ## Not done yet

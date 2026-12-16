@@ -135,7 +135,7 @@ export async function runV86bChecks({ page, check, sleep }) {
     const form = page.locator('.purchase-page'); // v1.10.88 (#255) - the bill is a page, not a window
     await form.locator('.form-group').filter({ hasText: 'Supplier Name *' }).locator('input').fill('Smoke PP Supplier');
     await form.locator('.form-group').filter({ hasText: 'Supplier bill no. *' }).locator('input').fill('SMK-PP-199');
-    const name = form.locator('input[data-list="fgsb-item-history"]').first();
+    const name = form.locator('input[data-list="vbill-item-history"]').first();
     await name.click();
     await name.fill('Smoke PP Ma');
     await sleep(600);
@@ -156,7 +156,7 @@ export async function runV86bChecks({ page, check, sleep }) {
     await page.getByRole('button', { name: 'Edit SMK-PP-199' }).first().click();
     await sleep(1000);
     const edit = page.locator('.purchase-page');
-    await edit.locator('input[data-list="fgsb-item-history"]').first().fill('Smoke  PP Marker Blue');
+    await edit.locator('input[data-list="vbill-item-history"]').first().fill('Smoke  PP Marker Blue');
     await sleep(400);
     await edit.getByRole('button', { name: /^Update$/ }).click();
     await sleep(2500);
@@ -225,7 +225,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const profileAtStart = await fetch(`${APP}/api/profile`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const setProfile = (p) => fetch(`${APP}/api/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
   // Fresh books have no business: Table 14 needs one with a GSTIN.
-  if (!profileAtStart?.gstin) await setProfile({ ...(profileAtStart || {}), businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW', state: 'Karnataka', country: 'India' });
+  if (!profileAtStart?.gstin) await setProfile({ ...(profileAtStart || {}), businessName: 'Codegravy Infotech', gstin: '29ABCDE1234F1ZW', state: 'Karnataka', country: 'India' });
   const browser = await firefox.launch({ headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, acceptDownloads: true });
   ctx.setDefaultNavigationTimeout(120000);

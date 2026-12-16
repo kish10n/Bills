@@ -29,7 +29,7 @@ const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
 const OLD_TAG = 'v1.10.89';
 const OLD_PORT = 47410;
 const NEW_PORT = 47411;
-const DIR = path.resolve(process.env.UPGRADE_DIR || path.join(os.tmpdir(), 'fgsb-upgrade-check'));
+const DIR = path.resolve(process.env.UPGRADE_DIR || path.join(os.tmpdir(), 'vbill-upgrade-check'));
 const OLD_APP = path.join(DIR, 'old', '_system');
 const NEW_APP = path.join(DIR, 'new', '_system');
 const OLD_DATA = path.join(OLD_APP, 'data');
@@ -68,7 +68,7 @@ async function startServer(app, port, label) {
   fs.mkdirSync(path.join(app, 'data'), { recursive: true });
   fs.writeFileSync(path.join(app, 'data', 'port.txt'), String(port));
   const env = { ...process.env };
-  for (const k of Object.keys(env)) if (/^FGSB_/i.test(k)) delete env[k]; // books = this folder, phone access off, no PIN
+  for (const k of Object.keys(env)) if (/^VBILL_/i.test(k)) delete env[k]; // books = this folder, phone access off, no PIN
   const child = spawn(process.execPath, ['server.js'], { cwd: app, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   let out = '';
   child.stdout.on('data', (d) => { out += d; });
@@ -111,9 +111,9 @@ const ENDPOINTS = ['bills', 'clients', 'products', 'purchases', 'expenses', 'rec
 
 // ---- 2. old-shaped books ------------------------------------------------
 const PROFILE = {
-  id: 'upg-profile', businessName: 'DiceCodes', address: '12 MG Road, Indiranagar', city: 'Bengaluru', pin: '560038',
-  state: 'Karnataka', country: 'India', gstin: '29ABCDE1234F1ZW', pan: 'ABCDE1234F', email: 'hello@dicecodes.example',
-  phone: '+91 98450 00000', bankName: 'Demo Bank', accountNumber: '000111222333', ifsc: 'DEMO0000123', upiId: 'dicecodes@upi',
+  id: 'upg-profile', businessName: 'Codegravy Infotech', address: '12 MG Road, Indiranagar', city: 'Bengaluru', pin: '560038',
+  state: 'Karnataka', country: 'India', gstin: '29ABCDE1234F1ZW', pan: 'ABCDE1234F', email: 'hello@codegravy.example',
+  phone: '+91 98450 00000', bankName: 'Demo Bank', accountNumber: '000111222333', ifsc: 'DEMO0000123', upiId: 'codegravy@upi',
 };
 const CLIENTS = [
   { id: 'upg-c1', name: 'ABC Traders', address: '45 Brigade Road', city: 'Bengaluru', pin: '560025', state: 'Karnataka', country: 'India', gstin: '29AAACA1234A1Z1', email: 'accounts@abc.example', phone: '+91 98450 11111' },
@@ -138,12 +138,12 @@ async function makeOldBooks(oldApi, O) {
   // A fresh install's first-run screens done, as on any copy in use.
   await oldApi.post('/api/local-prefs', { set: {
     gst_printSettings: json({ onboardingComplete: true, onboardingSkipped: false }), gst_regionMode: 'india',
-    freegstbill_onboarded: 'true', freegstbill_welcomeCard: 'closed', freegstbill_startedDismissed: '1',
-    freegstbill_starBanner: json({ done: true }), freegstbill_supportNudge: json({ done: true }), freegstbill_notifyAsked: '1',
-    freegstbill_weeklyAsk: json({ firstDay: '9999-12-31', starDone: true }),
+    vbill_onboarded: 'true', vbill_welcomeCard: 'closed', vbill_startedDismissed: '1',
+    vbill_starBanner: json({ done: true }), vbill_supportNudge: json({ done: true }), vbill_notifyAsked: '1',
+    vbill_firstDay: '9999-12-31',
     // v1.10.88 - no "New on this screen" window over the checks (first day in the future does it too).
-    freegstbill_screenNews: json({ version: SCREEN_NEWS.version, seen: Object.keys(SCREEN_NEWS.screens) }),
-    freegstbill_lastSeenVersion: '1.10.85',
+    vbill_screenNews: json({ version: SCREEN_NEWS.version, seen: Object.keys(SCREEN_NEWS.screens) }),
+    vbill_lastSeenVersion: '1.10.85',
   }, remove: [] });
 
   const fy = '2026-27';

@@ -21,14 +21,14 @@ function eq(actual, expected, label) {
 const line = (rate, quantity = 1, taxPercent = 18) => ({ name: `Item ${rate}`, quantity, rate, taxPercent, cessPercent: 0 });
 const bills = [
   // 1000 + 18% = 1180; paid 500 by UPI on 10 Apr, 680 by cash on 5 May.
-  { id: 'b1', supplierName: 'DiceCodes Supplies', supplierGstin: '29ABCDE1234F1ZW', invoiceNumber: 'S-1', date: '2026-04-02', items: [line(1000)],
+  { id: 'b1', supplierName: 'Codegravy Infotech Supplies', supplierGstin: '29ABCDE1234F1ZW', invoiceNumber: 'S-1', date: '2026-04-02', items: [line(1000)],
     payments: [{ id: 'p1', amount: 500, date: '2026-04-10', mode: 'upi', reference: 'UTR9' }, { id: 'p2', amount: 680, date: '2026-05-05', mode: 'cash' }] },
   // 2000 + 18% = 2360, unpaid, one item worth 590 sent back on a debit note.
-  { id: 'b2', supplierName: 'dicecodes supplies ', invoiceNumber: 'S-2', date: '2026-05-01', items: [line(500, 4)] },
+  { id: 'b2', supplierName: 'Codegravy Infotech Supplies ', invoiceNumber: 'S-2', date: '2026-05-01', items: [line(500, 4)] },
   // An old bill marked Paid with no payment details: 118, counts as paid.
-  { id: 'b3', supplierName: 'DiceCodes Supplies', invoiceNumber: 'S-3', date: '2026-03-15', items: [line(100)], paymentStatus: 'Paid' },
+  { id: 'b3', supplierName: 'Codegravy Infotech Supplies', invoiceNumber: 'S-3', date: '2026-03-15', items: [line(100)], paymentStatus: 'Paid' },
   // 10000 + 18%, TDS of 10 kept back, unpaid.
-  { id: 'b4', supplierName: 'DiceCodes Supplies', invoiceNumber: 'S-4', date: '2026-06-01', items: [line(10000)], tdsAmount: 10 },
+  { id: 'b4', supplierName: 'Codegravy Infotech Supplies', invoiceNumber: 'S-4', date: '2026-06-01', items: [line(10000)], tdsAmount: 10 },
   // Another supplier: never in this statement.
   { id: 'x', supplierName: 'Other Traders', invoiceNumber: 'O-1', date: '2026-04-05', items: [line(50)] },
 ];
@@ -39,7 +39,7 @@ const notes = [
 
 console.log('\n[#194] Whole account');
 {
-  const st = supplierStatement(bills, notes, 'DiceCodes Supplies');
+  const st = supplierStatement(bills, notes, 'Codegravy Infotech Supplies');
   eq(st.opening, 0, 'no date range: opening 0');
   eq(st.rows.map((r) => r.kind).join(','), 'bill,payment,bill,payment,bill,payment,return,bill,tds', 'rows in date order, bill before its payments');
   eq(st.rows[0].particulars, 'Purchase bill S-3', 'old bill');
@@ -60,7 +60,7 @@ console.log('\n[#194] Whole account');
 
 console.log('\n[#194] Date range');
 {
-  const st = supplierStatement(bills, notes, 'DiceCodes Supplies', { from: '2026-05-01', to: '2026-05-31' });
+  const st = supplierStatement(bills, notes, 'Codegravy Infotech Supplies', { from: '2026-05-01', to: '2026-05-31' });
   eq(st.opening, 1180 - 500, 'opening: S-3 settled, S-1 part paid before 1 May');
   eq(st.rows.map((r) => r.kind).join(','), 'bill,payment,return', 'only May rows');
   eq(st.closing, 680 - 680 + 2360 - 590, 'closing at 31 May');
@@ -70,31 +70,31 @@ console.log('\n[#194] Date range');
 console.log('\n[#194] Returned after paying in full: they owe you');
 {
   const paid = [{ ...bills[1], payments: [{ id: 'q', amount: 2360, date: '2026-05-02', mode: 'cash' }] }];
-  const st = supplierStatement(paid, notes, 'DiceCodes Supplies');
+  const st = supplierStatement(paid, notes, 'Codegravy Infotech Supplies');
   eq(st.closing, -590, 'minus balance: the supplier owes the refund');
 }
 
 console.log('\n[#194] Bill sent back in full: its round-off goes too');
 {
-  const b = { id: 'r', supplierName: 'DiceCodes Supplies', invoiceNumber: 'R-1', date: '2026-07-01', applyRoundOff: true, items: [line(10.3)] };
+  const b = { id: 'r', supplierName: 'Codegravy Infotech Supplies', invoiceNumber: 'R-1', date: '2026-07-01', applyRoundOff: true, items: [line(10.3)] };
   const dn = { id: 'rd', purchaseId: 'r', dnNumber: 'DN/1', date: '2026-07-02', items: [{ ...line(10.3), line: 0 }] };
-  eq(supplierStatement([b], [dn], 'DiceCodes Supplies').closing, 0, 'nothing owed');
+  eq(supplierStatement([b], [dn], 'Codegravy Infotech Supplies').closing, 0, 'nothing owed');
 }
 
 console.log('\n[#194] Supplier list and message');
 {
   const list = supplierList(bills);
-  eq(list.map((s) => s.name).join('|'), 'DiceCodes Supplies|Other Traders', 'one per name, any case, A-Z');
+  eq(list.map((s) => s.name).join('|'), 'Codegravy Infotech Supplies|Other Traders', 'one per name, any case, A-Z');
   eq(list[0].gstin, '', 'latest bill gives the details');
-  const st = supplierStatement(bills, notes, 'DiceCodes Supplies');
-  const msg = supplierStatementMessage('DiceCodes Supplies', st, { businessName: 'DiceCodes' }, '');
+  const st = supplierStatement(bills, notes, 'Codegravy Infotech Supplies');
+  const msg = supplierStatementMessage('Codegravy Infotech Supplies', st, { businessName: 'Codegravy Infotech' }, '');
   eq(msg.includes('*Balance we owe:'), true, 'message says what we owe');
   eq(supplierStatement([], [], 'Nobody').rows.length, 0, 'unknown supplier: empty');
 }
 
 console.log('\n[#238] Supplier opening balance');
 {
-  const sup = { id: 's1', name: 'DiceCodes Supplies', openingBalance: 5000, openingBalanceDate: '2026-04-01', openingBalanceType: 'payable',
+  const sup = { id: 's1', name: 'Codegravy Infotech Supplies', openingBalance: 5000, openingBalanceDate: '2026-04-01', openingBalanceType: 'payable',
     openingPayments: [{ id: 'op1', amount: 2000, date: '2026-04-20', mode: 'cash', reference: 'R1' }] };
   eq(supplierOpeningOf(sup), 5000, 'you owe them: plus');
   eq(supplierOpeningOf({ ...sup, openingBalanceType: 'receivable' }), -5000, 'they owe you: minus');
@@ -112,16 +112,16 @@ console.log('\n[#238] Supplier opening balance');
   eq(validateSupplierOpening({ name: 'Plain' }), '', 'no opening balance at all: fine');
 
   // Statement: the opening row on its date and its payment.
-  const st = supplierStatement(bills, notes, 'DiceCodes Supplies', { saved: sup });
-  const plain = supplierStatement(bills, notes, 'DiceCodes Supplies');
+  const st = supplierStatement(bills, notes, 'Codegravy Infotech Supplies', { saved: sup });
+  const plain = supplierStatement(bills, notes, 'Codegravy Infotech Supplies');
   eq(st.closing, plain.closing + 3000, 'closing balance adds what is left of it');
   eq(st.rows.find((r) => r.kind === 'opening').credit, 5000, 'opening row: Credit');
   eq(st.rows.some((r) => r.particulars.includes('against opening balance') && r.debit === 2000), true, 'its payment: Debit');
   eq(st.totals.billed, plain.totals.billed, 'not counted as a bill');
   eq(st.totals.paid, plain.totals.paid + 2000, 'its payment counts as paid');
-  const fromMay = supplierStatement(bills, notes, 'DiceCodes Supplies', { from: '2026-05-01', saved: sup });
-  eq(fromMay.opening, supplierStatement(bills, notes, 'DiceCodes Supplies', { from: '2026-05-01' }).opening + 3000, 'before From: in the opening balance');
-  eq(supplierList([], [sup, { name: 'No Balance' }]).map((x) => x.name).join(), 'DiceCodes Supplies', 'listed with no bill yet');
+  const fromMay = supplierStatement(bills, notes, 'Codegravy Infotech Supplies', { from: '2026-05-01', saved: sup });
+  eq(fromMay.opening, supplierStatement(bills, notes, 'Codegravy Infotech Supplies', { from: '2026-05-01' }).opening + 3000, 'before From: in the opening balance');
+  eq(supplierList([], [sup, { name: 'No Balance' }]).map((x) => x.name).join(), 'Codegravy Infotech Supplies', 'listed with no bill yet');
 
   // Party Outstanding (suppliers): in the month of its date.
   const months = periodMonths('fy', 2026);

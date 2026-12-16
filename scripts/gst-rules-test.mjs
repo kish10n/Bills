@@ -98,7 +98,7 @@ test('IRP 30 days: only with the Rs 10 crore tick', () => {
 
 test('e-invoice: warnings never stop the file', () => {
   const client = { name: 'Lotus Traders', gstin: '29AAACL1234K1ZK', address: '4 Brigade Road', city: 'Bengaluru', pin: '110001', state: 'Karnataka', country: 'India' };
-  const seller = { businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW', address: '12 MG Road', city: 'Bengaluru', pin: '560001', state: 'Karnataka', country: 'India', aatoAbove10Cr: true };
+  const seller = { businessName: 'Codegravy Infotech', gstin: '29ABCDE1234F1ZW', address: '12 MG Road', city: 'Bengaluru', pin: '560001', state: 'Karnataka', country: 'India', aatoAbove10Cr: true };
   const items = [{ name: 'Steel tiffin', hsn: '7323', quantity: 1, rate: 1000, taxPercent: 18, unit: 'Pcs' }];
   const invoiceOptions = { showGST: true, gstSplit: GST_SPLIT_EXACT };
   const details = { placeOfSupply: 'Karnataka', invoiceNumber: 'INV/1', invoiceDate: '2026-09-01' };

@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 
 export const OFFLINE_KEY = 'gst_offlineMode';
-const EVENT = 'fgsb-offline-mode';
+const EVENT = 'vbill-offline-mode';
 
 export const isOfflineMode = () => {
   try { return localStorage.getItem(OFFLINE_KEY) === '1'; } catch { return false; }

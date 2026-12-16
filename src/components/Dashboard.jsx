@@ -4,7 +4,7 @@ import HelpButton from './HelpButton';
 import AccountPicker from './AccountPicker';
 import CurrencyIcon from './CurrencyIcon';
 import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store';
-import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, countsAsSales, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
+import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
 import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx';
 import { withClientTds, tdsEntryAllowed } from '../utils/tdsTcs';
 import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einvoiceFileName } from '../utils/einvoice';
@@ -18,7 +18,6 @@ import BulkCsvImport from './BulkCsvImport';
 import PrintPreviewModal from './PrintPreviewModal';
 import { singleTableLines } from '../utils/invoiceFit';
 import InvoiceTrash from './InvoiceTrash';
-import SupportNudge from './SupportNudge';
 import WelcomeCard from './WelcomeCard';
 import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
@@ -134,16 +133,16 @@ function ReceiptModal({ target, onClose }) {
   }[payment.mode] || payment.mode;
 
   const doPrint = () => {
-    let styleEl = document.getElementById('fgsb-receipt-print-css');
+    let styleEl = document.getElementById('vbill-receipt-print-css');
     if (!styleEl) {
       styleEl = document.createElement('style');
-      styleEl.id = 'fgsb-receipt-print-css';
+      styleEl.id = 'vbill-receipt-print-css';
       styleEl.textContent = `
         @media print {
           body * { visibility: hidden !important; }
-          .fgsb-receipt-page, .fgsb-receipt-page * { visibility: visible !important; }
-          .fgsb-receipt-page { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; background: #fff !important; color: #000 !important; }
-          .fgsb-receipt-noprint { display: none !important; }
+          .vbill-receipt-page, .vbill-receipt-page * { visibility: visible !important; }
+          .vbill-receipt-page { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; background: #fff !important; color: #000 !important; }
+          .vbill-receipt-noprint { display: none !important; }
           @page { size: A5; margin: 12mm; }
         }
       `;
@@ -155,11 +154,11 @@ function ReceiptModal({ target, onClose }) {
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 560 }}>
-        <div className="fgsb-receipt-noprint" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+        <div className="vbill-receipt-noprint" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
           <h3 className="section-title" style={{ margin: 0 }}>Payment Receipt <HelpButton title="Payment Receipt" doc="dashboard#receipt" size={16} /></h3>
           <button className="icon-btn" onClick={onClose} title="Close"><X size={18} /></button>
         </div>
-        <div className="fgsb-receipt-page" style={{
+        <div className="vbill-receipt-page" style={{
           background: '#fff', color: '#111', padding: '1.5rem 1.75rem',
           border: '1px solid #e5e7eb', borderRadius: 6, fontFamily: 'Helvetica, Arial, sans-serif',
         }}>
@@ -221,7 +220,7 @@ function ReceiptModal({ target, onClose }) {
             This is a computer-generated receipt. Recorded on {new Date(payment.recordedAt || Date.now()).toLocaleString('en-IN')}.
           </div>
         </div>
-        <div className="fgsb-receipt-noprint" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.75rem' }}>
+        <div className="vbill-receipt-noprint" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.75rem' }}>
           <button title="Close this receipt" className="btn btn-secondary" onClick={onClose}>Close</button>
           <button title="Print this payment receipt" className="btn btn-primary" onClick={doPrint}><Printer size={16} /> Print Receipt</button>
         </div>
@@ -242,7 +241,7 @@ const foreignReceiptFields = (input) => {
   };
 };
 
-export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConvert, onOpenProducts, onOpenPurchases, onOpenSettings, onOpenGuide, onOpenSupport, activeProfile, onOpenCashAccounts }) {
+export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConvert, onOpenProducts, onOpenPurchases, onOpenSettings, onOpenGuide, activeProfile, onOpenCashAccounts }) {
   // v1.10.64 — requested (#55, @sangwanmail-eng): "An invoice belonging to one
   // company should not appear under the other."
   //
@@ -454,11 +453,11 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   };
   const [productCount, setProductCount] = useState(null);   // null = not loaded yet
   const [guideDismissed, setGuideDismissed] = useState(() => {
-    try { return localStorage.getItem('freegstbill_startedDismissed') === '1'; } catch { return false; }
+    try { return localStorage.getItem('vbill_startedDismissed') === '1'; } catch { return false; }
   });
   // v1.10.88 - accounts (cash, each bank) still without an opening balance:
   // null while loading; the step is skipped for good with its own Skip.
-  const OPENING_SKIP_KEY = 'freegstbill_openingStepSkipped';
+  const OPENING_SKIP_KEY = 'vbill_openingStepSkipped';
   const [openingMissing, setOpeningMissing] = useState(null);
   const [openingSkipped, setOpeningSkipped] = useState(() => {
     try { return localStorage.getItem(OPENING_SKIP_KEY) === '1'; } catch { return false; }
@@ -1257,14 +1256,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     // existing Import Backup modal (which only restores ticked sections).
     const blob = new Blob([JSON.stringify({
       exportedAt: new Date().toISOString(),
-      __freegstbill_backup: true,
+      __vbill_backup: true,
       __selection: true,
       bills: sel,
     }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `freegstbill-bills-${sel.length}-${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `vbill-bills-${sel.length}-${new Date().toISOString().split('T')[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
     toast(`Exported ${sel.length} invoice${sel.length !== 1 ? 's' : ''} as JSON`, 'success');
@@ -1371,15 +1370,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       // 4.5× → 16MP canvas per invoice × 50 invoices retained as JPEG
       // data URLs = OOM before doc.save() fired. Now: capped scale,
       // per-invoice progress toast, immediate abort via
-      // window.__fgsbBulkAbort.
+      // window.__vbillBulkAbort.
       const capScale = Math.min(4, Math.max(2, Math.round((window.devicePixelRatio || 1) * 1.2)));
       if (document.fonts && document.fonts.ready) {
         try { await document.fonts.ready; } catch { /* non-fatal */ }
       }
-      window.__fgsbBulkAbort = false;
+      window.__vbillBulkAbort = false;
       let ok = 0;
       for (let i = 0; i < sel.length; i++) {
-        if (window.__fgsbBulkAbort) break;
+        if (window.__vbillBulkAbort) break;
         const bill = sel[i];
         const data = bill.data || {};
         // Progress every 5 invoices (or every one for very small batches).
@@ -1424,8 +1423,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       }
       root.unmount();
       document.body.removeChild(container);
-      if (window.__fgsbBulkAbort) { toast(`Aborted after ${ok} of ${sel.length}`, 'warning'); }
-      window.__fgsbBulkAbort = false;
+      if (window.__vbillBulkAbort) { toast(`Aborted after ${ok} of ${sel.length}`, 'warning'); }
+      window.__vbillBulkAbort = false;
       if (ok === 0) { toast('Could not generate any PDFs', 'error'); return; }
       if (mode === 'separate') {
         const { zipSync } = await import('fflate');
@@ -1437,7 +1436,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
       } else {
-        doc.save(`freegstbill-invoices-${ok}-${localToday()}.pdf`);
+        doc.save(`vbill-invoices-${ok}-${localToday()}.pdf`);
       }
       toast(`Exported ${ok} of ${sel.length} invoices`, 'success');
     } catch (e) {
@@ -1683,7 +1682,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
 
       {/* v1.10.86 - each block in a wrapper whose CSS order follows Customise Dashboard. */}
       {blockOn('welcome') && <div style={blockOrder('welcome')}>
-      {onOpenSupport && billsLoaded && <WelcomeCard invoiceCount={bills.length} onOpenSupport={onOpenSupport} />}
+      {billsLoaded && <WelcomeCard invoiceCount={bills.length} />}
 
       {startedSteps && (
         <div className="glass-panel p-6 mb-6">
@@ -1694,7 +1693,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               {startedSteps.filter(s => s.done).length} of {startedSteps.length} done
             </span>
             <button type="button" className="btn-link" title="Hide this"
-              onClick={() => { try { localStorage.setItem('freegstbill_startedDismissed', '1'); } catch { /* private mode */ } setGuideDismissed(true); }}
+              onClick={() => { try { localStorage.setItem('vbill_startedDismissed', '1'); } catch { /* private mode */ } setGuideDismissed(true); }}
               style={{ background: 'none', border: 0, color: 'var(--text-muted)', cursor: 'pointer', padding: '0 0.25rem', lineHeight: 1 }}>
               <X size={16} />
             </button>
@@ -1730,8 +1729,6 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       )}
 
       </div>}
-
-      {blockOn('support') && !startedSteps && onOpenSupport && billsLoaded && <div style={blockOrder('support')}><SupportNudge invoiceCount={bills.length} salesCount={bills.filter(countsAsSales).length} onOpen={onOpenSupport} /></div>}
 
       {blockOn('overdue') && overdueBills.length > 0 && (
         <div className="overdue-banner" title="Show only the overdue invoices" onClick={() => { setStatusFilter('overdue'); }}
@@ -2039,7 +2036,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                  whatever's already assembled still gets saved. */}
             {bulkBusy && (
               <button type="button" className="btn btn-secondary"
-                onClick={() => { window.__fgsbBulkAbort = true; }}
+                onClick={() => { window.__vbillBulkAbort = true; }}
                 style={{ fontSize: '0.75rem', padding: '0.3rem 0.6rem', color: 'var(--warn-text)', borderColor: 'var(--warn-border)' }}
                 title="Stop the bulk export after the current invoice — partial results still get saved."><X size={13} /> Cancel</button>
             )}

@@ -14,7 +14,7 @@
 //   { version: '1.10.88', seen: ['dashboard', ...], off: bool }
 // `off` is Settings -> Appearance -> "Show what's new on each screen".
 
-export const SCREEN_NEWS_KEY = 'freegstbill_screenNews';
+export const SCREEN_NEWS_KEY = 'vbill_screenNews';
 
 export const SCREEN_NEWS = {
   version: '1.10.89',
@@ -78,5 +78,19 @@ export const readScreenNews = () => {
   } catch { return {}; }
 };
 export const writeScreenNews = (v) => { try { localStorage.setItem(SCREEN_NEWS_KEY, JSON.stringify(v)); } catch { /* private mode */ } };
+
+// First day this browser used the app, kept so a new user never sees
+// "new on this screen" windows. The date is local, not UTC.
+export const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const FIRST_DAY_KEY = 'vbill_firstDay';
+export const readFirstDay = (now = new Date()) => {
+  try {
+    const saved = localStorage.getItem(FIRST_DAY_KEY);
+    if (saved) return saved;
+    const today = localDay(now);
+    localStorage.setItem(FIRST_DAY_KEY, today);
+    return today;
+  } catch { return localDay(now); }
+};
 export const screenNewsOn = () => !readScreenNews().off;
 export const setScreenNewsOn = (on) => { writeScreenNews({ ...readScreenNews(), off: !on }); return on; };

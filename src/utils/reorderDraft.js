@@ -2,7 +2,7 @@
 // lines (utils/stock.js reorderLines) are handed to the Purchases screen,
 // which opens them in the purchase order form for the user to check and save.
 // Kept in this tab only (sessionStorage), and used once.
-const KEY = 'fgsb_reorderDraft';
+const KEY = 'vbill_reorderDraft';
 
 export const putReorderDraft = (lines) => {
   try { sessionStorage.setItem(KEY, JSON.stringify(lines || [])); } catch { /* private mode: nothing to hand over */ }

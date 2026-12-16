@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { moneyAccounts, bookLines } from '../src/utils/accounts.js';
 import { balanceSheet } from '../src/utils/balanceSheet.js';
 
-const profile = { businessName: 'DiceCodes', paymentAccounts: [{ id: 'hdfc', label: 'HDFC Current', bankName: 'HDFC Bank', isDefault: true }] };
+const profile = { businessName: 'Codegravy Infotech', paymentAccounts: [{ id: 'hdfc', label: 'HDFC Current', bankName: 'HDFC Bank', isDefault: true }] };
 const accounts = moneyAccounts(profile);
 const amounts = (rows) => Object.fromEntries(rows.map((r) => [r.label, r.amount]));
 

@@ -7,7 +7,7 @@ import {
 } from '../src/utils/checkBooks.js';
 import { moneyAccounts, bookLines } from '../src/utils/accounts.js';
 
-const profile = { businessName: 'DiceCodes', gstin: '03AAACD1234E1Z5', paymentAccounts: [{ id: 'hdfc', label: 'HDFC Current', bankName: 'HDFC Bank', isDefault: true }] };
+const profile = { businessName: 'Codegravy Infotech', gstin: '03AAACD1234E1Z5', paymentAccounts: [{ id: 'hdfc', label: 'HDFC Current', bankName: 'HDFC Bank', isDefault: true }] };
 const mine = { ownerGstin: profile.gstin, ownerName: profile.businessName };
 const other = { ownerGstin: '07AAACX9999X1Z1', ownerName: 'Other Firm' };
 const bill = (n, items, extra = {}) => ({ id: n, invoiceNumber: n, invoiceType: 'tax-invoice', status: 'unpaid', ...mine, data: { items }, ...extra });
@@ -52,7 +52,7 @@ test('accounts: cash and each bank need an opening balance', () => {
   assert.deepEqual(accountsWithoutOpening(bookLines({ transfers }, accounts), accounts).map((a) => a.id), ['cash']);
   const cashEntries = [{ id: 'c1', type: 'in', date: '2026-04-01', amount: 1500, category: 'Opening balance' }];
   assert.deepEqual(accountsWithoutOpening(bookLines({ transfers, cashEntries }, accounts), accounts), [], 'a cash book opening counts for cash');
-  const noBank = moneyAccounts({ businessName: 'DiceCodes' });
+  const noBank = moneyAccounts({ businessName: 'Codegravy Infotech' });
   assert.deepEqual(accountsWithoutOpening(bookLines({}, noBank), noBank).map((a) => a.id), ['cash'], 'the stand-in Bank of a business with no bank account is left out');
   const archived = moneyAccounts({ paymentAccounts: [{ id: 'old', label: 'Old', isActive: false }] });
   assert.deepEqual(accountsWithoutOpening(bookLines({}, archived), archived).map((a) => a.id), ['cash'], 'an archived account is left out');

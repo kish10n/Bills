@@ -40,10 +40,10 @@ const wb = gstr1Workbook([
   { sheet: 'B2B', headers: ['GSTIN/UIN', 'Invoice Number', 'Invoice Value', 'Place of Supply', 'Taxable Value', 'CGST Amount', 'SGST Amount', 'IGST Amount'],
     rows: [['07AAACD1234F1Z5', '001', '1180.00', '07', '1000.00', '90.00', '90.00', 0], ['29AAACD1234F1Z5', '002', '590.00', '29', '500.00', 0, 0, '90.00']] },
   { sheet: 'DOCS', headers: ['Document Type', 'Sr. No. From', 'Sr. No. To', 'Total Number', 'Cancelled'], rows: [['Invoices for outward supply', '001', '002', 2, 0]] },
-], { gstin: '07AAACD1234F1Z5', fp: '042026', business: 'DiceCodes' });
+], { gstin: '07AAACD1234F1Z5', fp: '042026', business: 'Codegravy Infotech' });
 const back = readXlsx(buildXlsxMulti(wb));
 eq(back.map((s) => s.name), ['Summary', 'B2B', 'DOCS'], 'Summary first, then the tables');
-eq(back[0].rows.slice(1, 4), [['GSTIN', '07AAACD1234F1Z5'], ['Business', 'DiceCodes'], ['Return period (MMYYYY)', '042026']], 'GSTIN, business, period (leading zero kept)');
+eq(back[0].rows.slice(1, 4), [['GSTIN', '07AAACD1234F1Z5'], ['Business', 'Codegravy Infotech'], ['Return period (MMYYYY)', '042026']], 'GSTIN, business, period (leading zero kept)');
 eq(back[0].rows[5], ['Table', 'Rows', 'Invoice / Note Value', 'Taxable Value', 'IGST', 'CGST', 'SGST / UTGST', 'Cess'], 'summary header');
 eq(back[0].rows[6], ['B2B', '2', '1770', '1500', '90', '90', '90'], 'B2B: rows and column totals (no cess column, so blank)');
 eq(back[0].rows[7], ['DOCS', '1'], 'DOCS: a count, no money columns');
@@ -60,7 +60,7 @@ const vyapar = zipSync({
     + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>'
     + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="/xl/worksheets/sheet1.xml"/>'
     + '<Relationship Id="rId3" Type="x" Target="sharedStrings.xml"/></Relationships>'),
-  'xl/sharedStrings.xml': xml(`<sst ${ns} count="5" uniqueCount="5"><si><t>DiceCodes</t></si><si><t>Invoice No.</t></si>`
+  'xl/sharedStrings.xml': xml(`<sst ${ns} count="5" uniqueCount="5"><si><t>Codegravy Infotech</t></si><si><t>Invoice No.</t></si>`
     + '<si><r><t>Party </t></r><r><rPr><b/></rPr><t>Name</t></r></si><si><t xml:space="preserve"> Cash Sale </t></si><si><t>Total</t></si></sst>'),
   'xl/worksheets/sheet1.xml': xml(`<worksheet ${ns}><sheetData>`
     + '<row r="1"><c r="A1" t="s"><v>0</v></c></row>'
@@ -73,7 +73,7 @@ const vyapar = zipSync({
 const sheets = readXlsx(vyapar);
 eq(sheets.map((s) => s.name), ['Sale Report', 'Item Details'], 'sheets in workbook order, found through the relationships');
 eq(sheets[0].rows, [
-  ['DiceCodes'],
+  ['Codegravy Infotech'],
   [],
   ['Invoice No.', '', 'Party Name'],
   ['101', '', ' Cash Sale ', 'TRUE', '101'],
@@ -97,8 +97,8 @@ try { readXlsx(zipSync({ 'a.txt': strToU8('x') })); } catch (e) { err = e.messag
 eq(/no sheets/i.test(err), true, 'a zip without a workbook says so');
 
 console.log('Which sheet the import screens open on (#130)');
-const cover = { name: 'Cover', rows: [['DiceCodes'], []] };
-const report = { name: 'Sale Report', rows: [['Invoice No', 'Party Name'], ['V-1', 'DiceCodes']] };
+const cover = { name: 'Cover', rows: [['Codegravy Infotech'], []] };
+const report = { name: 'Sale Report', rows: [['Invoice No', 'Party Name'], ['V-1', 'Codegravy Infotech']] };
 const items = { name: 'Item Details', rows: [['Invoice No', 'Item Name'], ['V-1', 'Pen'], ['V-1', 'Ink']] };
 const ready = (rows) => (rows[0]?.includes('Item Name') ? rows.length - 1 : 0);
 eq(bestSheet([cover, report, items], ready), 2, 'the sheet the screen can import the most from');

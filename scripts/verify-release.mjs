@@ -65,13 +65,13 @@ function extract(zipPath, dest) {
   mkdirSync(dest, { recursive: true });
   // Argument arrays, never an interpolated shell string: no shell is spawned,
   // so nothing in a path is interpreted. It also just works for paths with
-  // spaces — and this project installs to folders like "Free GST Billing".
+  // spaces — and this project installs to folders like "V-Bill".
   const run = process.platform === 'win32'
     ? spawnSync('powershell', [
         '-NoProfile', '-NonInteractive', '-Command',
         // Read both paths from the environment so they are never parsed as code.
-        'Expand-Archive -LiteralPath $env:FGSB_ZIP -DestinationPath $env:FGSB_DEST -Force',
-      ], { stdio: 'pipe', encoding: 'utf8', env: { ...process.env, FGSB_ZIP: zipPath, FGSB_DEST: dest } })
+        'Expand-Archive -LiteralPath $env:VBILL_ZIP -DestinationPath $env:VBILL_DEST -Force',
+      ], { stdio: 'pipe', encoding: 'utf8', env: { ...process.env, VBILL_ZIP: zipPath, VBILL_DEST: dest } })
     : spawnSync('unzip', ['-q', zipPath, '-d', dest], { stdio: 'pipe', encoding: 'utf8' });
 
   if (run.status !== 0) {
@@ -120,7 +120,7 @@ function startServer(systemDir) {
 
 const zipName = findZip();
 const zipPath = join(OUT_DIR, zipName);
-const work = join(tmpdir(), `fgsb-verify-${Date.now()}`);
+const work = join(tmpdir(), `vbill-verify-${Date.now()}`);
 let server = null;
 
 log(`\n  Verifying the packaged release — ${zipName}\n`);
@@ -150,10 +150,10 @@ try {
     fail('_system/node_modules/express is missing: the ZIP does not carry its packages.');
   }
 
-  // FGSB_VERIFY_PORT: start on this port, away from a copy of the app that is
+  // VBILL_VERIFY_PORT: start on this port, away from a copy of the app that is
   // already running on this machine.
   mkdirSync(join(systemDir, 'data'), { recursive: true });
-  if (process.env.FGSB_VERIFY_PORT) writeFileSync(join(systemDir, 'data', 'port.txt'), process.env.FGSB_VERIFY_PORT);
+  if (process.env.VBILL_VERIFY_PORT) writeFileSync(join(systemDir, 'data', 'port.txt'), process.env.VBILL_VERIFY_PORT);
   log('  3/5  starting the packaged server…');
   server = await startServer(systemDir);
   log(`       bound at ${server.url}`);

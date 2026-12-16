@@ -93,7 +93,7 @@ console.log('\n[#101] Bulk CSV import / export of sales and purchase bills');
 console.log('\n[#255] Purchase CSV: MRP and line discounts');
 {
   const head = 'Invoice Number,Invoice Date,Supplier Name,Item Name,Quantity,Rate';
-  const one = (cols, vals) => purchaseCsvToRecords(`${head},${cols}\nD-1,2026-10-01,DiceCodes Supplies,Pen,10,100,${vals}\n`, {});
+  const one = (cols, vals) => purchaseCsvToRecords(`${head},${cols}\nD-1,2026-10-01,Codegravy Infotech Supplies,Pen,10,100,${vals}\n`, {});
   const pct = one('Disc %', '10').purchases[0];
   eq(`${pct?.items[0].discount}|${pct?.items[0].discountType}|${pct?.taxableAmount}`, '10|percent|900', '#255 a "Disc %" heading is a percent off the line (1000 less 10% = 900)');
   eq(one('Discount %', '10').purchases[0]?.taxableAmount, 900, '#255 "Discount %" is a percent too');
@@ -197,25 +197,25 @@ console.log('\n[#134] Importing products again fills in what is empty, never ove
 {
   // As left by v1.10.82: only Name, Unit and Stock were read.
   const existing = [
-    { id: 'p1', name: 'DiceCodes PVC Pipe', hsn: '', purchasePrice: 0, sellingPrice: 0, rate: 0, taxPercent: 0, unit: 'Ft', stock: 5, description: '' },
-    { id: 'p2', name: 'DiceCodes Pen ', hsn: '9608', purchasePrice: 0, sellingPrice: 10, rate: 10, taxPercent: 12, unit: 'Nos', description: 'blue' },
-    { id: 'p3', name: 'DiceCodes Exempt Book', hsn: '4901', purchasePrice: 40, sellingPrice: 50, rate: 50, taxPercent: 0, unit: 'Nos', stock: 2, description: 'x' },
+    { id: 'p1', name: 'Codegravy Infotech PVC Pipe', hsn: '', purchasePrice: 0, sellingPrice: 0, rate: 0, taxPercent: 0, unit: 'Ft', stock: 5, description: '' },
+    { id: 'p2', name: 'Codegravy Infotech Pen ', hsn: '9608', purchasePrice: 0, sellingPrice: 10, rate: 10, taxPercent: 12, unit: 'Nos', description: 'blue' },
+    { id: 'p3', name: 'Codegravy Infotech Exempt Book', hsn: '4901', purchasePrice: 40, sellingPrice: 50, rate: 50, taxPercent: 0, unit: 'Nos', stock: 2, description: 'x' },
   ];
   const file = [
     'Name,HSN/SAC,Purchase price,Selling price,GST %,Unit,Stock,Description',
-    'DiceCodes PVC Pipe,39172390,822,850,18,Mtr,90,new',
-    'dicecodes pen,9999,6,99,18,Box,40,red',
-    'DiceCodes Exempt Book,4902,41,51,5,Box,9,y',
-    'DiceCodes Pen,1111,7,1,1,Kg,1,z',
-    'DiceCodes Brand New,4820,1,2,12,Nos,3,',
+    'Codegravy Infotech PVC Pipe,39172390,822,850,18,Mtr,90,new',
+    'Codegravy Infotech Pen,9999,6,99,18,Box,40,red',
+    'Codegravy Infotech Exempt Book,4902,41,51,5,Box,9,y',
+    'Codegravy Infotech Pen,1111,7,1,1,Kg,1,z',
+    'Codegravy Infotech Brand New,4820,1,2,12,Nos,3,',
   ].join('\n');
   const r = productsCsvToList(file, existing);
-  eq(r.products.map((p) => p.name).join('|'), 'DiceCodes Brand New', 'a new name is added as before');
+  eq(r.products.map((p) => p.name).join('|'), 'Codegravy Infotech Brand New', 'a new name is added as before');
   eq(r.updates.map((p) => p.id).join('|'), 'p1|p2', 'saved products with empty details are updated (same id, no duplicate)');
   const [pipe, pen] = r.updates;
   eq(JSON.stringify([pipe.hsn, pipe.purchasePrice, pipe.sellingPrice, pipe.rate, pipe.taxPercent, pipe.unit, pipe.stock, pipe.description]), JSON.stringify(['39172390', 822, 850, 850, 18, 'Ft', 5, 'new']),
     'the empty HSN, prices, GST % and description are filled; unit and stock already set are kept');
-  eq(JSON.stringify([pen.name, pen.hsn, pen.purchasePrice, pen.sellingPrice, pen.taxPercent, pen.unit, pen.description, pen.stock]), JSON.stringify(['DiceCodes Pen ', '9608', 6, 10, 12, 'Nos', 'blue', 40]),
+  eq(JSON.stringify([pen.name, pen.hsn, pen.purchasePrice, pen.sellingPrice, pen.taxPercent, pen.unit, pen.description, pen.stock]), JSON.stringify(['Codegravy Infotech Pen ', '9608', 6, 10, 12, 'Nos', 'blue', 40]),
     'only the empty purchase price and the untracked stock are filled; every value already there stays');
   eq(r.skipped, 2, 'nothing to fill (the 0% book has its HSN, so 0% is its rate) and a repeat in the file: skipped');
   eq(existing[0].hsn, '', 'the saved list itself is not changed');
@@ -227,14 +227,14 @@ console.log('\n[#130] Files exported from Vyapar (layouts seen in real exports)'
   // Newer "Item Details" sheet: title rows above the header, "Tax Percent"
   // beside "Tax", an Excel date number, a cancelled sale, a Total row.
   const newer = [
-    ['DiceCodes'], ['Sale Report: 01/10/2026 to 31/10/2026'],
+    ['Codegravy Infotech'], ['Sale Report: 01/10/2026 to 31/10/2026'],
     ['Date', 'Invoice No./Txn No.', 'Party Name', 'Item Name', 'Item Code', 'HSN/SAC', 'Category', 'Description', 'Quantity', 'Unit', 'UnitPrice', 'Discount Percent', 'Discount', 'Tax Percent', 'Tax', 'Transaction Type', 'Amount'],
     ['46325', 'V-1', 'Riya Sharma', 'Pen', 'P1', '9608', 'Stationery', 'Blue ink', '10', 'Nos', '20', '0', '0', '18', '36', 'Sale', '236'],
     ['30/10/2026', 'V-2', 'Arjun', 'Ink', '', '3215', '', '', '1', 'Nos', '100', '0', '0', '12', '12', 'Sale[Cancelled]', '112'],
     ['Total', '', '', '', '', '', '', '', '11', '', '', '', '', '', '48', '', '348'],
   ];
   const sale = [
-    ['DiceCodes'], ['Sale Report'],
+    ['Codegravy Infotech'], ['Sale Report'],
     ['Date', 'Order No', 'Invoice No', 'Party Name', 'GSTIN', 'Party Phone No.', 'Transaction Type', 'Total Amount', 'Payment Type', 'Received/Paid Amount', 'Balance Due'],
     ['30/10/2026', '', 'V-1', 'Riya Sharma', '', '98765 43210', 'Sale', '236', 'Cash', '100', '136'],
     ['Total', '', '', '', '', '', '', '236', '', '100', '136'],
@@ -285,7 +285,7 @@ console.log('\n[#130] Files exported from Vyapar (layouts seen in real exports)'
     'Oct 26 2026,S1,I1,OD100001,7323,Delivered,NON_FBF,F1,SKU1,Steel Tiffin,FKTEST0001,NA,5,NA,10/26/26,210,180,0,2,210,Asha Test,Asha Test,Line 1,,Pune,Maharashtra,411001,,,,FMPC0000001',
     'Oct 27 2026,S2,I2,OD100002,3923,Returned,NON_FBF,F2,SKU2,Plastic Box,FKTEST0002,9,NA,9,10/27/26,118,100,0,1,118,Ravi Test,Ravi Test,Line 2,,Jaipur,Rajasthan,302001,,,,FMPC0000002',
   ];
-  const r = salesCsvToBills([head, ...rows].join('\n'), { profile: { businessName: 'DiceCodes', state: 'Rajasthan', gstin: '08ABCDE1234F1Z5' } });
+  const r = salesCsvToBills([head, ...rows].join('\n'), { profile: { businessName: 'Codegravy Infotech', state: 'Rajasthan', gstin: '08ABCDE1234F1Z5' } });
   const [a, b] = r.bills;
   eq(r.bills.length, 2, '#172 a Flipkart orders report imports one invoice per order');
   eq(`${a.invoiceNumber}|${a.invoiceDate}|${a.totalAmount}|${a.data.items[0].rate}|${a.data.items[0].taxPercent}`, 'FKTEST0001|2026-10-26|210|105|5', '#172 GST-inclusive amount, rate = amount / qty, IGST rate, mm/dd/yy date');

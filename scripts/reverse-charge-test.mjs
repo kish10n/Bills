@@ -21,9 +21,9 @@ const j = (o) => JSON.stringify(o);
 const line = (name, rate, quantity = 1, taxPercent = 18, cessPercent = 0) => ({ name, quantity, rate, taxPercent, cessPercent });
 // Intra-state GTA bill 1000 @ 18% (reverse charge), inter-state 500 @ 28% + 12% cess
 // (reverse charge), and an ordinary bill 2000 @ 18% (not counted in 3.1(d)).
-const gta = { id: 'r1', supplierName: 'DiceCodes Transport', invoiceNumber: 'GT-1', date: '2026-11-03', reverseCharge: true, interstate: false, items: [line('Freight', 100, 10)] };
-const imp = { id: 'r2', supplierName: 'DiceCodes Goods', invoiceNumber: 'G-7', date: '2026-11-04', reverseCharge: true, interstate: true, items: [line('Cashew', 500, 1, 28, 12)] };
-const normal = { id: 'n1', supplierName: 'DiceCodes Paper', invoiceNumber: 'P-1', date: '2026-11-05', interstate: false, items: [line('Paper', 2000)] };
+const gta = { id: 'r1', supplierName: 'Codegravy Infotech Transport', invoiceNumber: 'GT-1', date: '2026-11-03', reverseCharge: true, interstate: false, items: [line('Freight', 100, 10)] };
+const imp = { id: 'r2', supplierName: 'Codegravy Infotech Goods', invoiceNumber: 'G-7', date: '2026-11-04', reverseCharge: true, interstate: true, items: [line('Cashew', 500, 1, 28, 12)] };
+const normal = { id: 'n1', supplierName: 'Codegravy Infotech Paper', invoiceNumber: 'P-1', date: '2026-11-05', interstate: false, items: [line('Paper', 2000)] };
 
 console.log('\n[RCM] GSTR-3B 3.1(d): reverse-charge bills only');
 {
@@ -62,7 +62,7 @@ console.log('\n[RCM] The supplier is owed the bill without GST');
   const [withRet] = withReturns([gta], [dn]);
   eq(withRet._returned, 400, 'a return takes off its value without GST');
   eq(purchaseBalance(withRet), 600, 'balance 1000 - 400');
-  const st = supplierStatement([gta], [dn], 'DiceCodes Transport');
+  const st = supplierStatement([gta], [dn], 'Codegravy Infotech Transport');
   eq(st.closing, 600, 'supplier statement agrees');
   eq(st.rows[0].particulars, 'Purchase bill GT-1 (reverse charge: GST paid by you)', 'statement says so');
 }

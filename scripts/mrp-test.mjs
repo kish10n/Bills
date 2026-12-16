@@ -18,22 +18,22 @@ function eq(actual, expected, label) {
 
 console.log('\n[#189] Product import reads MRP');
 {
-  const r = productsCsvToList('Name,Selling Price,MRP,GST %,Tax inclusive\nDiceCodes Pen,10,15,18,Yes\nDiceCodes Ink,20,,18,\n', []);
+  const r = productsCsvToList('Name,Selling Price,MRP,GST %,Tax inclusive\nCodegravy Infotech Pen,10,15,18,Yes\nCodegravy Infotech Ink,20,,18,\n', []);
   eq(r.errors.length, 0, 'no errors');
   eq(r.products[0].mrp, 15, 'MRP kept as typed, even when prices include tax');
   eq(r.products[0].sellingPrice, 8.47, 'the selling price still has its tax taken out');
   eq('mrp' in r.products[1], false, 'a blank MRP adds no field');
-  const m = productsCsvToList('Name,M.R.P.\nDiceCodes Pen,12\n', []).products[0];
+  const m = productsCsvToList('Name,M.R.P.\nCodegravy Infotech Pen,12\n', []).products[0];
   eq(m.mrp, 12, '"M.R.P." heading is read too');
-  const bad = productsCsvToList('Name,MRP\nDiceCodes Pen,abc\n', []);
+  const bad = productsCsvToList('Name,MRP\nCodegravy Infotech Pen,abc\n', []);
   eq(bad.errors.length, 1, 'MRP that is not a number is refused');
 }
 
 console.log('\n[#189] A saved product without MRP gets it; one with MRP keeps its own');
 {
-  const existing = [{ id: 'a', name: 'DiceCodes Pen', sellingPrice: 10, rate: 10, taxPercent: 18, hsn: '9608' },
-    { id: 'b', name: 'DiceCodes Ink', sellingPrice: 20, rate: 20, taxPercent: 18, hsn: '3215', mrp: 30 }];
-  const r = productsCsvToList('Name,MRP\nDiceCodes Pen,15\nDiceCodes Ink,99\n', existing);
+  const existing = [{ id: 'a', name: 'Codegravy Infotech Pen', sellingPrice: 10, rate: 10, taxPercent: 18, hsn: '9608' },
+    { id: 'b', name: 'Codegravy Infotech Ink', sellingPrice: 20, rate: 20, taxPercent: 18, hsn: '3215', mrp: 30 }];
+  const r = productsCsvToList('Name,MRP\nCodegravy Infotech Pen,15\nCodegravy Infotech Ink,99\n', existing);
   eq(r.updates.find((p) => p.id === 'a')?.mrp, 15, 'the product without MRP gets it');
   const ink = r.updates.find((p) => p.id === 'b');
   eq(ink ? ink.mrp : 30, 30, 'the one with an MRP keeps its own');
@@ -48,7 +48,7 @@ console.log('\n[#189] Sample file imports back with its MRP');
 
 console.log('\n[#189] MRP on a line in the second unit (Box = 12 Pcs)');
 {
-  const pen = { id: 'pen', name: 'DiceCodes Pen', unit: 'Pcs', sellingPrice: 10, rate: 10, mrp: 15, altUnit: 'Box', altFactor: 12 };
+  const pen = { id: 'pen', name: 'Codegravy Infotech Pen', unit: 'Pcs', sellingPrice: 10, rate: 10, mrp: 15, altUnit: 'Box', altFactor: 12 };
   const line = { id: 'l1', name: pen.name, productId: 'pen', unit: 'Pcs', quantity: 2, rate: 10, mrp: 15 };
   const box = lineInUnit(line, pen, 'Box');
   eq(box.mrp, 180, 'Box: MRP 12 x 15');

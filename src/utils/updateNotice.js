@@ -2,8 +2,8 @@
 // version, besides the "Update to vX" button in the menu. The browser's
 // Notification API (allowed on http://localhost). Permission is asked once,
 // only when the person clicks the offer in the update window - never by itself.
-const SHOWN_KEY = 'freegstbill_notifiedUpdate';
-const ASKED_KEY = 'freegstbill_notifyAsked';
+const SHOWN_KEY = 'vbill_notifiedUpdate';
+const ASKED_KEY = 'vbill_notifyAsked';
 
 const supported = () => typeof window !== 'undefined' && 'Notification' in window;
 const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -14,10 +14,10 @@ export const canAskToNotify = () => supported() && Notification.permission === '
 export function notifyUpdate(latest) {
   if (!supported() || !latest || Notification.permission !== 'granted' || get(SHOWN_KEY) === latest) return;
   try {
-    const n = new Notification(`Free GST Billing ${latest} is available`, {
+    const n = new Notification(`V-Bill ${latest} is available`, {
       body: 'Open the app and click "Update to v' + latest + '". Your books are kept.',
       icon: '/icons/icon-192.png',
-      tag: 'freegstbill-update',
+      tag: 'vbill-update',
     });
     n.onclick = () => { window.focus(); n.close(); };
     set(SHOWN_KEY, latest);

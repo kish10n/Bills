@@ -1,4 +1,4 @@
-# Free GST Billing - stop ONE copy's server (v1.10.84).
+# V-Bill - stop ONE copy's server (v1.10.84).
 #
 # Run by the Windows Setup before it replaces the program files or copies the
 # books of an earlier copy, and by the uninstaller. It stops only the node.exe
@@ -18,7 +18,7 @@
 #   -Out   write "stopped=..." to this file (Setup runs this with -File and
 #          separate arguments, never a -Command string: a folder name with
 #          curly quotes cannot break or change the command)
-#   -CloseWindow  also close the app's own window (Free GST Billing.exe) of
+#   -CloseWindow  also close the app's own window (V-Bill.exe) of
 #          THIS program folder, also when it is hidden near the clock: its
 #          "close" event first, then by its id (uninstall only: an update
 #          leaves the window open and it reloads)
@@ -33,11 +33,11 @@ $Sys = $Sys.TrimEnd('\')
 $closed = ''
 if ($CloseWindow) {
   # Only windows whose exe is in this folder (an update may have renamed it to *.old).
-  $wins = @(Get-Process -Name 'Free GST Billing' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ((Split-Path -Parent $_.Path).TrimEnd('\') -eq $Sys) })
-  # The window listens for this (installer\host\FreeGSTBilling.cs: the same name rule).
+  $wins = @(Get-Process -Name 'V-Bill' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and ((Split-Path -Parent $_.Path).TrimEnd('\') -eq $Sys) })
+  # The window listens for this (installer\host\VBill.cs: the same name rule).
   # Closing it by message would only hide it near the clock.
   $h = [Security.Cryptography.SHA1]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($Sys.ToLowerInvariant()))
-  $evName = 'Local\FreeGSTBillingHost-' + (($h[0..7] | ForEach-Object { $_.ToString('x2') }) -join '') + '-close'
+  $evName = 'Local\VBillHost-' + (($h[0..7] | ForEach-Object { $_.ToString('x2') }) -join '') + '-close'
   try { $ev = [System.Threading.EventWaitHandle]::OpenExisting($evName); [void]$ev.Set(); $ev.Dispose() } catch { }
   $deadline = (Get-Date).AddSeconds(5)
   while ((Get-Date) -lt $deadline -and @($wins | Where-Object { -not $_.HasExited }).Count) { Start-Sleep -Milliseconds 250 }
@@ -93,7 +93,7 @@ if (Test-Path -LiteralPath $lockFile) {
 # Only a recent one, like start-windows.ps1 itself (a process id is reused).
 $serverJs = (Join-Path $Sys 'server.js').ToLower()
 $hash = [Security.Cryptography.SHA1]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($serverJs))
-$mark = Join-Path $env:TEMP ('FreeGSTBilling-' + (($hash[0..7] | ForEach-Object { $_.ToString('x2') }) -join '') + '.starting')
+$mark = Join-Path $env:TEMP ('VBill-' + (($hash[0..7] | ForEach-Object { $_.ToString('x2') }) -join '') + '.starting')
 if ((Test-Path -LiteralPath $mark) -and ((Get-Item -LiteralPath $mark).LastWriteTime -gt (Get-Date).AddMinutes(-10))) {
   $p = ([string](Get-Content -LiteralPath $mark -Raw)).Trim()
   if ($p -match '^\d+$' -and (Test-IsNode ([int]$p))) { $ids += [int]$p; $why += "TEMP start file: $p" }

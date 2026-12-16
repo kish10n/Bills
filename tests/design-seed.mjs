@@ -1,6 +1,6 @@
 // The fixed demo books the design check photographs (tests/design-check.mjs).
 // Every date is fixed and the browser clock is frozen at FROZEN_AT, so the
-// screens look the same on every run. DiceCodes only, fake GSTINs.
+// screens look the same on every run. Codegravy Infotech only, fake GSTINs.
 import { computeInvoiceTotals } from '../src/utils.js';
 import { SCREEN_NEWS } from '../src/utils/screenNews.js';
 
@@ -9,7 +9,7 @@ export const ID = 'dc-design-';
 
 const PROFILE = {
   id: `${ID}profile`,
-  businessName: 'DiceCodes',
+  businessName: 'Codegravy Infotech',
   address: '12 MG Road, Indiranagar',
   city: 'Bengaluru',
   pin: '560038',
@@ -17,12 +17,12 @@ const PROFILE = {
   country: 'India',
   gstin: '29ABCDE1234F1ZW',
   pan: 'ABCDE1234F',
-  email: 'hello@dicecodes.example',
+  email: 'hello@codegravy.example',
   phone: '+91 98450 00000',
   bankName: 'Demo Bank',
   accountNumber: '000111222333',
   ifsc: 'DEMO0000123',
-  upiId: 'dicecodes@upi',
+  upiId: 'codegravy@upi',
   logo: '',
   signature: '',
 };
@@ -50,7 +50,7 @@ const [sharma, mehta, cafe, nordic] = CLIENTS;
 const INVOICES = [
   // v1.10.87 - one long line name, as real businesses type them: Reports tables
   // with such names ran past their cards and nothing showed it.
-  [1, sharma, '2026-09-02', '2026-09-17', 'paid', [{ ...line(web, 1), name: 'dicecodes.example — website design, development and deployment (five pages, contact form)' }], 1],
+  [1, sharma, '2026-09-02', '2026-09-17', 'paid', [{ ...line(web, 1), name: 'codegravy.example — website design, development and deployment (five pages, contact form)' }], 1],
   [2, mehta, '2026-09-05', '2026-09-20', 'paid', [line(stand, 10), line(cable, 10)], 1],
   [3, cafe, '2026-09-10', '2026-09-10', 'paid', [line(stand, 2)], 1],
   [4, nordic, '2026-09-14', '2026-10-14', 'overdue', [line(web, 1, 30000)], 0],
@@ -152,19 +152,15 @@ export async function seedBooks(app) {
   const set = {
     gst_printSettings: JSON.stringify({ onboardingComplete: true, onboardingSkipped: false }),
     gst_regionMode: 'india',
-    freegstbill_onboarded: 'true',
-    freegstbill_welcomeCard: 'closed',
-    freegstbill_startedDismissed: '1',
-    freegstbill_starBanner: JSON.stringify({ done: true }),
-    freegstbill_supportNudge: JSON.stringify({ done: true }),
-    // v1.10.88 - no weekly star / support window (a first day in the future) and no thank-you cards.
-    freegstbill_weeklyAsk: JSON.stringify({ firstDay: '9999-12-31', starDone: true }),
+    vbill_onboarded: 'true',
+    vbill_welcomeCard: 'closed',
+    vbill_startedDismissed: '1',
     // v1.10.88 - no "New on this screen" window: every screen of this version counts as seen.
-    freegstbill_screenNews: JSON.stringify({ version: SCREEN_NEWS.version, seen: Object.keys(SCREEN_NEWS.screens) }),
-    freegstbill_happyMoments: JSON.stringify({ gstr1: 'done', invoices100: 'done', restore: 'done', booksClosed: 'done' }),
-    freegstbill_notifyAsked: '1',
+    vbill_screenNews: JSON.stringify({ version: SCREEN_NEWS.version, seen: Object.keys(SCREEN_NEWS.screens) }),
+    vbill_happyMoments: JSON.stringify({ gstr1: 'done', invoices100: 'done', restore: 'done', booksClosed: 'done' }),
+    vbill_notifyAsked: '1',
     // No "What's new" slides: this version counts as seen.
-    freegstbill_lastSeenVersion: (await json('/api/version')).current,
+    vbill_lastSeenVersion: (await json('/api/version')).current,
   };
   // Removing a key the same call sets would drop it again (the server removes after it sets).
   await post('/api/local-prefs', { set, remove: Object.keys(prefs).filter((k) => !(k in set)) });

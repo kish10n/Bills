@@ -1,5 +1,5 @@
 // v1.10.85 - phone / tablet access with real servers: a copy of server.js in
-// a throw-away folder, its books in another (FGSB_HOME), on test ports
+// a throw-away folder, its books in another (VBILL_HOME), on test ports
 // 47466-47469, called over HTTPS at this PC's own LAN address like a phone.
 //   1. off by default: nothing on the network port; switching on needs a PIN;
 //   2. on: HTTPS with the PC's certificate; unpaired = refused (401 / pairing
@@ -8,8 +8,8 @@
 //      the code works once; the token works; the PC-only parts stay PC-only;
 //   4. Remove revokes at once; switch off = connection refused;
 //   5. the key and devices never go into a backup; only the token's hash is kept;
-//   6. a server with no screen (Docker: FGSB_PHONE_ACCESS=1 + FGSB_PIN) prints
-//      a pairing code in its log, and FGSB_ALLOW_UNSAFE_LAN opens nothing.
+//   6. a server with no screen (Docker: VBILL_PHONE_ACCESS=1 + VBILL_PIN) prints
+//      a pairing code in its log, and VBILL_ALLOW_UNSAFE_LAN opens nothing.
 //
 // Run: `node scripts/phone-access-server-test.mjs`
 import fs from 'fs';
@@ -38,7 +38,7 @@ if (!LAN) {
   process.exit(0);
 }
 
-const T = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-phone-test-'));
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-phone-test-'));
 const APP = path.join(T, 'app');
 for (const f of ['server.js', 'package.json', 'src/utils.js', ...fs.readdirSync(path.join(ROOT, 'src', 'utils')).filter((n) => n.endsWith('.js')).map((n) => `src/utils/${n}`)]) {
   fs.mkdirSync(path.dirname(path.join(APP, f)), { recursive: true });
@@ -51,7 +51,7 @@ function start(books, port, env = {}) {
   fs.mkdirSync(path.join(books, 'data'), { recursive: true });
   fs.writeFileSync(path.join(books, 'data', 'port.txt'), String(port));
   const child = spawn(process.execPath, [path.join(APP, 'server.js')], {
-    cwd: APP, env: { ...process.env, FGSB_HOME: books, FGSB_PHONE_ACCESS: '', FGSB_PIN: '', FGSB_ALLOW_UNSAFE_LAN: '', ...env }, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: APP, env: { ...process.env, VBILL_HOME: books, VBILL_PHONE_ACCESS: '', VBILL_PIN: '', VBILL_ALLOW_UNSAFE_LAN: '', ...env }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.out = '';
   child.stdout.on('data', (d) => { child.out += d; });
@@ -110,7 +110,7 @@ function guideReq(port, method, url, { host } = {}) {
 try {
   // ---- 1. off by default ----
   const BOOKS = path.join(T, 'books');
-  const a = start(BOOKS, PORT, { FGSB_PHONE_PORT: String(PHONE) });
+  const a = start(BOOKS, PORT, { VBILL_PHONE_PORT: String(PHONE) });
   ok(await until(async () => (await pc(PORT, 'GET', '/api/version').catch(() => ({}))).status === 200, 45000), 'server starts on the test books', 'exit=' + a.exitCode + ' ' + a.out);
   let st = (await pc(PORT, 'GET', '/api/phone-access')).json;
   ok(st && st.enabled === false && st.listening === false && st.pinSet === false && st.devices.length === 0, 'off by default, no PIN, no devices', JSON.stringify(st));
@@ -181,7 +181,7 @@ try {
   ok(wrong.status === 401 && wrong.json?.code === 'wrong-pin' && wrong.json.triesLeft === 4 && !wrong.headers['set-cookie'], 'wrong PIN refused, counted (4 tries left), no cookie', JSON.stringify(wrong));
   const right = await phoneReq(PHONE, 'POST', '/api/pair', { origin: home, body: { code: codeRes.code, pin: PIN, name: 'Test phone' } });
   const setCookie = String(right.headers?.['set-cookie'] || '');
-  ok(right.status === 200 && /fgsb_device=[A-Za-z0-9_-]{43}/.test(setCookie) && /HttpOnly/.test(setCookie) && /Secure/.test(setCookie) && /SameSite=Strict/.test(setCookie), 'right PIN: device token as an HttpOnly, Secure, SameSite=Strict cookie', setCookie);
+  ok(right.status === 200 && /vbill_device=[A-Za-z0-9_-]{43}/.test(setCookie) && /HttpOnly/.test(setCookie) && /Secure/.test(setCookie) && /SameSite=Strict/.test(setCookie), 'right PIN: device token as an HttpOnly, Secure, SameSite=Strict cookie', setCookie);
   const cookie = setCookie.split(';')[0];
   const token = cookie.split('=')[1];
   ok((await phoneReq(PHONE, 'POST', '/api/pair', { origin: home, body: { code: codeRes.code, pin: PIN } })).json?.code === 'pairing-code', 'the code works once (a photo of the QR is useless now)');
@@ -246,21 +246,21 @@ try {
 
   // ---- 6. a server with no screen (the NAS image) ----
   const NAS = path.join(T, 'nas');
-  const n = start(NAS, NAS_PORT, { FGSB_PHONE_ACCESS: '1', FGSB_PIN: '24681357', FGSB_PHONE_PORT: String(NAS_PHONE), FGSB_PHONE_HOSTS: 'my-nas', FGSB_ALLOW_UNSAFE_LAN: '1' });
+  const n = start(NAS, NAS_PORT, { VBILL_PHONE_ACCESS: '1', VBILL_PIN: '24681357', VBILL_PHONE_PORT: String(NAS_PHONE), VBILL_PHONE_HOSTS: 'my-nas', VBILL_ALLOW_UNSAFE_LAN: '1' });
   ok(await until(() => /pair#code=([A-Z2-9]{8})/.test(n.out), 20000), 'NAS: the log shows a pairing link for the first device', n.out);
-  ok(/no longer used/.test(n.out), 'NAS: FGSB_ALLOW_UNSAFE_LAN is ignored, with a warning');
-  ok((await phoneReq(NAS_PORT, 'GET', '/api/bills')).error === 'ECONNREFUSED', 'NAS: the plain-HTTP port is not on the network, even with FGSB_ALLOW_UNSAFE_LAN');
+  ok(/no longer used/.test(n.out), 'NAS: VBILL_ALLOW_UNSAFE_LAN is ignored, with a warning');
+  ok((await phoneReq(NAS_PORT, 'GET', '/api/bills')).error === 'ECONNREFUSED', 'NAS: the plain-HTTP port is not on the network, even with VBILL_ALLOW_UNSAFE_LAN');
   const nasHome = `https://${LAN}:${NAS_PHONE}`;
   ok((await phoneReq(NAS_PHONE, 'GET', '/api/bills')).status === 401, 'NAS: unpaired request refused');
   ok((await guideReq(NAS_GUIDE, 'GET', '/')).error === 'ECONNREFUSED', 'NAS: no guide page (Docker publishes the HTTPS port only)');
   const nasCode = /pair#code=([A-Z2-9]{8})/.exec(n.out)[1];
   const nasPair = await phoneReq(NAS_PHONE, 'POST', '/api/pair', { origin: nasHome, body: { code: nasCode, pin: '24681357' } });
   const nasCookie = String(nasPair.headers?.['set-cookie'] || '').split(';')[0];
-  ok(nasPair.status === 200 && nasCookie, 'NAS: paired with the code from the log and FGSB_PIN', JSON.stringify(nasPair));
+  ok(nasPair.status === 200 && nasCookie, 'NAS: paired with the code from the log and VBILL_PIN', JSON.stringify(nasPair));
   ok((await phoneReq(NAS_PHONE, 'GET', '/api/phone-access', { cookie: nasCookie })).json?.devices?.[0]?.thisDevice === true, 'NAS: a paired device sees the device list');
   ok((await phoneReq(NAS_PHONE, 'POST', '/api/phone-access', { cookie: nasCookie, origin: nasHome, body: { enabled: false } })).json?.code === 'pc-only', 'NAS: it cannot switch access off');
   ok((await phoneReq(NAS_PHONE, 'POST', '/api/phone-access/pairing-code', { cookie: nasCookie, origin: nasHome })).json?.code?.length === 8, 'NAS: a paired device shows codes for more devices');
-  ok((await phoneReq(NAS_PHONE, 'GET', '/', { cookie: nasCookie, host: 'my-nas:8443' })).status !== 403, 'NAS: its name from FGSB_PHONE_HOSTS is accepted as Host');
+  ok((await phoneReq(NAS_PHONE, 'GET', '/', { cookie: nasCookie, host: 'my-nas:8443' })).status !== 403, 'NAS: its name from VBILL_PHONE_HOSTS is accepted as Host');
   for (let i = 0; i < 5; i++) await phoneReq(NAS_PHONE, 'POST', '/api/lock/verify', { cookie: nasCookie, origin: nasHome, body: { pin: '99998888' } });
   const phoneWait = await phoneReq(NAS_PHONE, 'POST', '/api/lock/verify', { cookie: nasCookie, origin: nasHome, body: { pin: '24681357' } });
   const pcStill = await pc(NAS_PORT, 'POST', '/api/lock/verify', { pin: '24681357' });

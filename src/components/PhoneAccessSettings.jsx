@@ -157,7 +157,7 @@ export default function PhoneAccessSettings() {
         Open the app on a phone or tablet on <b>the same Wi-Fi</b> as this PC: make invoices, look up clients and stock. Your books stay on this PC. The connection is encrypted (HTTPS), each device is paired once with a QR code and the app&apos;s PIN, and you can remove any device here. Off: nothing on the network can reach the app.
       </p>
       {status.headless ? (
-        <p className="notice notice-info" style={{ fontSize: '0.85rem' }}>This server has no screen, so phone access is always on here (FGSB_PHONE_ACCESS=1). Only paired devices get in.</p>
+        <p className="notice notice-info" style={{ fontSize: '0.85rem' }}>This server has no screen, so phone access is always on here (VBILL_PHONE_ACCESS=1). Only paired devices get in.</p>
       ) : (
         <label className="notice notice-info" style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', cursor: status.pinSet || on ? 'pointer' : 'not-allowed' }}>
           <input type="checkbox" id="phone-access-switch" checked={on} disabled={busy || (!status.pinSet && !on)} onChange={(e) => toggle(e.target.checked)} style={{ marginTop: 4, width: 18, height: 18, flexShrink: 0 }} />

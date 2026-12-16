@@ -8,7 +8,7 @@ const UP_TO = '2026-09-30';
 
 const bill = (over = {}) => ({
   id: 'INV-1', invoiceNumber: 'DC/26-27/0007', invoiceType: 'tax-invoice', invoiceDate: '2026-09-15',
-  clientName: 'DiceCodes Labs', totalAmount: 1180, totalTaxAmount: 180, status: 'unpaid', payments: [],
+  clientName: 'Codegravy Infotech Labs', totalAmount: 1180, totalTaxAmount: 180, status: 'unpaid', payments: [],
   data: { items: [{ name: 'Design', quantity: 1, rate: 1000, taxPercent: 18 }], totals: { total: 1180, taxableAmount: 1000 }, client: { gstin: '29ABCDE1234F2ZV' } },
   ...over,
 });
@@ -27,7 +27,7 @@ ok(!!lockProblem('bills', bill(), bill({ status: 'cancelled' }), UP_TO), 'cancel
 ok(!!lockProblem('bills', bill(), bill({ invoiceDate: '2026-10-02' }), UP_TO), 'moving an old invoice out of the closed period: refused');
 ok(!!lockProblem('bills', bill({ invoiceDate: '2026-10-02' }), bill(), UP_TO), 'moving an open invoice into the closed period: refused');
 
-const purchase = { id: 'pur_1', date: '2026-09-10', invoiceNumber: 'S-44', supplierName: 'DiceCodes Supplies', items: [{ name: 'Paper', quantity: 10, rate: 50, taxPercent: 12 }], paymentStatus: 'Unpaid', payments: [] };
+const purchase = { id: 'pur_1', date: '2026-09-10', invoiceNumber: 'S-44', supplierName: 'Codegravy Infotech Supplies', items: [{ name: 'Paper', quantity: 10, rate: 50, taxPercent: 12 }], paymentStatus: 'Unpaid', payments: [] };
 ok(lockProblem('purchases', purchase, { ...purchase, paymentStatus: 'Paid', payments: [{ date: '2026-11-01', amount: 560 }] }, UP_TO) === null, 'paying an old purchase bill: allowed');
 ok(!!lockProblem('purchases', purchase, { ...purchase, items: [{ ...purchase.items[0], quantity: 12 }] }, UP_TO), 'changing an old purchase\'s items: refused');
 ok(!!lockProblem('expenses', { id: 'e1', date: '2026-08-01', amount: 500, gstAmount: 0 }, { id: 'e1', date: '2026-08-01', amount: 600, gstAmount: 0 }, UP_TO), 'changing an old expense\'s amount: refused');

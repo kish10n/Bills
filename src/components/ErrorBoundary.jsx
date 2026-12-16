@@ -11,7 +11,7 @@ import { Component } from 'react';
 import { logProblem, copyText, openReport } from '../utils/problemLog';
 import { isChunkLoadError, knownProblemFor, reportText } from '../utils/errorReport';
 
-const RELOAD_KEY = 'fgsb_chunk_reload_at';
+const RELOAD_KEY = 'vbill_chunk_reload_at';
 
 // A lazy screen whose file vanished after an update. React catches that here,
 // so main.jsx's window listener never sees it: reload once, as it would have.

@@ -9,7 +9,7 @@ import { ITEM_TEXT_KEYS } from './itemText.js';
 export const START_KEY = 'newInvoiceStart';
 // The last document type picked on New Invoice (this browser). v1.10.89 - per
 // business: its saved GST switch goes with it.
-export const LAST_TYPE_KEY = 'fgsb_lastInvoiceType';
+export const LAST_TYPE_KEY = 'vbill_lastInvoiceType';
 export const DUE_CHOICES = [7, 15, 30];
 const dropEmpty = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v !== '' && v != null));
 export const MODE_CHOICES = [['goods', 'Goods'], ['services', 'Services'], ['mixed', 'Goods and services (mixed)']];

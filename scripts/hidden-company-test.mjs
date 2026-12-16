@@ -1,6 +1,6 @@
 // v1.10.85 (#125) - a company hidden behind its own PIN, against a real
 // server: a copy of server.js in a throw-away folder, its books in another
-// (FGSB_HOME), on test port 47470.
+// (VBILL_HOME), on test port 47470.
 //   1. the list marks a hidden company and never sends the PIN's hash;
 //   2. saving the profile from the screen keeps its hide PIN;
 //   3. the PIN alone opens it (ids answered), a wrong one is refused and
@@ -22,7 +22,7 @@ let passed = 0, failed = 0;
 const ok = (cond, label, extra = '') => { if (cond) { passed++; console.log(`  ok ${label}`); } else { failed++; console.log(`  FAIL ${label} ${extra}`); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const T = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-hidden-test-'));
+const T = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-hidden-test-'));
 const APP = path.join(T, 'app');
 const BOOKS = path.join(T, 'books');
 for (const f of ['server.js', 'package.json', 'src/utils.js', ...fs.readdirSync(path.join(ROOT, 'src', 'utils')).filter((n) => n.endsWith('.js')).map((n) => `src/utils/${n}`)]) {
@@ -34,7 +34,7 @@ fs.mkdirSync(path.join(BOOKS, 'data'), { recursive: true });
 fs.writeFileSync(path.join(BOOKS, 'data', 'port.txt'), String(PORT));
 
 const child = spawn(process.execPath, [path.join(APP, 'server.js')], {
-  cwd: APP, env: { ...process.env, FGSB_HOME: BOOKS, FGSB_PHONE_ACCESS: '', FGSB_PIN: '' }, stdio: ['ignore', 'pipe', 'pipe'],
+  cwd: APP, env: { ...process.env, VBILL_HOME: BOOKS, VBILL_PHONE_ACCESS: '', VBILL_PIN: '' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 let out = '';
 child.stdout.on('data', (d) => { out += d; });
@@ -56,8 +56,8 @@ try {
   if (!up) throw new Error(`server did not start:\n${out}`);
 
   // Two demo companies.
-  await call('POST', '/profiles', { id: 'biz_dice', businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW' });
-  await call('POST', '/profiles', { id: 'biz_second', businessName: 'DiceCodes Labs', gstin: '29ABCDE1234F2ZV' });
+  await call('POST', '/profiles', { id: 'biz_dice', businessName: 'Codegravy Infotech', gstin: '29ABCDE1234F1ZW' });
+  await call('POST', '/profiles', { id: 'biz_second', businessName: 'Codegravy Infotech Labs', gstin: '29ABCDE1234F2ZV' });
 
   ok((await call('POST', '/profiles/biz_second/hide-pin', { pin: '12345' })).status === 400, 'a PIN must be 6 or 8 digits');
   ok((await call('POST', '/profiles/nobody/hide-pin', { pin: '246813' })).status === 404, 'an unknown company: not found');
@@ -69,7 +69,7 @@ try {
   ok(second?.hidden === true && !('hideLock' in second) && !('businessName' in second) && !('gstin' in second),
     'the list gives a hidden company as a bare entry: no name, details or hash', JSON.stringify(second));
   ok(list.find((p) => p.id === 'biz_dice')?.hidden === undefined, 'the other company is not hidden');
-  ok(!!hid.json?.key && hid.json?.profile?.businessName === 'DiceCodes Labs', 'hiding answers a key and the details, for the window that hid it');
+  ok(!!hid.json?.key && hid.json?.profile?.businessName === 'Codegravy Infotech Labs', 'hiding answers a key and the details, for the window that hid it');
 
   // Saving or deleting a hidden company needs its key.
   const noKey = await call('POST', '/profiles', { id: 'biz_second', businessName: 'Taken over' });
@@ -84,7 +84,7 @@ try {
   ok((await call('POST', '/lock/verify', { pin: '111111' })).status === 200, 'the lock screen is not touched by hide PINs (no app lock set)');
   const right = await call('POST', '/profiles/unlock', { pin: '246813' });
   const opened = right.json?.profiles?.[0];
-  ok(right.status === 200 && JSON.stringify(right.json?.ids) === '["biz_second"]' && opened?.businessName === 'DiceCodes Labs' && !!opened?.key && !('hideLock' in opened),
+  ok(right.status === 200 && JSON.stringify(right.json?.ids) === '["biz_second"]' && opened?.businessName === 'Codegravy Infotech Labs' && !!opened?.key && !('hideLock' in opened),
     'the PIN alone opens its company: details and a key, never the hash', JSON.stringify(right.json));
 
   // The screen saves it with its key (with `hidden`, without the lock).
@@ -102,7 +102,7 @@ try {
   const accounts = [{ id: 'acc1', bankName: 'Demo Bank', isDefault: true }];
   await call('POST', '/profile', { ...shown, address: 'Bengaluru', paymentAccounts: accounts }, { 'X-Hidden-Key': key });
   ok(file('biz_second').paymentAccounts?.length === 1 && !!file('biz_second').hideLock?.hash, 'a bank account saved on the open business is in its copy, which keeps its hide PIN');
-  await call('POST', '/profile', { businessName: 'DiceCodes', gstin: '29ABCDE1234F1ZW', paymentAccounts: accounts });
+  await call('POST', '/profile', { businessName: 'Codegravy Infotech', gstin: '29ABCDE1234F1ZW', paymentAccounts: accounts });
   ok(file('biz_dice').paymentAccounts?.length === 1 && file('biz_dice').id === 'biz_dice', 'the same for a business that is not hidden');
   // Twice: the first one makes it the open business, which must not be enough.
   await call('POST', '/profile', { ...shown, address: 'Elsewhere' });
@@ -120,7 +120,7 @@ try {
   const gen = await call('POST', '/recurring/rec_hidden/generate', {});
   const bills = (await call('GET', '/bills')).json || [];
   const madeText = JSON.stringify(bills);
-  const made = bills.find((b) => b.data?.profile?.businessName === 'DiceCodes Labs');
+  const made = bills.find((b) => b.data?.profile?.businessName === 'Codegravy Infotech Labs');
   ok(!!made && !madeText.includes('hideLock') && !madeText.includes(onDisk.hideLock.hash), 'a generated invoice (of the hidden company) never carries the hide PIN', `generate=${gen.status} bills=${bills.length}`);
 
   // Five wrong tries in a row: the next one waits.

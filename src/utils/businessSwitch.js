@@ -6,7 +6,7 @@ import { PRINT_SETTINGS_EVENT } from './printSettings';
 import { BIZ_PREFS, BIZ_META, BIZ_MARK, copyKey, liveBusiness, planSwitch } from './bizKeys';
 import { flushPrefs, isMirroring, readPrefs, writePrefs } from './prefsMirror';
 
-export const BUSINESS_SETTINGS_EVENT = 'fgsb:business-settings';
+export const BUSINESS_SETTINGS_EVENT = 'vbill:business-settings';
 
 // What a new invoice starts with, and the terms it starts with, are in meta.json.
 async function switchMeta(from, to, { keep, fresh }) {
@@ -21,8 +21,8 @@ async function switchMeta(from, to, { keep, fresh }) {
     if (start != null && (keep || await getMeta(copyKey(k, to)) == null)) await setMeta(copyKey(k, to), start);
   }
   const options = await getMeta(copyKey('invoiceDisplayOptions', to));
-  if (options) localStorage.setItem('freegstbill_invoiceOptions', JSON.stringify(options));
-  else if (from) localStorage.removeItem('freegstbill_invoiceOptions'); // none yet: not the last one's
+  if (options) localStorage.setItem('vbill_invoiceOptions', JSON.stringify(options));
+  else if (from) localStorage.removeItem('vbill_invoiceOptions'); // none yet: not the last one's
 }
 
 const announce = () => {

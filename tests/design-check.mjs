@@ -60,10 +60,10 @@ let booksDir = null;
 async function startServer() {
   if (process.env.APP_URL) return process.env.APP_URL.replace(/\/$/, '');
   if (!fs.existsSync(path.join(ROOT, 'dist', 'index.html'))) throw new Error('No build found: run `npx vite build` first.');
-  booksDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-design-'));
+  booksDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-design-'));
   fs.mkdirSync(path.join(booksDir, 'data'));
   fs.writeFileSync(path.join(booksDir, 'data', 'port.txt'), '47405');
-  serverProc = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, FGSB_HOME: booksDir }, stdio: ['ignore', 'pipe', 'pipe'] });
+  serverProc = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, VBILL_HOME: booksDir }, stdio: ['ignore', 'pipe', 'pipe'] });
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('the app did not start within 30s')), 30_000);
     serverProc.stdout.on('data', (d) => {

@@ -12,7 +12,7 @@ function eq(actual, expected, label) {
 }
 
 const now = new Date(2026, 10, 15, 10, 0); // 15 Nov 2026
-const me = { gstin: '29ABCDE1234F1ZW', businessName: 'DiceCodes' };
+const me = { gstin: '29ABCDE1234F1ZW', businessName: 'Codegravy Infotech' };
 const other = { gstin: '27AAAAA0000A1Z5', businessName: 'Other Co' };
 const bill = (n, dueDate, extra = {}) => ({ id: n, invoiceNumber: n, status: 'unpaid', data: { profile: me, details: { dueDate } }, ...extra });
 const bills = [

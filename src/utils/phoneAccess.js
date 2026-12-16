@@ -15,7 +15,7 @@ import crypto from 'crypto';
 import os from 'os';
 
 // __Host-: the browser accepts it only over HTTPS, for this exact address, path /.
-export const DEVICE_COOKIE = '__Host-fgsb_device';
+export const DEVICE_COOKIE = '__Host-vbill_device';
 export const DEFAULT_PHONE_PORT = 47443;
 export const PAIR_CODE_TTL_MS = 10 * 60 * 1000;
 // Chrome keeps a cookie at most 400 days; a device that is used is seen again
@@ -173,7 +173,7 @@ export function createPairing({ ttlMs = PAIR_CODE_TTL_MS, maxWrong = 5, now = Da
 // Things that act on the PC itself (open folders, run the update / move /
 // remove scripts, restart it, choose a backup folder on its disks) and turning
 // phone access itself on or off: only on the PC. On a server with no screen
-// (Docker, FGSB_PHONE_ACCESS=1) a paired device manages the paired devices.
+// (Docker, VBILL_PHONE_ACCESS=1) a paired device manages the paired devices.
 export function isPcOnly(req, { headless = false } = {}) {
   // Express matches routes ignoring case and a trailing slash (and the path
   // may be %-encoded), so compare the same way: /API/Control-Panel/x/ is PC-only too.

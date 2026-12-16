@@ -12,7 +12,7 @@ import { scoreText } from './howTo.js';
 
 // v1.10.88 - the menu's business list -> "Add another business": Settings
 // opens on Your businesses and starts the empty form (sessionStorage flag).
-export const ADD_BUSINESS_KEY = 'fgsb_addBusiness';
+export const ADD_BUSINESS_KEY = 'vbill_addBusiness';
 
 export const SETTINGS_TABS = [
   ['tab-company',  'Business',           ['section-biztype', 'section-company', 'section-region', 'section-profiles']],

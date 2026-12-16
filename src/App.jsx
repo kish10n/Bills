@@ -53,7 +53,6 @@ const GSTReturns = lazy(() => import('./components/GSTReturns'));
 const IncomeTax = lazy(() => import('./components/IncomeTax'));
 const PurchaseBills = lazy(() => import('./components/PurchaseBills'));
 const SupportView = lazy(() => import('./components/SupportView'));
-import WeeklyAsk from './components/WeeklyAsk';
 import ScreenNews from './components/ScreenNews';
 import { ADD_BUSINESS_KEY } from './utils/settingsIndex';
 import AppFooter from './components/AppFooter';
@@ -167,7 +166,7 @@ function App() {
   // the profile says whether it is needed, the app does not show. On a slow PC
   // the Dashboard used to be on screen for seconds and was then replaced.
   const [firstOpen, setFirstOpen] = useState(() => {
-    try { return !localStorage.getItem('freegstbill_onboarded'); } catch { return false; }
+    try { return !localStorage.getItem('vbill_onboarded'); } catch { return false; }
   });
   const [serverDown, setServerDown] = useState(false);
   const retryTimer = useRef(null);
@@ -189,7 +188,7 @@ function App() {
   const [showUpdateModal, setShowUpdateModal] = useState(false);
   const [notifyAsked, setNotifyAsked] = useState(false);
   const updateBannerVisible = updateInfo?.updateAvailable
-    && localStorage.getItem('freegstbill_dismissedUpdate') !== updateInfo.latest;
+    && localStorage.getItem('vbill_dismissedUpdate') !== updateInfo.latest;
 
   useEffect(() => {
     let cancelled = false;
@@ -202,17 +201,17 @@ function App() {
         const data = await res.json();
         if (!cancelled) setUpdateInfo(data);
         // v1.10.84 - and a Windows notification, once per version (if allowed).
-        if (!cancelled && data?.updateAvailable && localStorage.getItem('freegstbill_dismissedUpdate') !== data.latest) notifyUpdate(data.latest);
+        if (!cancelled && data?.updateAvailable && localStorage.getItem('vbill_dismissedUpdate') !== data.latest) notifyUpdate(data.latest);
         // v1.10.87 (maintainer) - the Update window (new features, Update Now,
         // Remind me later, Skip this version) opens by itself once per opening
         // of the app; Skip this version stops it for that version. Never over
         // New Invoice, so it cannot interrupt typing (the menu button stays).
         if (!cancelled && shouldAskToUpdate(data, {
-          skipped: localStorage.getItem('freegstbill_dismissedUpdate'),
-          askedThisSession: sessionStorage.getItem('fgsb_updateAsked'),
+          skipped: localStorage.getItem('vbill_dismissedUpdate'),
+          askedThisSession: sessionStorage.getItem('vbill_updateAsked'),
           view: currentViewRef.current,
         })) {
-          try { sessionStorage.setItem('fgsb_updateAsked', data.latest); } catch { /* private mode */ }
+          try { sessionStorage.setItem('vbill_updateAsked', data.latest); } catch { /* private mode */ }
           setShowUpdateModal(true);
         }
       } catch { /* offline — quietly skip */ }
@@ -260,7 +259,7 @@ function App() {
   //
   // Kept in localStorage: it is a per-machine reading preference, not
   // business data, and it must not travel in a backup or sync to another PC.
-  const DISMISS_KEY = 'fgsb_dismissedNotifs';
+  const DISMISS_KEY = 'vbill_dismissedNotifs';
   const [dismissed, setDismissed] = useState(() => {
     try { return JSON.parse(localStorage.getItem(DISMISS_KEY) || '{}'); } catch { return {}; }
   });
@@ -400,7 +399,7 @@ function App() {
 
   const dismissUpdate = () => {
     if (updateInfo?.latest) {
-      localStorage.setItem('freegstbill_dismissedUpdate', updateInfo.latest);
+      localStorage.setItem('vbill_dismissedUpdate', updateInfo.latest);
       // v1.10.6 — audit L10: was `setUpdateInfo(prev => prev ? { ...prev }
       // : prev)` "to trigger re-render". No-op — `setShowUpdateModal(false)`
       // below already re-renders, and `updateBannerVisible` reads
@@ -438,7 +437,7 @@ function App() {
             profileLoaded.current = true; // only now: a reply cut short is asked again
             await takeSettingsOf(p); // v1.10.89 (#279)
             setProfile(p);
-            if (!p.businessName && !localStorage.getItem('freegstbill_onboarded')) {
+            if (!p.businessName && !localStorage.getItem('vbill_onboarded')) {
               setShowWelcome(true);
             }
             setFirstOpen(false);
@@ -469,7 +468,7 @@ function App() {
   // v1.10.83 - the "Install as Desktop App" banner is gone. The browser icon
   // it made opens only a browser window: it cannot start the app's server, so
   // after a restart it showed "Needs a Quick Start". The installers' own
-  // Free GST Billing icon starts the server and opens the app.
+  // V-Bill icon starts the server and opens the app.
 
   useEffect(() => {
     sessionStorage.setItem('gst_currentView', currentView);
@@ -508,16 +507,16 @@ function App() {
     }
     // v1.10.85 (#125) - Settings hid or showed a company.
     const reload = () => getAllProfilesWithHidden().then(setAllProfiles).catch(() => {});
-    window.addEventListener('fgsb:profiles-changed', reload);
-    return () => window.removeEventListener('fgsb:profiles-changed', reload);
+    window.addEventListener('vbill:profiles-changed', reload);
+    return () => window.removeEventListener('vbill:profiles-changed', reload);
   }, [serverStatus]);
 
   // v1.10.85 - a save refused because the books are closed for its date:
   // the server's reason, once, whatever screen it came from.
   useEffect(() => {
     const say = (e) => toast(e.detail?.error || 'The books are closed for that date (Settings -> Data).', 'error');
-    window.addEventListener('fgsb:period-locked', say);
-    return () => window.removeEventListener('fgsb:period-locked', say);
+    window.addEventListener('vbill:period-locked', say);
+    return () => window.removeEventListener('vbill:period-locked', say);
   }, []);
 
   // Close profile menu on outside click
@@ -606,11 +605,11 @@ function App() {
   // v1.10.77 (#84) - sidebar auto-hide (desktop): a slim strip of icons that
   // opens over the page when pointed at, for more room on small screens.
   const [sidebarAutoHide, setSidebarAutoHide] = useState(() => {
-    try { return localStorage.getItem('freegstbill_sidebarAutoHide') === '1'; } catch { return false; }
+    try { return localStorage.getItem('vbill_sidebarAutoHide') === '1'; } catch { return false; }
   });
   const toggleSidebarAutoHide = (on) => {
     setSidebarAutoHide(on);
-    try { localStorage.setItem('freegstbill_sidebarAutoHide', on ? '1' : '0'); } catch { /* private mode */ }
+    try { localStorage.setItem('vbill_sidebarAutoHide', on ? '1' : '0'); } catch { /* private mode */ }
   };
   const handleNewInvoice = () => {
     setEditorKey((k) => k + 1);
@@ -760,7 +759,7 @@ function App() {
   const openSettingsSection = (sectionId) => {
     try { sessionStorage.setItem('gst_settingsTab', sectionId); } catch { /* storage blocked */ }
     setCurrentView('settings');
-    setTimeout(() => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: sectionId })), 80);
+    setTimeout(() => window.dispatchEvent(new CustomEvent('vbill:settings-open', { detail: sectionId })), 80);
   };
   // v1.10.83 - small buttons at the top right of every screen (asked for:
   // "dark mode button should be on top, not in the sidebar").
@@ -776,7 +775,7 @@ function App() {
   // program ("Invoices - Dice Codes"), not the long search-engine title.
   const pageEntry = NAV_EXTRAS[currentView] || menu.find(m => m.id === currentView);
   const pageLabel = pageEntry?.title || pageEntry?.label;
-  const windowName = String(brand?.businessName || '').trim() || 'Free GST Billing';
+  const windowName = String(brand?.businessName || '').trim() || 'V-Bill';
   // v1.10.84 - and says so when an update is waiting (the taskbar shows it too).
   const updateNote = updateBannerVisible ? ` (update ${updateInfo.latest} available)` : '';
   useEffect(() => {
@@ -836,7 +835,7 @@ function App() {
     phone: <PhonePairButton key={id} className={`${row} topbar-phone`} onOpenSettings={() => {
       try { sessionStorage.setItem('gst_settingsTab', 'section-phone'); } catch { /* storage blocked */ }
       setCurrentView('settings');
-      setTimeout(() => window.dispatchEvent(new CustomEvent('fgsb:settings-open', { detail: 'section-phone' })), 80);
+      setTimeout(() => window.dispatchEvent(new CustomEvent('vbill:settings-open', { detail: 'section-phone' })), 80);
     }} />,
     /* v1.10.83 - Offline mode on / off, and what it changes. */
     offline: <OfflineModeButton key={id} className={row} onOpenSettings={() => {
@@ -906,7 +905,7 @@ function App() {
         // Ctrl+B is bold in the terms editor).
         e.preventDefault();
         setSidebarAutoHide((v) => {
-          try { localStorage.setItem('freegstbill_sidebarAutoHide', v ? '0' : '1'); } catch { /* private mode */ }
+          try { localStorage.setItem('vbill_sidebarAutoHide', v ? '0' : '1'); } catch { /* private mode */ }
           return !v;
         });
       }
@@ -979,9 +978,9 @@ function App() {
         background: darkMode ? '#0f172a' : '#f0f2f5', color: darkMode ? '#e2e8f0' : '#0f172a',
       }}>
         <img src="/icons/icon-192.png" alt="" width={72} height={72} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-        <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600 }}>Free GST Billing</h2>
+        <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600 }}>V-Bill</h2>
         <div className="server-down-waiting"><div className="server-down-spinner" /><span>Starting again…</span></div>
-        <p style={{ position: 'absolute', bottom: 28, margin: 0, fontSize: '0.8rem', color: darkMode ? '#94a3b8' : '#64748b' }}>by DiceCodes</p>
+        <p style={{ position: 'absolute', bottom: 28, margin: 0, fontSize: '0.8rem', color: darkMode ? '#94a3b8' : '#64748b' }}>by Codegravy Infotech</p>
       </div>
     );
   }
@@ -991,13 +990,13 @@ function App() {
       <div className="server-down-overlay">
         <div className="server-down-modal">
           <FileText size={48} color="#3b82f6" />
-          <h2>Free GST Billing Software Needs a Quick Start <HelpButton title="Needs a Quick Start" doc="shortcuts#app-not-running" size={16} /></h2>
+          <h2>V-Bill Needs a Quick Start <HelpButton title="Needs a Quick Start" doc="shortcuts#app-not-running" size={16} /></h2>
           <p>
             Your data is <strong>100% safe</strong> on your computer — nothing is lost.
             The app just needs to be started once.
           </p>
           {/* v1.10.69 - there was an "Open GST Billing" button here, linking to
-              freegstbill://start. Only the old Install FreeGSTBill.bat ever
+              vbill://start. Only the old Install VBill.bat ever
               registered that protocol, and it stopped shipping in v1.10.44, so
               on every current install the button did nothing at all. There is
               also nothing it could do: a web page cannot start a program, and
@@ -1007,13 +1006,13 @@ function App() {
           <div className="server-down-steps">
             <p className="server-down-hint">How to start it:</p>
             <ol>
-              <li>Double-click the <strong>Free GST Billing</strong> icon on your Desktop (the blue <strong>B</strong>)</li>
-              <li>Or search <strong>"Free GST Billing"</strong> in the Start Menu</li>
+              <li>Double-click the <strong>V-Bill</strong> icon on your Desktop (the blue <strong>B</strong>)</li>
+              <li>Or search <strong>"V-Bill"</strong> in the Start Menu</li>
             </ol>
             {/* v1.10.83 - an icon made by the browser ("Install as Desktop App",
                 removed in this version) opens this window but cannot start the
                 app. Say so, or people keep clicking it. */}
-            <p className="server-down-hint">Opened this from a Chrome or Edge app icon? That icon cannot start the app. Use the Free GST Billing icon instead; you can remove the other one (right-click it, then Uninstall).</p>
+            <p className="server-down-hint">Opened this from a Chrome or Edge app icon? That icon cannot start the app. Use the V-Bill icon instead; you can remove the other one (right-click it, then Uninstall).</p>
           </div>
           <p className="server-down-safe">All your invoices, clients, and data are safely stored on your computer. They are never deleted or shared.</p>
           <div className="server-down-waiting">
@@ -1047,11 +1046,9 @@ function App() {
     <div className={`app-layout${sidebarAutoHide ? ' sidebar-autohide' : ''}`}>
       {/* v1.10.86 - "What's new" slides, once after an update (never during the
           first-run welcome, which renders above instead of this layout). */}
-      <WhatsNewAfterUpdate blocked={showWelcome} onOpenSupport={() => setCurrentView('support')} />
-      {/* v1.10.88 - the weekly star / support window (replaced the StarBanner line). */}
-      <WeeklyAsk onOpenSupport={() => setCurrentView('support')} />
+      <WhatsNewAfterUpdate blocked={showWelcome} />
       {/* v1.10.88 - "New on this screen", once per changed screen after an update. */}
-      <ScreenNews screen={currentView} onOpenSupport={() => setCurrentView('support')} />
+      <ScreenNews screen={currentView} />
       {/* v1.10.66 (#59) — phone-only top bar with the menu button. CSS hides it
           on wider screens, where the sidebar is always shown. */}
       <div className="mobile-topbar">
@@ -1076,10 +1073,10 @@ function App() {
               : ownBrand ? <span className="sidebar-logo-letter">{brand.businessName.trim().charAt(0).toUpperCase()}</span>
                 : <FileText size={22} />}
           </div>
-          {/* "by DiceCodes" always stays, under their name too. */}
+          {/* "by Codegravy Infotech" always stays, under their name too. */}
           <div className="sidebar-brand-text">
-            <h2 className={`sidebar-title${ownBrand ? ' sidebar-title-own' : ''}`} title={ownBrand ? `${brand.businessName} - Free GST Billing` : undefined}>{ownBrand ? brand.businessName : 'GST Billing'}</h2>
-            <p className="sidebar-subtitle">by DiceCodes</p>
+            <h2 className={`sidebar-title${ownBrand ? ' sidebar-title-own' : ''}`} title={ownBrand ? `${brand.businessName} - V-Bill` : undefined}>{ownBrand ? brand.businessName : 'GST Billing'}</h2>
+            <p className="sidebar-subtitle">by Codegravy Infotech</p>
           </div>
           {/* v1.10.87 (maintainer) - collapse the menu to icons, or open it
               again (it no longer pops open on hover). Ctrl+B does the same. */}
@@ -1247,7 +1244,7 @@ function App() {
             and opening another screen starts clean. */}
         <ErrorBoundary key={currentView} onHome={() => setCurrentView('dashboard')}>
         {currentView === 'dashboard' && (
-          <Dashboard onNew={handleNewInvoice} onEdit={handleEditInvoice} onPrint={handlePrintInvoice} onDuplicate={handleDuplicateInvoice} onConvert={handleConvertToInvoice} onOpenProducts={() => setCurrentView('inventory')} onOpenPurchases={() => setCurrentView('purchases')} onOpenSettings={() => setCurrentView('settings')} onOpenGuide={openDocs} onOpenSupport={() => setCurrentView('support')} activeProfile={profile} onOpenCashAccounts={openCashAccounts} />
+          <Dashboard onNew={handleNewInvoice} onEdit={handleEditInvoice} onPrint={handlePrintInvoice} onDuplicate={handleDuplicateInvoice} onConvert={handleConvertToInvoice} onOpenProducts={() => setCurrentView('inventory')} onOpenPurchases={() => setCurrentView('purchases')} onOpenSettings={() => setCurrentView('settings')} onOpenGuide={openDocs} activeProfile={profile} onOpenCashAccounts={openCashAccounts} />
         )}
         {currentView === 'new' && (
           <InvoiceGenerator
@@ -1306,7 +1303,7 @@ function App() {
           <SupportView />
         )}
         </Suspense>
-        {/* Version + DiceCodes line: Dashboard only, so it never takes space on working screens. */}
+        {/* Version + Codegravy Infotech line: Dashboard only, so it never takes space on working screens. */}
         {currentView === 'dashboard' && <AppFooter onOpenSupport={() => setCurrentView('support')} />}
         </ErrorBoundary>
         </PageBarSlots.Provider>
@@ -1524,13 +1521,13 @@ function App() {
                   <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
                     {releaseNoteTitles(updateInfo.releaseNotes).map((t) => <li key={t} style={{ marginBottom: '0.2rem' }}>{t}</li>)}
                   </ul>
-                  <a href={updateInfo.releaseUrl || 'https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest'} target="_blank" rel="noopener noreferrer"
+                  <a href={updateInfo.releaseUrl || 'https://github.com/kish10n/Bills/releases/latest'} target="_blank" rel="noopener noreferrer"
                     style={{ display: 'inline-block', marginTop: '0.5rem', color: 'var(--primary)' }}>Read the full notes on GitHub</a>
                 </>
               ) : updateInfo.releaseNotes ? <div style={{ whiteSpace: 'pre-wrap' }}>{updateInfo.releaseNotes}</div> : (
                 <span style={{ color: 'var(--text-muted)' }}>
                   No release notes available — see the full changelog at{' '}
-                  <a href={updateInfo.releaseUrl || 'https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases'} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>GitHub Releases</a>.
+                  <a href={updateInfo.releaseUrl || 'https://github.com/kish10n/Bills/releases'} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>GitHub Releases</a>.
                 </span>
               )}
             </div>

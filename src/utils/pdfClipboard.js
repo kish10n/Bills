@@ -50,12 +50,12 @@ export function cleanShareTmp(dir, now = Date.now(), maxAge = SHARE_TMP_MAX_AGE)
 // The command that puts `file` on the clipboard. The path travels in an
 // environment variable, never inside the command text. null: no way here.
 export function clipboardCommand(platform, file) {
-  const env = { FGSB_CLIP_FILE: file };
+  const env = { VBILL_CLIP_FILE: file };
   if (platform === 'win32') {
-    return { cmd: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-Command', 'Set-Clipboard -LiteralPath $env:FGSB_CLIP_FILE'], env };
+    return { cmd: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-Command', 'Set-Clipboard -LiteralPath $env:VBILL_CLIP_FILE'], env };
   }
   if (platform === 'darwin') {
-    return { cmd: 'osascript', args: ['-e', 'set the clipboard to (POSIX file (system attribute "FGSB_CLIP_FILE"))'], env };
+    return { cmd: 'osascript', args: ['-e', 'set the clipboard to (POSIX file (system attribute "VBILL_CLIP_FILE"))'], env };
   }
   // Linux and the rest: xclip, when it is installed (spawn says ENOENT if not).
   return { cmd: 'xclip', args: ['-selection', 'clipboard', '-t', 'text/uri-list'], env, input: `${pathToFileURL(file).href}\r\n` };

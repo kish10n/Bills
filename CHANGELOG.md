@@ -1,9 +1,28 @@
 # Changelog
 
-All notable changes to **Free GST Billing Software** are documented here.
+All notable changes to **V-Bill** are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [2.0.0] - 2026-12-16
+
+### Changed
+- Renamed the app to V-Bill and the publisher to Codegravy Infotech.
+- Support & About is now a short About page; donation and supporters cards are removed.
+- The in-app update check and Windows Setup updater no longer contact GitHub.
+- Version, package, and release artifact names now use V-Bill / v-bill.
+
+### How to update
+
+**Current version:** 1.10.89  →  **New version:** 2.0.0
+
+Download `V-Bill.zip` (the versioned file is `V-Bill-v2.0.0.zip`) from the
+releases page: https://github.com/kish10n/Bills/releases
+Close V-Bill, extract the ZIP over the old folder, and start the launcher again.
+Your data folder is not touched.
 
 ---
 
@@ -38,27 +57,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### Installed with the Windows Setup
 Click **Update Now** in the app (or right-click the icon near the clock →
 **Check for updates**). Nothing to download by hand. If the update stops with
-"Could not find file 'FreeGSTBill Backups'" (#225), download
-`Free-GST-Billing-Windows-Setup.exe` from the Releases page and run it once.
+"Could not find file 'V-Bill Backups'" (#225), download
+`V-Bill-Windows-Setup.exe` from the Releases page and run it once.
 
 #### On 1.10.72 or older
 Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (**Settings → App & updates → Stop Server**, or the launcher's
    **More options → Stop the app**).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Mac
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -72,7 +91,7 @@ a backup is made first.
 
 From now on new features come **once a month**, on the first Saturday; the next one is planned for **Saturday 2 January 2027**. Bug fixes come **every week**, and urgent fixes straight away.
 
-If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST-Billing-Software) helps other businesses find it.
+If the app helps you, a ⭐ on [GitHub](https://github.com/kish10n/Bills) helps other businesses find it.
 
 ### Fixed
 - **Bank accounts kept when you switch business (#151).** Changes saved in
@@ -170,27 +189,27 @@ If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST
 #### Installed with the Windows Setup
 Click **Update Now** in the app (or right-click the icon near the clock →
 **Check for updates**). Nothing to download by hand. If the update stops with
-"Could not find file 'FreeGSTBill Backups'" (#225), download
-`Free-GST-Billing-Windows-Setup.exe` from the Releases page and run it once.
+"Could not find file 'V-Bill Backups'" (#225), download
+`V-Bill-Windows-Setup.exe` from the Releases page and run it once.
 
 #### On 1.10.72 or older
 Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (**Settings → App & updates → Stop Server**, or the launcher's
    **More options → Stop the app**).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Mac
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -204,7 +223,7 @@ a backup is made first.
 
 From now on new features come **once a month**, on the first Saturday; the next one is planned for **Saturday 2 January 2027**. Bug fixes come **every week**, and urgent fixes straight away.
 
-If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST-Billing-Software) helps other businesses find it.
+If the app helps you, a ⭐ on [GitHub](https://github.com/kish10n/Bills) helps other businesses find it.
 
 
 ### Added
@@ -745,27 +764,27 @@ If the app helps you, a ⭐ on [GitHub](https://github.com/IamRamgarhia/Free-GST
 #### Installed with the Windows Setup
 Click **Update Now** in the app (or right-click the icon near the clock →
 **Check for updates**). Nothing to download by hand. If the update stops with
-"Could not find file 'FreeGSTBill Backups'" (#225), download
-`Free-GST-Billing-Windows-Setup.exe` from the Releases page and run it once.
+"Could not find file 'V-Bill Backups'" (#225), download
+`V-Bill-Windows-Setup.exe` from the Releases page and run it once.
 
 #### On 1.10.72 or older
 Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (**Settings → App & updates → Stop Server**, or the launcher's
    **More options → Stop the app**).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Mac
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -872,7 +891,7 @@ The next update is planned for **Saturday 5 December 2026**.
   discount you typed yourself always stays. Date & time also prints on PDFs
   sent from the Invoices list and in Bulk PDF.
 - **Update and Create Backup no longer fail when Documents is missing or moved**
-  (#225, "Could not find file 'FreeGSTBill Backups'"): the backup goes to
+  (#225, "Could not find file 'V-Bill Backups'"): the backup goes to
   Documents, then your own Documents folder, then a backups folder beside the app.
 - **Large amounts stay inside their card** (#235): on Expenses and the other
   screens with totals cards, an amount like ₹2,33,940.00 scales to fit the card.
@@ -905,19 +924,19 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (Control Panel → **Stop Server** in 1.10.85, or the launcher's
    **More options → Stop the app**).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Mac
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -1060,7 +1079,7 @@ The next update is planned for **Saturday 28 November 2026**.
 - **Forgot PIN?** shows numbered steps with the exact folder, **Open the
   folder**, and a button that opens the app as soon as the RESET-PIN file is
   there.
-- **Windows: install with one command**, `winget install DiceCodes.FreeGSTBilling`
+- **Windows: install with one command**, `winget install Codegravy Infotech.VBill`
   (once Microsoft has listed it).
 - **Opening balance for clients** (#214): on the client form, what a client
   owed you (or paid in advance) when you started, with its "as on" date (1
@@ -1215,26 +1234,26 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (Control Panel → **Stop Server**, or the launcher's
    **More options → Stop the app**).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Mac
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
 the old folder. Restart the app afterwards. The `.deb` and the AppImage:
 download the new file and install or use it instead of the old one.
 **Docker:** download the new `docker-compose.yml` (it changed: put your PIN
-in `FGSB_PIN`), put the new version in its `image:` line and run
+in `VBILL_PIN`), put the new version in its `image:` line and run
 `docker compose up -d`.
 
 Your invoices, clients, products and settings are never touched by an update;
@@ -1254,12 +1273,12 @@ a backup is made first.
   phone off at once. Only devices on your own network are answered, never the
   internet. Windows asks once whether to allow Node.js on networks: choose
   **Private networks**. The Control Panel and phone access itself stay on the
-  PC. Guide: [Use on a phone or tablet](https://dicecodes.com/free-gst-software-documentation/phone.html).
+  PC. Guide: [Use on a phone or tablet](https://github.com/kish10n/Bills/phone.html).
 - **NAS / Docker image with secure access**: every phone, tablet or PC pairs
-  the same way (a one-time code from `docker logs free-gst-billing` for the
-  first one, and the PIN from `FGSB_PIN`), over HTTPS on port 47443. Nothing
+  the same way (a one-time code from `docker logs v-bill` for the
+  first one, and the PIN from `VBILL_PIN`), over HTTPS on port 47443. Nothing
   on the network gets in without pairing.
-  Guide: [On a NAS: Docker](https://dicecodes.com/free-gst-software-documentation/install-linux.html#nas-docker).
+  Guide: [On a NAS: Docker](https://github.com/kish10n/Bills/install-linux.html#nas-docker).
 - **Import Flipkart orders** (#172, #179): choose Flipkart Seller Hub's orders
   report in *CSV import / export* on the Dashboard, as it is. Each order becomes
   a tax invoice with Flipkart's invoice number and date, the buyer, HSN,
@@ -1384,7 +1403,7 @@ a backup is made first.
   expense; **Undo** takes any of these back. The cards on top show the lines
   matched and still to match, with the totals. Importing a statement again
   adds nothing twice (same date, amount and reference). Kept per business and
-  in your backups (with Expenses). Guide: [Bank matching](https://dicecodes.com/free-gst-software-documentation/cash-book.html#bank-matching).
+  in your backups (with Expenses). Guide: [Bank matching](https://github.com/kish10n/Bills/cash-book.html#bank-matching).
 
 - **Hide a business behind its own PIN** (#125): **Settings -> Profiles ->
   Hide with PIN** leaves a business out of the company list until its PIN is
@@ -1508,7 +1527,7 @@ a backup is made first.
 ### Changed
 - The invoice screen's **Save & Download** button is now **Save PDF** (it
   still saves the invoice and downloads its PDF).
-- Docker: `FGSB_ALLOW_UNSAFE_LAN` is gone. The plain connection answers only
+- Docker: `VBILL_ALLOW_UNSAFE_LAN` is gone. The plain connection answers only
   inside the container; other devices use the paired HTTPS connection.
 
 - TDS on invoices dated before 1 April 2026: 194H (commission) now starts at
@@ -1555,19 +1574,19 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (Control Panel → **Stop Server**, or the launcher's
    **More options → Stop the app**).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Mac
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -1577,11 +1596,11 @@ AppImage (see *Added*).
 #### New: install it like other Windows programs (optional)
 You do not need this to update - the steps above are enough. If you want the
 app as a normal program with its own window: download
-`Free-GST-Billing-Windows-Setup.exe` from the
-[Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest)
+`V-Bill-Windows-Setup.exe` from the
+[Releases page](https://github.com/kish10n/Bills/releases/latest)
 and run it (Windows may say "Windows protected your PC": click **More info**,
 then **Run anyway**). It finds your current copy and asks: keep using your
-books where they are, or copy them to `C:\Users\<your name>\Free GST Billing`.
+books where they are, or copy them to `C:\Users\<your name>\V-Bill`.
 Your current folder is never changed or deleted. Later updates come from the
 app's **Update Now**, with no download by hand.
 
@@ -1589,7 +1608,7 @@ Your invoices, clients, products and settings are never touched by an update;
 a backup is made first.
 
 ### Added
-- **A Windows Setup program** (`Free-GST-Billing-Windows-Setup.exe`): installs
+- **A Windows Setup program** (`V-Bill-Windows-Setup.exe`): installs
   like other software (Start menu, Desktop icon, optional start with Windows,
   Settings → Apps to remove; no administrator password), opens in a window of
   its own - a real program window with its own taskbar icon (pin it), which
@@ -1605,16 +1624,16 @@ a backup is made first.
   updates itself from **Update Now** with that window open, no reinstalling
   and no restart. It asks
   where your books go and finds an earlier copy: keep using it where it is, or
-  copy it to `C:\Users\<your name>\Free GST Billing` (every file checked; the old folder
+  copy it to `C:\Users\<your name>\V-Bill` (every file checked; the old folder
   is never changed, its icons are moved to a backup folder). Not signed yet:
   Windows SmartScreen asks once (More info → Run anyway).
 - **Linux packages** (Ubuntu, Linux Mint, Debian and others): install
-  `free-gst-billing_1.10.84_amd64.deb` like any other program (double-click,
-  or `sudo apt install ./free-gst-billing_1.10.84_amd64.deb`), or use
-  `Free-GST-Billing-Linux-x86_64.AppImage` on any 64-bit Linux (right-click ->
+  `v-bill_1.10.84_amd64.deb` like any other program (double-click,
+  or `sudo apt install ./v-bill_1.10.84_amd64.deb`), or use
+  `V-Bill-Linux-x86_64.AppImage` on any 64-bit Linux (right-click ->
   Properties -> Permissions -> *Allow executing file as program*, then
   double-click). The app opens in your browser; your books are kept in
-  `~/.local/share/free-gst-billing-data`, and removing the program keeps them.
+  `~/.local/share/v-bill-data`, and removing the program keeps them.
   An earlier ZIP copy is left exactly as it was. The ZIP still works on Linux
   as before.
 - **One copy of the server per set of books.** Two copies started on the same
@@ -1746,9 +1765,9 @@ a backup is made first.
    **Settings → Updates → Update Now**.
 2. Wait about a minute, then reload the page.
 
-The first time the app starts after the update, the **Free GST Billing** icon
+The first time the app starts after the update, the **V-Bill** icon
 on your Desktop and in the Start menu changes: from then on one click starts
-the app and opens it. If you have a Free GST Billing icon made by Chrome or
+the app and opens it. If you have a V-Bill icon made by Chrome or
 Edge, remove it (right-click it, then **Uninstall**): it cannot start the app.
 
 #### On 1.10.72 or older
@@ -1756,19 +1775,19 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (Control Panel → **Stop Server**, or the launcher's
    **More options → Stop the app**).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Mac
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -1956,8 +1975,8 @@ a backup is made first.
   and logo in the app's menu* in Settings → Company → Branding (new installs
   are asked in the first setup): the top of the menu shows your logo, or your
   first letter, and your business name, for whichever business is open.
-  "by DiceCodes" stays under it.
-- **One icon that opens the app.** On Windows, the Free GST Billing icon (the
+  "by Codegravy Infotech" stays under it.
+- **One icon that opens the app.** On Windows, the V-Bill icon (the
   blue B) on the Desktop and in the Start menu now starts the app if it is not
   running and opens it in its own window: one click, nothing else. Before, an
   install from the ZIP opened the launcher and needed a second click on
@@ -1968,7 +1987,7 @@ a backup is made first.
 - **No more "Install as Desktop App" banner.** The icon it made (through
   Chrome or Edge) opened only a browser window and could not start the app,
   so after a restart it showed *Needs a Quick Start*. That screen now says so
-  and points to the Free GST Billing icon. Remove the old one: right-click
+  and points to the V-Bill icon. Remove the old one: right-click
   it, then *Uninstall*.
 - **"Can I put it online?" answered.** The guide's *Is it safe?* page and the
   GitHub page now say why the app should not be hosted on Railway, Render or
@@ -2168,9 +2187,9 @@ because Mac users could not start the app at all.
 > for Saturday's.
 
 #### Mac
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
-2. Double-click it to unzip, then double-click **Free GST Billing - MAC**.
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
+2. Double-click it to unzip, then double-click **V-Bill - MAC**.
 3. The first time, macOS may say it "cannot be opened because Apple cannot
    check it". **Hold Control, click the file, choose Open, then Open again.**
    Only once.
@@ -2178,12 +2197,12 @@ because Mac users could not start the app at all.
    instead. **Never drag the new folder over the old one on a Mac**: Finder's
    Replace swaps the whole folder, including `_system/data` with your
    invoices. Step-by-step:
-   [Updating on a Mac](https://dicecodes.com/free-gst-software-documentation/update.html#mac).
+   [Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
 
 #### Windows (1.10.73 and later)
 Click **Update to v1.10.82** in the sidebar, or **Settings → App Updates →
 Update Now**, wait about a minute, then reload the page. Or download
-`Free-GST-Billing.zip`, close the app, and extract it over your Free GST
+`V-Bill.zip`, close the app, and extract it over your Free GST
 Billing folder (replace files when asked).
 
 #### Linux / NAS
@@ -2191,7 +2210,7 @@ Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
 the old folder. Restart the app afterwards.
 
 ### Fixed
-- **Mac: "Free GST Billing - MAC.command could not be executed because you do
+- **Mac: "V-Bill - MAC.command could not be executed because you do
   not have appropriate access privileges"** (#120, thanks
   @saraiwalaneeraj-cell). The ZIP is built on Windows, which has no
   "executable" mark, so the Mac launcher and the Linux scripts arrived as
@@ -2215,9 +2234,9 @@ welcome for new users.**
 **Current version:** 1.10.80  →  **New version:** 1.10.81
 
 > **If the app does not start since the last update (#109):** download
-> `Free-GST-Billing.zip` from the
-> [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest),
-> extract it over your Free GST Billing folder (replace files when asked) and
+> `V-Bill.zip` from the
+> [Releases page](https://github.com/kish10n/Bills/releases/latest),
+> extract it over your V-Bill folder (replace files when asked) and
 > click **Open App**. It sets itself up; your data is kept.
 
 #### If the in-app Update button works for you (1.10.73 and later)
@@ -2230,12 +2249,12 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -2314,14 +2333,14 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
+4. Extract over your existing V-Bill folder, replacing files when asked.
    (Extracted it somewhere else? Its launcher offers **Update the installed
    copy**, which works without internet.)
-5. Double-click **Free GST Billing - WINDOWS**.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -2417,14 +2436,14 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
+4. Extract over your existing V-Bill folder, replacing files when asked.
    (Extracted it somewhere else? Its launcher offers **Update the installed
    copy**, which works without internet.)
-5. Double-click **Free GST Billing - WINDOWS**.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -2433,11 +2452,11 @@ the old folder. Restart the app afterwards.
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` before it changes anything.
+`Documents\V-Bill Backups\` before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Added
 - **Own invoice numbering for each business** (#95, thanks @Vim1972). With
@@ -2512,14 +2531,14 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
+4. Extract over your existing V-Bill folder, replacing files when asked.
    (Extracted it somewhere else? Its launcher offers **Update the installed
    copy**, which works without internet.)
-5. Double-click **Free GST Billing - WINDOWS**.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -2528,11 +2547,11 @@ the old folder. Restart the app afterwards.
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` before it changes anything.
+`Documents\V-Bill Backups\` before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Added
 - **Start numbering from** (#93, thanks @ved935030-afk): **Settings →
@@ -2578,14 +2597,14 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
+4. Extract over your existing V-Bill folder, replacing files when asked.
    (Extracted it somewhere else? Its launcher offers **Update the installed
    copy**, which works without internet.)
-5. Double-click **Free GST Billing - WINDOWS**.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -2594,11 +2613,11 @@ the old folder. Restart the app afterwards.
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` before it changes anything.
+`Documents\V-Bill Backups\` before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed
 - **Opening a saved invoice replaced its Terms & Conditions** with your first
@@ -2639,7 +2658,7 @@ https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
 - **PIN lock** (#84): **Settings → App lock** turns on a 6 or 8 digit PIN that
   is asked when the app opens, plus **Lock now**. Off by default. It locks the
   screen only; it does not encrypt your files. Forgot it? Put a file named
-  `RESET-PIN` in the Free-GST-Billing folder and reload. Backup files never
+  `RESET-PIN` in the V-Bill folder and reload. Backup files never
   contain the PIN, and restoring a backup keeps the PIN you have.
 - **Reports → Stock** (#85, thanks @Mecancy-mac): closing stock and its value
   at the end of any month, valued at purchase price, with the total.
@@ -2691,14 +2710,14 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
+4. Extract over your existing V-Bill folder, replacing files when asked.
    (Extracted it somewhere else? Its launcher offers **Update the installed
    copy**, which works without internet.)
-5. Double-click **Free GST Billing - WINDOWS**.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -2707,11 +2726,11 @@ the old folder. Restart the app afterwards.
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` before it changes anything.
+`Documents\V-Bill Backups\` before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed
 - **Stock follows the invoice** (#80, thanks @raviagrawal01). Changing a
@@ -2749,7 +2768,7 @@ https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
   below the invoice list instead of floating over it.
 - Dependencies: dompurify 3.4.16, sharp 0.35.5, brace-expansion (Dependabot
   #77-#79).
-- Releases now carry one file, `Free-GST-Billing.zip`.
+- Releases now carry one file, `V-Bill.zip`.
 
 ## [1.10.75] - 2026-10-03
 
@@ -2770,14 +2789,14 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing-v1.10.75.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.75.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
+4. Extract over your existing V-Bill folder, replacing files when asked.
    (If you extract it somewhere else instead, the launcher there now tells you
    where your app is installed and offers **Update the installed copy**.)
-5. Double-click **Free GST Billing - WINDOWS**.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -2786,11 +2805,11 @@ the old folder. Restart the app afterwards.
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` before it changes anything.
+`Documents\V-Bill Backups\` before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed
 - **A new ZIP no longer installs a second copy.** Extracting a new version
@@ -2801,7 +2820,7 @@ https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
   you extracted, so it needs no download and works offline. Your invoices,
   saved PDFs and trash are never replaced.
 - **Old files from earlier versions are removed** on the next Open App:
-  launchers under their old names (`Free GST Billing.command`/`.sh`, the old
+  launchers under their old names (`V-Bill.command`/`.sh`, the old
   `.bat` files) and the old `_system-scripts` folder - only when the file that
   replaced each one is present. Your data, backups and Node.js are never
   touched.
@@ -2822,16 +2841,16 @@ https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
   and always shows that invoice's own options (the app-wide defaults used to
   replace them a moment after it opened).
 - **User Guide** in the sidebar (and "Read the 5-minute guide" on the Dashboard)
-  now opens the [online documentation](https://dicecodes.com/free-gst-software-documentation/),
+  now opens the [online documentation](https://github.com/kish10n/Bills/),
   which covers every screen. The old built-in guide had fallen behind the app
   and is removed.
 - **Support & About** in the sidebar: who makes the app, free ways to help
   (star, share, report bugs), a UPI QR for anyone who wants to give, and what
-  DiceCodes builds for businesses. After 50 invoices the Dashboard shows one
+  Codegravy Infotech builds for businesses. After 50 invoices the Dashboard shows one
   small thank-you card (Maybe later / Don't show again). Nothing is locked and
   nothing is printed on your invoices.
   The documentation has the same page, linked from its top bar next to the
-  name: [Support & About](https://dicecodes.com/free-gst-software-documentation/support.html).
+  name: [Support & About](https://github.com/kish10n/Bills/support.html).
 - A one-line **"Star on GitHub"** note at the top of the app, at most once a
   month: first 3 days after you start using the app, then 30 days after you
   close it with ✕. **Star on GitHub** or **Already starred** hides it for good.
@@ -2844,7 +2863,7 @@ https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
   stacked top bars used to take about 140px, one of them a light strip in dark
   mode.)
 - A small floating line on the **Dashboard** shows the app version, **by
-  DiceCodes** and a **Support** link. It is only on screen, never printed.
+  Codegravy Infotech** and a **Support** link. It is only on screen, never printed.
 
 ## [1.10.74] - 2026-09-28
 
@@ -2865,12 +2884,12 @@ Use the launcher: **More options → Update to the latest version**, then
 **Open App**.
 
 #### If that does not work (or you are unsure)
-1. Download `Free-GST-Billing-v1.10.74.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.74.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -2879,11 +2898,11 @@ the old folder. Restart the app afterwards.
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` before it changes anything.
+`Documents\V-Bill Backups\` before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed - GST returns
 - **Exports without a GSTIN were counted twice** in GSTR-3B: in 3.1(a) and the
@@ -2951,17 +2970,17 @@ online guide.**
 #### Use the launcher for this update
 Versions up to 1.10.71 cannot update themselves from inside the app (fixed
 in 1.10.72, below). Use the launcher:
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **More options → Update to the latest version**.
 3. Wait for it to finish, then click **Open App**.
 
 #### If the launcher update does not work (or you are unsure)
-1. Download `Free-GST-Billing-v1.10.73.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.73.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -2970,11 +2989,11 @@ the old folder. Restart the app afterwards.
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` before it changes anything.
+`Documents\V-Bill Backups\` before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### New - two invoice designs
 Under **Customize → PDF Style** (or Settings → Print & PDF for every invoice):
@@ -3041,19 +3060,19 @@ button have one now, and the User Guide links to the online docs.
 #### Use the launcher for this update
 The in-app **Update Now** button is the thing this version fixes, so on your
 current version it cannot update itself. Use the launcher instead:
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **More options → Update to the latest version**.
 3. Wait for it to finish, then click **Open App**.
 
 From 1.10.72 on, **Update Now** inside the app works again.
 
 #### If the launcher update does not work (or you are unsure)
-1. Download `Free-GST-Billing-v1.10.72.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.72.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -3062,12 +3081,12 @@ the old folder. Restart the app, or its container, afterwards.
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` (on Linux `~/Documents/FreeGSTBill Backups/`)
+`Documents\V-Bill Backups\` (on Linux `~/Documents/V-Bill Backups/`)
 before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed - "Launcher scripts not detected" (#73)
 Reported by @deppen12. The Control Panel said the launcher scripts were
@@ -3095,19 +3114,19 @@ invoices keep their settings.**
 **Current version:** 1.10.70 (or 1.10.69)  →  **New version:** 1.10.71
 
 #### If the in-app Update button works for you
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **More options → Update to the latest version**.
 3. Wait for it to finish, then click **Open App**.
 
 That is all — your data is not touched.
 
 #### If the Update button does not work (or you are unsure)
-1. Download `Free-GST-Billing-v1.10.71.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.71.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 The in-app **Control Panel → Update Now** works here too. It needs `unzip`
@@ -3116,12 +3135,12 @@ The in-app **Control Panel → Update Now** works here too. It needs `unzip`
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` (on Linux `~/Documents/FreeGSTBill Backups/`)
+`Documents\V-Bill Backups\` (on Linux `~/Documents/V-Bill Backups/`)
 before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed - invoices
 - **Print now saves the invoice** before printing, like Save & Download. It
@@ -3185,19 +3204,19 @@ signature block — and you can add a "system-generated invoice" note (#72).**
 **Current version:** 1.10.69  →  **New version:** 1.10.70
 
 #### If the in-app Update button works for you
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **More options → Update to the latest version**.
 3. Wait for it to finish, then click **Open App**.
 
 That is all — your data is not touched.
 
 #### If the Update button does not work (or you are unsure)
-1. Download `Free-GST-Billing-v1.10.70.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.70.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app (click **Stop the app** in the launcher if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open anything while still inside the ZIP.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
-5. Double-click **Free GST Billing - WINDOWS**.
+4. Extract over your existing V-Bill folder, replacing files when asked.
+5. Double-click **V-Bill - WINDOWS**.
 
 #### Linux / NAS
 The in-app **Control Panel → Update Now** works here too. It needs `unzip`
@@ -3206,12 +3225,12 @@ The in-app **Control Panel → Update Now** works here too. It needs `unzip`
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` (on Linux `~/Documents/FreeGSTBill Backups/`)
+`Documents\V-Bill Backups\` (on Linux `~/Documents/V-Bill Backups/`)
 before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed - the stamp could be cut in half across two pages
 
@@ -3258,19 +3277,19 @@ one-command install for anyone who prefers a terminal.**
 **Current version:** 1.10.68  →  **New version:** 1.10.69
 
 #### If the in-app Update button works for you
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
 That is all — your data is not touched.
 
 #### If the Update button does not work (or you are unsure)
-1. Download `Free-GST-Billing-v1.10.69.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.69.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
 3. **Right-click the ZIP → Extract All.** Do not open the launcher from inside
    the ZIP — Windows unpacks only that one file and the app cannot start.
-4. Extract over your existing Free GST Billing folder, replacing files when asked.
+4. Extract over your existing V-Bill folder, replacing files when asked.
 5. Double-click the launcher again.
 
 #### Linux / NAS
@@ -3280,12 +3299,12 @@ The in-app **Control Panel → Update Now** works here too. It needs `unzip`
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` (on Linux `~/Documents/FreeGSTBill Backups/`)
+`Documents\V-Bill Backups\` (on Linux `~/Documents/V-Bill Backups/`)
 before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed - the launcher had no icon, so Windows drew a blank white page
 
@@ -3353,7 +3372,7 @@ Also broken since v1.10.44, and just as quiet: **Settings → Check for Updates
 → Update Now**, and the **Update Now** button on the "new version available"
 dialog, did nothing at all. No error, no window, nothing to notice.
 
-Both were links to `freegstbill-update://run`, a Windows protocol that only
+Both were links to `vbill-update://run`, a Windows protocol that only
 the old `.bat` installer ever registered. The launcher that replaced it in
 v1.10.44 registers nothing, so the links led nowhere. They now run the update
 through the app itself — the same path the ⚙ Control Panel has been using all
@@ -3427,13 +3446,13 @@ are done, and there is an X if you would rather not see it at all.
 
 ### Changed - the launchers say which system they are for
 
-The ZIP used to hold three files called `Free GST Billing` with three
+The ZIP used to hold three files called `V-Bill` with three
 extensions most people never see, because Windows hides them. They are now:
 
 ```
-Free GST Billing - WINDOWS.hta
-Free GST Billing - MAC.command
-Free GST Billing - LINUX.sh
+V-Bill - WINDOWS.hta
+V-Bill - MAC.command
+V-Bill - LINUX.sh
 ```
 
 Nothing to work out, and nothing to click by mistake.
@@ -3441,7 +3460,7 @@ Nothing to work out, and nothing to click by mistake.
 **Already installed?** The update copies the new launcher in beside the old
 one. The first time you click **Open App** afterwards, your Desktop and
 Start-Menu shortcuts are moved over to the new launcher and the old
-`Free GST Billing.hta` is removed. Only shortcuts pointing at *this*
+`V-Bill.hta` is removed. Only shortcuts pointing at *this*
 install are touched, and nothing is removed while a shortcut still needs it.
 
 ### Changed - the launcher explains itself
@@ -3467,28 +3486,28 @@ Explorer never implemented, and the launcher renders in Internet Explorer.
 ### Added - install with one PowerShell command
 
 ```powershell
-irm https://raw.githubusercontent.com/IamRamgarhia/Free-GST-Billing-Software/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/kish10n/Bills/main/install.ps1 | iex
 ```
 
 Fetches the latest release, extracts it to `%LOCALAPPDATA%\Programs\Free GST
 Billing`, installs Node.js if you do not have it, makes the shortcuts, and
 opens the app. No admin rights; nothing is written outside your own user
-folder. Set `$env:FREEGSTBILL_DIR` first to choose a different folder. If the
+folder. Set `$env:VBILL_DIR` first to choose a different folder. If the
 app is already installed there with data in it, the command stops and points
 you at **Control Panel → Update Now** rather than writing over your books.
 
 ### Fixed - the README, the user guide and the in-app Help were describing an installer that no longer exists
 
-Both told you to double-click `Install FreeGSTBill.bat`, and to stop and update
-the app with `Stop FreeGSTBill.bat` and `Update FreeGSTBill.bat`. Those files
+Both told you to double-click `Install VBill.bat`, and to stop and update
+the app with `Stop VBill.bat` and `Update VBill.bat`. Those files
 stopped shipping in v1.10.44, when the ZIP became one launcher plus a hidden
 `_system` folder. The user guide also sent you to the green *Code → Download
 ZIP* button, which gives the source code without the built app. Both documents
 now describe what is actually in the ZIP, and point at `_system\data\` as the
 folder to back up.
 
-The seven leftover files from that installer — `Install FreeGSTBill.bat`,
-`Start`, `Stop`, `Update`, `start-freegstbill.bat`, `start-server-silent.bat`
+The seven leftover files from that installer — `Install VBill.bat`,
+`Start`, `Stop`, `Update`, `start-vbill.bat`, `start-server-silent.bat`
 and `START HERE.txt` — are gone from the repository too. They had not shipped
 in a download since v1.10.44, but they were still the first thing anyone saw
 on the GitHub page.
@@ -3509,17 +3528,17 @@ GSTIN is caught on the spot. No internet, no account, no API key.**
 **Current version:** 1.10.67  →  **New version:** 1.10.68
 
 #### If the in-app Update button works for you
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
 That is all — your data is not touched.
 
 #### If the Update button does not work (or you are unsure)
-1. Download `Free-GST-Billing-v1.10.68.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.68.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when asked.
 4. Double-click the launcher again.
 
@@ -3530,12 +3549,12 @@ The in-app **Control Panel → Update Now** works here too. It needs `unzip`
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` (on Linux `~/Documents/FreeGSTBill Backups/`)
+`Documents\V-Bill Backups\` (on Linux `~/Documents/V-Bill Backups/`)
 before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Added - a GSTIN fills in the state, and catches its own typos
 
@@ -3581,17 +3600,17 @@ Mode, and a stamp of your own.**
 **Current version:** 1.10.66  →  **New version:** 1.10.67
 
 #### If the in-app Update button works for you
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
 That is all — your data is not touched.
 
 #### If the Update button does not work (or you are unsure)
-1. Download `Free-GST-Billing-v1.10.67.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.67.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when asked.
 4. Double-click the launcher again.
 
@@ -3602,12 +3621,12 @@ needs `unzip` (or python3). Restart the app, or its container, afterwards.
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` (on Linux `~/Documents/FreeGSTBill Backups/`)
+`Documents\V-Bill Backups\` (on Linux `~/Documents/V-Bill Backups/`)
 before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed - adding a new company could replace the one you had
 
@@ -3697,36 +3716,36 @@ Reported in #64 by @sangwanmail-eng, #61 / #62 / #63 by @Yashparmar1125, and
 **Current version:** 1.10.65  →  **New version:** 1.10.66
 
 #### If the in-app Update button works for you
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
 That is all — your data is not touched.
 
 #### If the Update button does not work (or you are unsure)
-1. Download `Free-GST-Billing-v1.10.66.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.66.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when asked.
 4. Double-click the launcher again.
 
 #### Linux / NAS
 Versions before 1.10.66 have no Linux updater, so on Linux or a NAS use the
 download steps above **this one time** — for example
-`unzip -o Free-GST-Billing-v1.10.66.zip` in the folder that contains your
-`Free-GST-Billing` folder — then restart the app or its container. From then
+`unzip -o V-Bill-v1.10.66.zip` in the folder that contains your
+`V-Bill` folder — then restart the app or its container. From then
 on, **Control Panel → Update Now** works there too.
 
 #### Is my data safe?
 Yes. Invoices, clients, products and settings live in `_system/data/`, which
 an update never touches. The updater also takes an automatic backup to
-`Documents\FreeGSTBill Backups\` (on Linux `~/Documents/FreeGSTBill Backups/`)
+`Documents\V-Bill Backups\` (on Linux `~/Documents/V-Bill Backups/`)
 before it changes anything.
 
 #### Something went wrong?
 Open an issue with a screenshot of the error:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed - one company's expenses and purchases counted in another's figures
 
@@ -3831,7 +3850,7 @@ but it has only been tested on Linux.
 
 The ZIP was built with Windows PowerShell, which puts `\` into file paths. ZIP
 files may only use `/`, so Linux and macOS tools warned, or produced single
-files literally named `Free-GST-Billing\_system\server.js`. The ZIP now uses
+files literally named `V-Bill\_system\server.js`. The ZIP now uses
 standard paths, and the build refuses to produce one that does not.
 
 ### For developers
@@ -3859,8 +3878,8 @@ All three requested in #58 by @sangwanmail-eng.
 ### How to update
 
 Launcher -> **Update** -> **Stop Server** -> **Open App**, or download
-`Free-GST-Billing-v1.10.65.zip` from the
-[Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+`V-Bill-v1.10.65.zip` from the
+[Releases page](https://github.com/kish10n/Bills/releases/latest).
 
 ### Fixed - the dashboard did not refresh after switching business
 
@@ -3936,8 +3955,8 @@ belonging to one company should not appear under the other."*
 ### How to update
 
 Launcher -> **Update** -> **Stop Server** -> **Open App**, or download
-`Free-GST-Billing-v1.10.64.zip` from the
-[Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+`V-Bill-v1.10.64.zip` from the
+[Releases page](https://github.com/kish10n/Bills/releases/latest).
 
 ### Added - invoices are scoped to the business that issued them
 
@@ -3994,8 +4013,8 @@ Reported (#54, @ANIM35H), with the exact cause already diagnosed. Thank you.
 
 ### How to update
 
-Download `Free-GST-Billing-v1.10.63.zip` from the
-[Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest)
+Download `V-Bill-v1.10.63.zip` from the
+[Releases page](https://github.com/kish10n/Bills/releases/latest)
 and extract it over your folder. If your app never started, this is the
 release that fixes it - nothing else needs doing.
 
@@ -4055,8 +4074,8 @@ Reported (#53, @sangwanmail-eng).
 ### How to update
 
 Launcher -> **Update** -> **Stop Server** -> **Open App**, or download
-`Free-GST-Billing-v1.10.62.zip` from the
-[Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest)
+`V-Bill-v1.10.62.zip` from the
+[Releases page](https://github.com/kish10n/Bills/releases/latest)
 and extract it over your folder.
 
 ### Added - "Mark all as read" on the notification bell
@@ -4115,19 +4134,19 @@ main branch. Compared side by side against the real release ZIP:
 | | built app inside | folder layout |
 | --- | --- | --- |
 | `main.zip` (what the README linked) | **0 files** | `release-templates/` developer layout |
-| release ZIP | **50 files** | `Free-GST-Billing/_system/` |
+| release ZIP | **50 files** | `V-Bill/_system/` |
 
 So anyone following the README got the source with **no built application**,
 in the developer folder layout, from an untagged commit. It also explains
 the very first bug report this project received, whose error path read
-`Free-GST-Billing-Software-main
+`V-Bill-Software-main
 elease-templates\_system-scripts\...` -
 that user had done exactly what the README told them to.
 
 All four links now point at the **latest release**, and the install step
 says explicitly not to use the green *Code -> Download ZIP* button.
 
-Worth noting: `Update FreeGSTBill.bat` - which downloads the main branch
+Worth noting: `Update VBill.bat` - which downloads the main branch
 and runs `npm install` over your installation - is **not** in the release
 ZIP. It only ever reached people who took the main.zip route, so correcting
 these links closes that path too.
@@ -4149,8 +4168,8 @@ Reported by @sguptagzb (#51) with a sample PDF attached, and by
 ### How to update
 
 Launcher -> **Update** -> **Stop Server** -> **Open App**, or download
-`Free-GST-Billing-v1.10.60.zip` from the
-[Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest)
+`V-Bill-v1.10.60.zip` from the
+[Releases page](https://github.com/kish10n/Bills/releases/latest)
 and extract it over your folder. Data in `_system/data/` is untouched.
 
 ### Fixed - the PDF came out with no formatting at all (#51)
@@ -4215,8 +4234,8 @@ optimisation - and an honest negative result on the scrolling report.**
 ### How to update
 
 Launcher -> **Update** -> **Stop Server** -> **Open App**, or download
-`Free-GST-Billing-v1.10.59.zip` from the
-[Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest)
+`V-Bill-v1.10.59.zip` from the
+[Releases page](https://github.com/kish10n/Bills/releases/latest)
 and extract it over your folder. Data in `_system/data/` is untouched.
 
 ### Security - all open advisories closed
@@ -4277,8 +4296,8 @@ Reported (#47, @sangwanmail-eng).
 ### How to update
 
 Launcher -> **Update** -> **Stop Server** -> **Open App**, or download
-`Free-GST-Billing-v1.10.58.zip` from the
-[Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest)
+`V-Bill-v1.10.58.zip` from the
+[Releases page](https://github.com/kish10n/Bills/releases/latest)
 and extract it over your folder. Data in `_system/data/` is untouched.
 
 ### Fixed - an empty invoice could be saved and printed
@@ -4338,8 +4357,8 @@ Items 1-3 of #44 (@sangwanmail-eng). Item 4 is still open - see below.
 ### How to update
 
 Launcher -> **Update** -> **Stop Server** -> **Open App**, or download
-`Free-GST-Billing-v1.10.57.zip` from the
-[Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest)
+`V-Bill-v1.10.57.zip` from the
+[Releases page](https://github.com/kish10n/Bills/releases/latest)
 and extract it over your folder. Data in `_system/data/` is untouched.
 
 ### Fixed - terms and conditions ran together as one paragraph
@@ -4404,8 +4423,8 @@ every time show popup"*. A regression from v1.10.55, four days old.
 ### How to update
 
 Launcher -> **Update** -> **Stop Server** -> **Open App**, or download
-`Free-GST-Billing-v1.10.56.zip` from the
-[Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest)
+`V-Bill-v1.10.56.zip` from the
+[Releases page](https://github.com/kish10n/Bills/releases/latest)
 and extract it over your folder. Data in `_system/data/` is untouched.
 
 ### Fixed
@@ -4464,8 +4483,8 @@ Reported (#43, @sangwanmail-eng).
 **Current version:** 1.10.54 -> **New version:** 1.10.55
 
 1. Open the launcher, click **Update**, then **Stop Server** -> **Open App**.
-2. Or download `Free-GST-Billing-v1.10.55.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest)
+2. Or download `V-Bill-v1.10.55.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest)
    and extract it over your existing folder.
 
 Your data in `_system/data/` is never touched by an update.
@@ -4546,7 +4565,7 @@ added in v1.10.50.
 
 **If the in-app Update button works for you**
 
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
@@ -4554,10 +4573,10 @@ That is all - your data is not touched.
 
 **If the Update button does not work (or you are unsure)**
 
-1. Download `Free-GST-Billing-v1.10.54.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.54.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when Windows asks.
 4. Double-click the launcher again.
 
@@ -4615,7 +4634,7 @@ of every year; the other made the Income Tax screen quietly compute zero.
 
 **If the in-app Update button works for you**
 
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
@@ -4623,10 +4642,10 @@ That is all - your data is not touched.
 
 **If the Update button does not work (or you are unsure)**
 
-1. Download `Free-GST-Billing-v1.10.53.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.53.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when Windows asks.
 4. Double-click the launcher again.
 
@@ -4703,7 +4722,7 @@ supplier recall added in v1.10.50 the previous day.
 
 **If the in-app Update button works for you**
 
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
@@ -4711,10 +4730,10 @@ That is all - your data is not touched.
 
 **If the Update button does not work (or you are unsure)**
 
-1. Download `Free-GST-Billing-v1.10.52.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.52.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when Windows asks.
 4. Double-click the launcher again.
 
@@ -4722,7 +4741,7 @@ That is all - your data is not touched.
 `_system/data/`, which an update never touches.
 
 **Something went wrong?** Open an issue with a screenshot:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed - supplier and item lists showed the wrong text
 
@@ -4770,7 +4789,7 @@ Adapted from a fix proposed by **@venkateshpabbati** in #38.
 
 **If the in-app Update button works for you**
 
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
@@ -4778,20 +4797,20 @@ That is all — your data is not touched.
 
 **If the Update button does not work (or you are unsure)**
 
-1. Download `Free-GST-Billing-v1.10.51.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.51.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when Windows asks.
 4. Double-click the launcher again.
 
 **Is my data safe?** Yes. Invoices, clients, products and settings live in
 `_system/data/`, which an update never touches. The updater also takes an
-automatic backup to `Documents\FreeGSTBill Backups\` before it changes
+automatic backup to `Documents\V-Bill Backups\` before it changes
 anything.
 
 **Something went wrong?** Open an issue with a screenshot:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed — empty Terms / Notes printed a stray heading
 
@@ -4850,7 +4869,7 @@ supplier name, gst number, address, item name etc"*.
 
 **If the in-app Update button works for you**
 
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
@@ -4858,20 +4877,20 @@ That is all — your data is not touched.
 
 **If the Update button does not work (or you are unsure)**
 
-1. Download `Free-GST-Billing-v1.10.50.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.50.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when Windows asks.
 4. Double-click the launcher again.
 
 **Is my data safe?** Yes. Invoices, clients, products and settings live in
 `_system/data/`, which an update never touches. The updater also takes an
-automatic backup to `Documents\FreeGSTBill Backups\` before it changes
+automatic backup to `Documents\V-Bill Backups\` before it changes
 anything.
 
 **Something went wrong?** Open an issue with a screenshot:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Added — supplier and item recall in Add Purchase Bill
 
@@ -5035,7 +5054,7 @@ updating is the only way to get the fix.
 
 **If the in-app Update button works for you**
 
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
@@ -5043,20 +5062,20 @@ That is all — your data is not touched.
 
 **If the Update button does not work (or you are unsure)**
 
-1. Download `Free-GST-Billing-v1.10.49.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.49.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when Windows asks.
 4. Double-click the launcher again.
 
 **Is my data safe?** Yes. Invoices, clients, products and settings live in
 `_system/data/`, which an update never touches. The updater also takes an
-automatic backup to `Documents\FreeGSTBill Backups\` before it changes
+automatic backup to `Documents\V-Bill Backups\` before it changes
 anything.
 
 **Something went wrong?** Open an issue with a screenshot:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Security — jspdf 4.2.0 → 4.2.1 (critical)
 
@@ -5132,7 +5151,7 @@ machine — one needs Firefox, the other needs a screen narrower than about
 
 **If the in-app Update button works for you**
 
-1. Open the Free GST Billing launcher.
+1. Open the V-Bill launcher.
 2. Click **Update**.
 3. Wait for "Update complete", then click **Stop Server**, then **Open App**.
 
@@ -5140,20 +5159,20 @@ That is all — your data is not touched.
 
 **If the Update button does not work (or you are unsure)**
 
-1. Download `Free-GST-Billing-v1.10.48.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest).
+1. Download `V-Bill-v1.10.48.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/latest).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when Windows asks.
 4. Double-click the launcher again.
 
 **Is my data safe?** Yes. Invoices, clients, products and settings live in
 `_system/data/`, which an update never touches. The updater also takes an
-automatic backup to `Documents\FreeGSTBill Backups\` before it changes
+automatic backup to `Documents\V-Bill Backups\` before it changes
 anything.
 
 **Something went wrong?** Open an issue with a screenshot:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ### Fixed — "PDF saves as thermal printer" (it was not thermal, it was unstyled)
 
@@ -5265,7 +5284,7 @@ Four scripts were broken, not just the updater:
   both BOM handling and the user's locale.
 - Root `.bat` launchers ASCII-ified too — they were printing mojibake
   under the cp437/cp850 OEM codepage (cosmetic, not fatal).
-- `Free GST Billing.hta` declared no charset, so the launcher UI was
+- `V-Bill.hta` declared no charset, so the launcher UI was
   being decoded with the system codepage. Added
   `<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />`.
 
@@ -5282,10 +5301,10 @@ offending `file:line` if a non-ASCII character is reintroduced.
 > ⚠️ **The Update button cannot fix this one** — the updater is itself the
 > broken component. Please download the ZIP manually, this one time.
 
-1. Download `Free-GST-Billing-v1.10.47.zip` from the
-   [Releases page](https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/tag/v1.10.47).
+1. Download `V-Bill-v1.10.47.zip` from the
+   [Releases page](https://github.com/kish10n/Bills/releases/tag/v1.10.47).
 2. Close the app completely (click **Stop Server** first if it is running).
-3. Extract the ZIP over your existing Free GST Billing folder, replacing
+3. Extract the ZIP over your existing V-Bill folder, replacing
    files when Windows asks.
 4. Double-click the launcher again.
 
@@ -5293,11 +5312,11 @@ In-app updates work normally from v1.10.47 onward.
 
 **Is my data safe?** Yes. Invoices, clients, products and settings live in
 `_system/data/`, which an update never touches. The updater also takes an
-automatic backup to `Documents\FreeGSTBill Backups\` before it changes
+automatic backup to `Documents\V-Bill Backups\` before it changes
 anything.
 
 **Something went wrong?** Open an issue with a screenshot:
-https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues
+https://github.com/kish10n/Bills/issues
 
 ---
 
@@ -5317,18 +5336,18 @@ Control Panel so the user never has to touch the folder again.
 
 ### Added — three platform launchers under `release-templates/`
 
-- **`Free GST Billing.hta`** (Windows) — real HTML app opened by
+- **`V-Bill.hta`** (Windows) — real HTML app opened by
   `mshta.exe`. Detects install state (Node? deps? corrupt install?)
   and renders only the buttons that make sense right now — one
   "Install Node & App" button when nothing's installed, or a grid
   of "Open App / Update / Backup / Restore / Move / Stop" once
   everything's ready. DOM API used throughout instead of innerHTML
   strings to avoid HTA-quirky escaping bugs.
-- **`Free GST Billing.command`** (macOS) — Finder double-click opens
+- **`V-Bill.command`** (macOS) — Finder double-click opens
   Terminal, walks the user through Node install if missing (points
   at Homebrew + official pkg), then runs npm install and starts
   the server. Opens `/control-panel` in the default browser.
-- **`Free GST Billing.sh`** (Linux) — same shape as `.command` with
+- **`V-Bill.sh`** (Linux) — same shape as `.command` with
   Debian / Fedora / Arch / nvm install instructions when Node is
   missing.
 
@@ -5341,7 +5360,7 @@ Control Panel so the user never has to touch the folder again.
 
 Every script is idempotent — safe to re-run any time. `update` and
 `restore` snapshot the current `data/` folder to
-`~/Documents/FreeGSTBill Backups/pre-*-<timestamp>.zip` FIRST so a
+`~/Documents/V-Bill Backups/pre-*-<timestamp>.zip` FIRST so a
 partial failure can be rolled back without data loss.
 
 ### Added — in-app Control Panel (`/api/control-panel/*` + React view)
@@ -5368,13 +5387,13 @@ Assembles the pretty download ZIP from the developer-friendly repo
 layout. Copies launchers to the root of a staging folder, copies
 app source + `dist/` build + platform scripts into `_system/`,
 creates an empty `data/` folder, and zips the whole thing into
-`release-build/Free-GST-Billing-v<VERSION>.zip`. Refuses to run
+`release-build/V-Bill-v<VERSION>.zip`. Refuses to run
 if `dist/` is missing (forces the user to `npm run build` first).
 
 ### Backward compatibility
 
 - Existing users with the old install (root-level `Install
-  FreeGSTBill.bat`, `Update FreeGSTBill.bat`, etc.) are UNAFFECTED.
+  VBill.bat`, `Update VBill.bat`, etc.) are UNAFFECTED.
   Every legacy .bat file stays where it is. The new launcher path
   is opt-in for future downloads.
 - The new Control Panel gracefully handles the "no launcher
@@ -6505,7 +6524,7 @@ silent-fail like that is a UX trap.
 **Root cause.** `InvoicePreview.jsx:238` renders the logo only when
 `showLogo === true` AND `profile.logo` exists. `showLogo` defaults
 to `true` in `DEFAULT_OPTIONS`, but users with stale
-`freegstbill_invoiceOptions` in localStorage (persisted from a
+`vbill_invoiceOptions` in localStorage (persisted from a
 pre-upload state or a template that turned it off) had `showLogo:
 false` — so the upload succeeded, but the render gate silently
 blocked it.
@@ -7127,7 +7146,7 @@ Every type has its own atomic counter, so switching Tax Invoice
 **Also fixed** — the client-side `getNextInvoiceNumber` was
 overriding the passed-in `prefix` with the global `brandPrefix`
 from Invoice Number Settings (so setting `RPT` was silently swapped
-back to `DICECODES`). Added an `explicitPrefix: true` option that
+back to `CODEGRAVY`). Added an `explicitPrefix: true` option that
 bypasses the brandPrefix precedence when the per-type override is
 set.
 
@@ -7269,7 +7288,7 @@ receipt against it."
 
 Verified in Chromium: Record a ₹2500 payment on a ₹5000 bill →
 Payment Receipt modal opens automatically → h3 "Payment Receipt"
-present → `.fgsb-receipt-page` rendered → Print Receipt button
+present → `.vbill-receipt-page` rendered → Print Receipt button
 visible.
 
 ### Notes
@@ -7424,7 +7443,7 @@ job). 0 page errors.
 
 ### Bulk-export Cancel button (Bundle 4 follow-up)
 
-v1.10.3 wired the abort mechanism (`window.__fgsbBulkAbort`) but the
+v1.10.3 wired the abort mechanism (`window.__vbillBulkAbort`) but the
 UI surface was queued. Now: a small Cancel button appears in the
 bulk-action toolbar only while `bulkBusy` is true. Clicking it flips
 the flag → the export loop breaks after the current invoice → the
@@ -7579,7 +7598,7 @@ non-LOW audit findings across the 6 bundles are now addressed.
 ### H24 — Ctrl+K palette actually opens invoices now
 
 **Bug.** Selecting an invoice from the Ctrl+K palette dispatched
-`CustomEvent('fgsb-open-bill', { detail: b.id })` but there was **no
+`CustomEvent('vbill-open-bill', { detail: b.id })` but there was **no
 listener anywhere in the app**. The palette closed, the view switched
 to Dashboard, and the invoice ID was silently dropped.
 
@@ -7816,7 +7835,7 @@ assumed hang → closed the tab.
 Now:
 - Progress toast every 5 invoices: "Exporting 5 of 50…"
 - Yields to the event loop between invoices so the browser can paint.
-- Global abort flag: `window.__fgsbBulkAbort = true` stops the loop
+- Global abort flag: `window.__vbillBulkAbort = true` stops the loop
   after current invoice. UI hook for a Cancel button will land next
   bundle (Bundle 5 perf, when Dashboard gets a proper progress panel).
 - `await document.fonts.ready` at start so glyph metrics are stable.
@@ -7942,9 +7961,9 @@ Now:
 - Vite PWA config changed from `registerType: 'autoUpdate'` →
   `'prompt'`. Workbox no longer skipWaiting + clientsClaim on its own.
 - `main.jsx` stashes an "update ready" flag on `window` +
-  dispatches `fgsb-sw-update-ready` event.
+  dispatches `vbill-sw-update-ready` event.
 - Reload happens on **window blur** (user tabbed away) — safe moment.
-- `window.__fgsbApplyUpdate()` is the manual trigger for UI banners.
+- `window.__vbillApplyUpdate()` is the manual trigger for UI banners.
 
 ### PWA — Proper icon set for Android + iOS install (H23)
 
@@ -8721,7 +8740,7 @@ Hotfix: Launcher was flooding the browser console with
 
 **Root cause**: the Launcher (`index.html` at repo root) polled every
 2 seconds by scanning ALL 50 ports in the range 47371–47420 in parallel.
-When the server was stopped (e.g. right after `Update FreeGSTBill.bat`
+When the server was stopped (e.g. right after `Update VBill.bat`
 finished, before the new server had started), that produced ~25 failed
 fetches per second, each logging `net::ERR_CONNECTION_REFUSED` to
 DevTools. User's screenshot showed dozens of errors in the console
@@ -8746,7 +8765,7 @@ have come up on a different port than the cached one.
 
 ### Backward compatibility
 
-- Existing users get the fix on next `Update FreeGSTBill.bat`
+- Existing users get the fix on next `Update VBill.bat`
 - Only touches `index.html` (the Launcher) — no server changes
 - No visual change when the server is running
 
@@ -10168,9 +10187,9 @@ integrity, and money math. Full audit report at
   while 2B `val` was rounded, so every rounded supplier bill flagged as
   amount_mismatch.
 - **Backup / restore captures all localStorage keys**. Fixed:
-  - Typo `'theme'` → `'freegstbill_theme'`
+  - Typo `'theme'` → `'vbill_theme'`
   - Added `gst_filing_status` (users lost GSTR-1 / 3B "Filed" pill marks)
-  - Added `freegstbill_dismissedUpdate` + `freegstbill_pwa_dismissed_at`
+  - Added `vbill_dismissedUpdate` + `vbill_pwa_dismissed_at`
     (users got nag banners back after restore)
   - Prefix-matched `gst_lastUsedAccountId_*` (per-profile payment
     account preferences)
@@ -10277,16 +10296,16 @@ Users couldn't tell which one to open and frequently double-clicked
 
 ### Updated callers
 
-- `Install FreeGSTBill.bat`: desktop shortcut + Start Menu shortcuts +
+- `Install VBill.bat`: desktop shortcut + Start Menu shortcuts +
   comments now reference `index.html` (the launcher) instead of
   `Launcher.html`.
-- `Start FreeGSTBill.bat`: fallback path when node missing / 30s
+- `Start VBill.bat`: fallback path when node missing / 30s
   timeout now opens `index.html` (the launcher).
 
 ### Backward compatibility
 
-Users updating from v1.6.4 / 1.6.5 should re-run `Install FreeGSTBill.bat`
-once after `Update FreeGSTBill.bat` to refresh the desktop shortcut so
+Users updating from v1.6.4 / 1.6.5 should re-run `Install VBill.bat`
+once after `Update VBill.bat` to refresh the desktop shortcut so
 it points at the new location. Update.bat alone preserves the existing
 shortcut, which would still work because it points at the now-gone
 `Launcher.html` path — re-running Install fixes it.
@@ -10329,7 +10348,7 @@ choked on.
   all render from static HTML so even total JS failure leaves a
   recognisable page.
 - **Added `<noscript>` warning** for the rare user with JS disabled,
-  pointing them at `Start FreeGSTBill.bat` directly.
+  pointing them at `Start VBill.bat` directly.
 - **Added F12 / DevTools hint** in the troubleshooting `<details>`
   so users can self-diagnose remaining issues.
 
@@ -10338,7 +10357,7 @@ choked on.
 If you're on v1.6.4 and saw the white screen, pull the update:
 
 ```
-Update FreeGSTBill.bat
+Update VBill.bat
 ```
 
 Or directly download the new `Launcher.html` from the GitHub repo and
@@ -10348,8 +10367,8 @@ If you still see a white screen after the update:
 1. Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> in the browser
    to force-reload past any cache
 2. Press <kbd>F12</kbd> → Console tab → screenshot anything in red,
-   share via [GitHub issue](https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues)
-3. Or just run `Start FreeGSTBill.bat` directly from the install
+   share via [GitHub issue](https://github.com/kish10n/Bills/issues)
+3. Or just run `Start VBill.bat` directly from the install
    folder while we debug
 
 ---
@@ -10371,10 +10390,10 @@ A self-contained static HTML page at the install root. Features:
 - **Big "Open Billing App"** button — enabled only when the server's
   alive, opens the React app in a new tab on whatever port is actually
   serving
-- **Start Server** button — triggers the existing `freegstbill://`
-  protocol handler (which runs `Start FreeGSTBill.bat`)
-- **Stop Server** button — triggers the new `freegstbill-stop://`
-  protocol handler (runs `Stop FreeGSTBill.bat`)
+- **Start Server** button — triggers the existing `vbill://`
+  protocol handler (which runs `Start VBill.bat`)
+- **Stop Server** button — triggers the new `vbill-stop://`
+  protocol handler (runs `Stop VBill.bat`)
 - **Smart port discovery** — tries cached port first, falls back to
   parallel scan of 47371-47420. Caches the alive port in
   `sessionStorage` so subsequent polls only hit one URL.
@@ -10387,7 +10406,7 @@ A self-contained static HTML page at the install root. Features:
 
 ### Changed — Desktop shortcut now opens the Control Panel
 
-The desktop shortcut previously ran `Start FreeGSTBill.bat` directly.
+The desktop shortcut previously ran `Start VBill.bat` directly.
 When that script failed silently (PowerShell hidden-window issues,
 node not on PATH, port collision, etc.) the user just saw a black
 window flash and nothing else. Now the desktop shortcut opens
@@ -10396,18 +10415,18 @@ whether the server's already running and skip directly to "Open Billing
 App", or show the broken state with recovery steps.
 
 Power users who want the old auto-start behaviour can use the new
-**"Open Free GST Billing"** shortcut in the Start Menu folder, which
-still runs `Start FreeGSTBill.bat` directly.
+**"Open V-Bill"** shortcut in the Start Menu folder, which
+still runs `Start VBill.bat` directly.
 
-### Added — `freegstbill-stop://` URL protocol
+### Added — `vbill-stop://` URL protocol
 
-Mirrors the existing `freegstbill://` (which runs Start.bat) and
-`freegstbill-update://` (which runs Update.bat). New one maps to
-`Stop FreeGSTBill.bat` and is used by the Control Panel's Stop button.
+Mirrors the existing `vbill://` (which runs Start.bat) and
+`vbill-update://` (which runs Update.bat). New one maps to
+`Stop VBill.bat` and is used by the Control Panel's Stop button.
 Registered in `HKCU\Software\Classes` during install — no admin
 required.
 
-### Changed — `Start FreeGSTBill.bat` is more resilient
+### Changed — `Start VBill.bat` is more resilient
 
 - **Verifies `node` is on PATH** before doing anything. If missing,
   opens the Control Panel (which has troubleshooting steps) instead
@@ -10426,10 +10445,10 @@ required.
 
 - Existing users who run Update.bat get the new Launcher.html + protocol
   handlers automatically. The desktop shortcut keeps pointing at
-  `Start FreeGSTBill.bat` until they re-run `Install FreeGSTBill.bat`
+  `Start VBill.bat` until they re-run `Install VBill.bat`
   (which rewrites it). They can also drag-and-drop the new
   `Launcher.html` onto their desktop as a quick fix.
-- The new `freegstbill-stop://` protocol is optional — Stop.bat itself
+- The new `vbill-stop://` protocol is optional — Stop.bat itself
   still works when run directly.
 
 ---
@@ -10552,12 +10571,12 @@ Falls back to plain standalone everywhere else.
 
 ### Changed — Install-banner dismissal
 
-Previously: clicking ✕ on the install banner set `freegstbill_pwa_dismissed=1`
+Previously: clicking ✕ on the install banner set `vbill_pwa_dismissed=1`
 and the banner never reappeared. Users who closed it during a busy
 moment never saw the option again.
 
 Now: clicking ✕ stores a **timestamp**
-(`freegstbill_pwa_dismissed_at`). The banner re-shows automatically
+(`vbill_pwa_dismissed_at`). The banner re-shows automatically
 **14 days** after dismissal. The button tooltip says "Remind me later
 (re-shows in 14 days)" so the behaviour is discoverable.
 
@@ -10578,7 +10597,7 @@ on iOS today, but no reason to nag those who already installed.
 
 ### Backward compatibility
 
-- Existing dismissals using the old `freegstbill_pwa_dismissed=1` key
+- Existing dismissals using the old `vbill_pwa_dismissed=1` key
   still suppress the banner. Newly-dismissed users get the 14-day
   re-show.
 - All other PWA behaviour (offline cache, service-worker auto-update,
@@ -10742,16 +10761,16 @@ remember the number, and now you have one less reason to think about it.
 
 ### Changed — launcher scripts
 
-- **`Start FreeGSTBill.bat`** — default fallback updated to 47371 (was
+- **`Start VBill.bat`** — default fallback updated to 47371 (was
   3001) for first-ever installs where `data/port.txt` doesn't yet exist.
   Documentation block added in-line explaining the read-write dance so
   future maintainers don't reintroduce audit bug B8 (probe-before-read
   timing).
-- **`Stop FreeGSTBill.bat`** — default fallback updated to 47371. Still
+- **`Stop VBill.bat`** — default fallback updated to 47371. Still
   reads `data/port.txt` first; only falls back if the file is missing.
   Avoids the previous behaviour of taskkilling whichever poor app
   happens to be on port 3001.
-- **`Update FreeGSTBill.bat`** — kills the legacy 3001 process *and* the
+- **`Update VBill.bat`** — kills the legacy 3001 process *and* the
   one named in `data/port.txt`, so users upgrading from v1.5.1 or earlier
   cleanly transition to the new default.
 
@@ -10985,7 +11004,7 @@ without having to manually check Settings → Updates.
   full release notes (fetched from the GitHub Releases API), a clear
   data-safety reassurance, a link to view the release on GitHub, and
   the existing one-click *Update Now* button (triggers
-  `freegstbill-update://run`).
+  `vbill-update://run`).
 - **Per-version dismissal** — *Skip this version* and *Remind me later*
   buttons. Skipping a version remembers it in localStorage, so the
   banner doesn't keep nagging, but a NEW release re-shows it. Reminders
@@ -11001,9 +11020,9 @@ without having to manually check Settings → Updates.
 
 ### Notes on data safety
 
-The existing `Update FreeGSTBill.bat` script already:
+The existing `Update VBill.bat` script already:
 1. Stops the server cleanly (taskkill on the listening port).
-2. Copies `data/`, `Saved Invoices/`, `Trash/` to `%TEMP%\freegstbill_backup` BEFORE pulling new code.
+2. Copies `data/`, `Saved Invoices/`, `Trash/` to `%TEMP%\vbill_backup` BEFORE pulling new code.
 3. Uses `robocopy /XD data "Saved Invoices" Trash` so the new code can never overwrite the data folders.
 4. Restores from the temp backup as a belt-and-suspenders step, even though step 3 already excluded them.
 5. Verifies the version actually changed; warns if not.
@@ -11037,7 +11056,7 @@ finally closed.
   `GET /api/health` endpoint returns the last 4 KB of the log so the UI
   can surface a banner. `uncaughtException` and `unhandledRejection`
   handlers log instead of silently dying.
-- 🟡 **I7 — SIGINT/SIGTERM graceful shutdown.** `Stop FreeGSTBill.bat`
+- 🟡 **I7 — SIGINT/SIGTERM graceful shutdown.** `Stop VBill.bat`
   uses `taskkill /f`, which can interrupt a sync write mid-flight and
   corrupt JSON. Server now traps SIGINT/SIGTERM, calls `server.close()`
   with a 3-second grace window for in-flight requests, then exits.
@@ -11101,7 +11120,7 @@ finally closed.
   `find(p => p.id === item.productId)`; React unmounts the
   InvoiceGenerator on Back, so the ref resets. Audit was on a slightly
   earlier version. Leaving as-is.
-- **B8 — `Start FreeGSTBill.bat` reads `port.txt` before probe.** Real
+- **B8 — `Start VBill.bat` reads `port.txt` before probe.** Real
   bug, but the .bat fix needs Windows testing in a VM to verify the
   rewrite doesn't break the auto-launch. Punting.
 - **I9 — Recurring invoices auto-fire when app is closed.** Needs a

@@ -34,7 +34,7 @@ ok(!isPdfBytes(Buffer.from('MZ\x90\x00 not a pdf')) && !isPdfBytes(Buffer.from('
 ok(PDF_CLIP_MAX === 25 * 1024 * 1024, 'size cap 25 MB', PDF_CLIP_MAX);
 
 // --- old files cleaned
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fgsb-share-test-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-share-test-'));
 const oldF = path.join(dir, 'old.pdf'), newF = path.join(dir, 'new.pdf');
 fs.writeFileSync(oldF, '%PDF-old'); fs.writeFileSync(newF, '%PDF-new');
 const twoDaysAgo = new Date(Date.now() - 2 * 24 * 3600 * 1000);
@@ -46,9 +46,9 @@ fs.rmSync(dir, { recursive: true, force: true });
 // --- clipboard commands: the path only in the environment
 const file = 'C:\\Temp\\a b\'; Remove-Item x.pdf';
 const win = clipboardCommand('win32', file);
-ok(win.cmd === 'powershell.exe' && win.args.join(' ').includes('Set-Clipboard -LiteralPath $env:FGSB_CLIP_FILE') && !win.args.join(' ').includes(file) && win.env.FGSB_CLIP_FILE === file, 'Windows: Set-Clipboard, path via env', JSON.stringify(win));
+ok(win.cmd === 'powershell.exe' && win.args.join(' ').includes('Set-Clipboard -LiteralPath $env:VBILL_CLIP_FILE') && !win.args.join(' ').includes(file) && win.env.VBILL_CLIP_FILE === file, 'Windows: Set-Clipboard, path via env', JSON.stringify(win));
 const mac = clipboardCommand('darwin', '/tmp/a.pdf');
-ok(mac.cmd === 'osascript' && mac.args[1].includes('system attribute "FGSB_CLIP_FILE"') && !mac.args[1].includes('/tmp/a.pdf'), 'Mac: osascript, path via env', JSON.stringify(mac));
+ok(mac.cmd === 'osascript' && mac.args[1].includes('system attribute "VBILL_CLIP_FILE"') && !mac.args[1].includes('/tmp/a.pdf'), 'Mac: osascript, path via env', JSON.stringify(mac));
 const lin = clipboardCommand('linux', '/tmp/a b.pdf');
 ok(lin.cmd === 'xclip' && lin.args.includes('text/uri-list') && /^file:\/\/\/.*tmp\/a%20b\.pdf\r\n$/.test(lin.input), 'Linux: xclip with a file URI', JSON.stringify(lin));
 

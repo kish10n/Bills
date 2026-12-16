@@ -15,7 +15,7 @@ import { toast } from './Toast';
 // Empty means as before: the last one used (or, for the due date, 15 days
 // for a freelancer and none for others).
 const readLocal = () => {
-  try { return JSON.parse(localStorage.getItem('freegstbill_invoiceOptions') || '{}')[START_KEY] || {}; } catch { return {}; }
+  try { return JSON.parse(localStorage.getItem('vbill_invoiceOptions') || '{}')[START_KEY] || {}; } catch { return {}; }
 };
 
 export default function InvoiceStartSettings({ country }) {

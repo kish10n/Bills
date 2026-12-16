@@ -1,8 +1,8 @@
 #!/bin/sh
-# Free GST Billing - one-line install, update and repair for macOS and Linux.
+# V-Bill - one-line install, update and repair for macOS and Linux.
 #
 #   Open Terminal, paste this line, press Return:
-#   curl -fsSL https://raw.githubusercontent.com/IamRamgarhia/Free-GST-Billing-Software/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/kish10n/Bills/main/install.sh | bash
 #
 # v1.10.83 - a file curl fetches carries no quarantine mark, so macOS
 # Gatekeeper shows no warning; and the release ZIP now carries its own
@@ -12,29 +12,29 @@
 # official build from nodejs.org is put inside the app folder (no sudo).
 #
 # To remove the app (it asks before deleting any data):
-#   curl -fsSL https://raw.githubusercontent.com/IamRamgarhia/Free-GST-Billing-Software/main/install.sh | bash -s -- --uninstall
+#   curl -fsSL https://raw.githubusercontent.com/kish10n/Bills/main/install.sh | bash -s -- --uninstall
 #
 # Settings (environment variables, set for the shell that runs this):
-#   FREEGSTBILL_DIR   install into (or update) this folder
-#   FREEGSTBILL_ZIP   use this local release ZIP instead of downloading
-#   FREEGSTBILL_TEST  a folder: icons are made there instead of in Applications
+#   VBILL_DIR   install into (or update) this folder
+#   VBILL_ZIP   use this local release ZIP instead of downloading
+#   VBILL_TEST  a folder: icons are made there instead of in Applications
 #                     or the menu, backups go there, nothing is asked and the
 #                     app window is not opened (for testing)
-#   FREEGSTBILL_PORT  the first port a NEW install tries (default 47371)
+#   VBILL_PORT  the first port a NEW install tries (default 47371)
 #
 # Plain POSIX sh, so `| sh` works on NAS images without bash. ASCII only.
 # Everything is inside main(), so a download cut off half way runs nothing.
 
 set -eu
 
-ZIP_URL='https://github.com/IamRamgarhia/Free-GST-Billing-Software/releases/latest/download/Free-GST-Billing.zip'
+ZIP_URL='https://github.com/kish10n/Bills/releases/latest/download/V-Bill.zip'
 # v1.10.86 - Node.js 26 LTS (supported to about April 2029). It needs macOS
 # 13.5 or newer and has no 32-bit ARM build: those computers get Node.js 22
 # (supported to April 2027) instead - see pick_node_version.
 NODE_VERSION=v26.13.1
 NODE_OLDER=v22.23.5
 NEED_FREE_MB=600
-TEST=${FREEGSTBILL_TEST:-}
+TEST=${VBILL_TEST:-}
 OS=$(uname -s)
 ARCH=$(uname -m)
 WORK=''
@@ -132,7 +132,7 @@ stop_app() {
 
 backup_data() {
   [ -n "$(ls -A "$SYS/data" 2>/dev/null)" ] || return 0
-  if [ -n "$TEST" ]; then home_dir="$TEST/Backups"; else home_dir="$HOME/Documents/FreeGSTBill Backups"; fi
+  if [ -n "$TEST" ]; then home_dir="$TEST/Backups"; else home_dir="$HOME/Documents/V-Bill Backups"; fi
   mkdir -p "$home_dir" || fail "Could not create $home_dir for the backup." 'Check the free space, then run the install line again.'
   BACKUP="$home_dir/pre-update-$(date +%Y-%m-%d_%H-%M-%S).tar.gz"
   tar -czf "$BACKUP" -C "$SYS" data || fail 'The backup of your data failed, so nothing was changed.' 'Check the free space, then run the install line again.'
@@ -177,7 +177,7 @@ JS
 }
 
 make_mac_app() {
-  if [ -n "$TEST" ]; then APP="$TEST/Free GST Billing.app"; else APP="$HOME/Applications/Free GST Billing.app"; fi
+  if [ -n "$TEST" ]; then APP="$TEST/V-Bill.app"; else APP="$HOME/Applications/V-Bill.app"; fi
   rm -rf "$APP"
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
   printf '#!/bin/sh\nexec /bin/sh "%s/open-app.sh"\n' "$SYS" > "$APP/Contents/MacOS/launch"
@@ -185,7 +185,7 @@ make_mac_app() {
   icon=''
   png="$SYS/dist/icons/icon-512.png"
   if [ -f "$png" ] && command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then
-    set_dir=$(mktemp -d "${TMPDIR:-/tmp}/fgsb-icon.XXXXXX")/AppIcon.iconset
+    set_dir=$(mktemp -d "${TMPDIR:-/tmp}/vbill-icon.XXXXXX")/AppIcon.iconset
     mkdir -p "$set_dir"
     for s in 16 32 128 256 512; do
       sips -z "$s" "$s" "$png" --out "$set_dir/icon_${s}x${s}.png" >/dev/null 2>&1 || true
@@ -198,9 +198,9 @@ make_mac_app() {
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Free GST Billing</string>
-<key>CFBundleDisplayName</key><string>Free GST Billing</string>
-<key>CFBundleIdentifier</key><string>com.dicecodes.freegstbilling</string>
+<key>CFBundleName</key><string>V-Bill</string>
+<key>CFBundleDisplayName</key><string>V-Bill</string>
+<key>CFBundleIdentifier</key><string>com.codegravy.vbill</string>
 <key>CFBundleExecutable</key><string>launch</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string>
@@ -216,17 +216,17 @@ PLIST
 }
 
 autostart_file() {
-  if [ "$OS" = Darwin ]; then printf '%s\n' "$HOME/Library/LaunchAgents/com.dicecodes.freegstbilling.plist"
-  else printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/free-gst-billing.desktop"; fi
+  if [ "$OS" = Darwin ]; then printf '%s\n' "$HOME/Library/LaunchAgents/com.codegravy.vbill.plist"
+  else printf '%s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/v-bill.desktop"; fi
 }
-menu_file() { printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/applications/free-gst-billing.desktop"; }
+menu_file() { printf '%s\n' "${XDG_DATA_HOME:-$HOME/.local/share}/applications/v-bill.desktop"; }
 
 write_desktop_entry() { # file
   mkdir -p "$(dirname "$1")"
   cat > "$1" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Free GST Billing
+Name=V-Bill
 Comment=GST invoices and billing, on this computer
 Exec=/bin/sh "$SYS/open-app.sh"
 Icon=$SYS/dist/icons/icon-512.png
@@ -244,7 +244,7 @@ add_autostart() {
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>Label</key><string>com.dicecodes.freegstbilling</string>
+<key>Label</key><string>com.codegravy.vbill</string>
 <key>ProgramArguments</key><array><string>/bin/sh</string><string>$SYS/open-app.sh</string></array>
 <key>RunAtLoad</key><true/>
 </dict></plist>
@@ -260,16 +260,16 @@ add_to_dock() {
 }
 
 install_app() {
-  printf '\n  Free GST Billing - install or update\n\n'
+  printf '\n  V-Bill - install or update\n\n'
 
   # --- [1/4] ---------------------------------------------------------------
   step '[1/4] Checking this computer'
-  case "$OS" in Darwin | Linux) ;; *) fail "This computer ($OS) is not supported by this installer." 'Use the ZIP download instead: https://dicecodes.com/free-gst-software-documentation/install.html' ;; esac
+  case "$OS" in Darwin | Linux) ;; *) fail "This computer ($OS) is not supported by this installer." 'Use the ZIP download instead: https://github.com/kish10n/Bills/install.html' ;; esac
   if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
     fail 'Neither curl nor wget is installed.' 'Install curl (Debian / Ubuntu: sudo apt install curl), then run the install line again.'
   fi
   if ! { mkdir -p "$DIR" 2>/dev/null && touch "$DIR/.write-test.$$" 2>/dev/null && rm -f "$DIR/.write-test.$$"; }; then
-    fail "This folder cannot be written to: $DIR" 'To install somewhere else, put FREEGSTBILL_DIR=/another/folder just before "bash" in the install line.'
+    fail "This folder cannot be written to: $DIR" 'To install somewhere else, put VBILL_DIR=/another/folder just before "bash" in the install line.'
   fi
   SYS=$(CDPATH='' cd -- "$DIR" && pwd -P)/_system
   free_mb=$(df -Pk "$DIR" 2>/dev/null | awk 'NR == 2 { print int($4 / 1024) }')
@@ -280,14 +280,14 @@ install_app() {
   PLATFORM=''
   [ -n "$NODE" ] || PLATFORM=$(node_platform)
   [ -z "$PLATFORM" ] || pick_node_version "$PLATFORM"
-  if { [ -z "${FREEGSTBILL_ZIP:-}" ] || [ -n "$PLATFORM" ]; } && ! online; then
+  if { [ -z "${VBILL_ZIP:-}" ] || [ -n "$PLATFORM" ]; } && ! online; then
     fail 'This computer cannot reach github.com.' 'Check the internet connection (open any website), then run the install line again.'
   fi
   IS_UPDATE=''
   [ -f "$SYS/server.js" ] && IS_UPDATE=1
   rm -rf "$DIR"/.install-tmp.* 2>/dev/null || true   # left by an interrupted run
   ok
-  [ -z "$IS_UPDATE" ] || printf '        Found Free GST Billing in %s - updating it. Your data stays as it is.\n' "$DIR"
+  [ -z "$IS_UPDATE" ] || printf '        Found V-Bill in %s - updating it. Your data stays as it is.\n' "$DIR"
 
   # --- [2/4] ---------------------------------------------------------------
   # Inside the app folder, so the files are moved into place, not copied.
@@ -318,11 +318,11 @@ install_app() {
     node_ok "$NODE" || fail 'The downloaded Node.js does not run on this computer.' 'Install Node.js 18 or newer yourself (https://nodejs.org), then run the install line again.'
   fi
   PATH="$(dirname "$NODE"):$PATH"; export PATH
-  if [ -n "${FREEGSTBILL_ZIP:-}" ]; then
-    printf '        Free GST Billing: using %s\n' "$FREEGSTBILL_ZIP"
-    cp "$FREEGSTBILL_ZIP" "$WORK/app.zip" || fail "Could not read $FREEGSTBILL_ZIP" 'Check the path.'
+  if [ -n "${VBILL_ZIP:-}" ]; then
+    printf '        V-Bill: using %s\n' "$VBILL_ZIP"
+    cp "$VBILL_ZIP" "$WORK/app.zip" || fail "Could not read $VBILL_ZIP" 'Check the path.'
   else
-    printf '        Free GST Billing (about 25 MB):\n'
+    printf '        V-Bill (about 25 MB):\n'
     download "$ZIP_URL" "$WORK/app.zip" || fail 'The app could not be downloaded from GitHub.' 'Check the internet connection, then run the install line again.'
   fi
 
@@ -332,7 +332,7 @@ install_app() {
     || fail "The download could not be unpacked ($(tail -n 1 "$WORK/unpack.err")). It may be damaged, or the disk is full." 'Run the install line again.'
   NEW_SYS=$(find "$WORK/unpacked" -maxdepth 2 -type d -name _system | head -n 1)
   if [ -z "$NEW_SYS" ] || [ ! -f "$NEW_SYS/server.js" ] || [ ! -f "$NEW_SYS/node_modules/express/package.json" ]; then
-    fail 'The download is not a complete Free GST Billing package.' 'Run the install line again. If it happens again: https://github.com/IamRamgarhia/Free-GST-Billing-Software/issues'
+    fail 'The download is not a complete V-Bill package.' 'Run the install line again. If it happens again: https://github.com/kish10n/Bills/issues'
   fi
   BACKUP=''
   [ -z "$IS_UPDATE" ] || backup_data
@@ -349,7 +349,7 @@ install_app() {
     case "$name" in data | 'Saved Invoices' | Trash | node | node-dir.txt) continue ;; esac
     [ -e "$NEW_SYS/$name" ] || rm -rf "${SYS:?}/$name"
   done
-  for f in "$DIR"/'Free GST Billing - '* "$DIR/READ ME FIRST.txt"; do
+  for f in "$DIR"/'V-Bill - '* "$DIR/READ ME FIRST.txt"; do
     [ -f "$f" ] || continue
     [ -e "$(dirname "$NEW_SYS")/$(basename "$f")" ] || rm -f "$f"
   done
@@ -364,7 +364,7 @@ install_app() {
     if [ -f "$f" ]; then cp -f "$f" "$DIR/"; fi
   done
   mkdir -p "$SYS/data"
-  if [ -n "${FREEGSTBILL_PORT:-}" ] && [ ! -f "$SYS/data/port.txt" ]; then printf '%s\n' "$FREEGSTBILL_PORT" > "$SYS/data/port.txt"; fi
+  if [ -n "${VBILL_PORT:-}" ] && [ ! -f "$SYS/data/port.txt" ]; then printf '%s\n' "$VBILL_PORT" > "$SYS/data/port.txt"; fi
   if [ -n "$PLATFORM" ]; then
     rm -rf "$SYS/node"
     mv "$WORK/node-$NODE_VERSION-$PLATFORM" "$SYS/node"
@@ -384,36 +384,36 @@ install_app() {
     make_mac_app
   else
     menu=$(menu_file)
-    [ -z "$TEST" ] || menu="$TEST/applications/free-gst-billing.desktop"
+    [ -z "$TEST" ] || menu="$TEST/applications/v-bill.desktop"
     write_desktop_entry "$menu"
   fi
   ok
   if [ -z "$IS_UPDATE" ]; then
-    if [ "$OS" = Darwin ] && ask 'Add Free GST Billing to the Dock?'; then add_to_dock; fi
-    if ask 'Open Free GST Billing by itself when this computer starts?'; then
+    if [ "$OS" = Darwin ] && ask 'Add V-Bill to the Dock?'; then add_to_dock; fi
+    if ask 'Open V-Bill by itself when this computer starts?'; then
       add_autostart
       printf '        It will open by itself when this computer starts.\n'
     fi
   fi
 
-  printf '\n  Done! Opening Free GST Billing...\n'
+  printf '\n  Done! Opening V-Bill...\n'
   sh "$SYS/open-app.sh" || true
   if [ "$OS" = Darwin ]; then
-    printf '\n  Next time, click the Free GST Billing icon (in Launchpad, or in Applications in your home folder).\n\n'
+    printf '\n  Next time, click the V-Bill icon (in Launchpad, or in Applications in your home folder).\n\n'
   else
-    printf '\n  Next time, open Free GST Billing from your applications menu.\n\n'
+    printf '\n  Next time, open V-Bill from your applications menu.\n\n'
   fi
 }
 
 uninstall_app() {
-  [ -f "$DIR/_system/server.js" ] || fail "Free GST Billing is not installed in $DIR." 'Nothing was changed.'
+  [ -f "$DIR/_system/server.js" ] || fail "V-Bill is not installed in $DIR." 'Nothing was changed.'
   SYS=$(CDPATH='' cd -- "$DIR" && pwd -P)/_system
-  printf '\n  Removing Free GST Billing from %s\n' "$DIR"
+  printf '\n  Removing V-Bill from %s\n' "$DIR"
   stop_app
   if [ -z "$TEST" ]; then
-    rm -rf "$HOME/Applications/Free GST Billing.app" "$(menu_file)" "$(autostart_file)"
+    rm -rf "$HOME/Applications/V-Bill.app" "$(menu_file)" "$(autostart_file)"
   else
-    rm -rf "$TEST/Free GST Billing.app" "$TEST/applications" "$TEST/autostart"
+    rm -rf "$TEST/V-Bill.app" "$TEST/applications" "$TEST/autostart"
   fi
   # The program goes; the books stay unless the user says otherwise.
   for entry in "$SYS"/* "$SYS"/.[!.]*; do
@@ -422,9 +422,9 @@ uninstall_app() {
     rm -rf "$entry"
   done
   # Only the app's own files beside _system: the folder may be one the user
-  # chose (FREEGSTBILL_DIR, a NAS share) with their own files in it. The same
+  # chose (VBILL_DIR, a NAS share) with their own files in it. The same
   # rule as uninstall-unix.sh.
-  for entry in "$DIR"/'Free GST Billing - '* "$DIR/READ ME FIRST.txt"; do
+  for entry in "$DIR"/'V-Bill - '* "$DIR/READ ME FIRST.txt"; do
     [ -e "$entry" ] && rm -rf "$entry"
   done
   printf '  The app and its icons are removed.\n'
@@ -450,13 +450,13 @@ uninstall_app() {
 }
 
 main() {
-  if [ "$OS" = Darwin ]; then default_dir="$HOME/Applications/Free GST Billing"
-  else default_dir="${XDG_DATA_HOME:-$HOME/.local/share}/free-gst-billing"; fi
-  DIR=${FREEGSTBILL_DIR:-$default_dir}
+  if [ "$OS" = Darwin ]; then default_dir="$HOME/Applications/V-Bill"
+  else default_dir="${XDG_DATA_HOME:-$HOME/.local/share}/v-bill"; fi
+  DIR=${VBILL_DIR:-$default_dir}
   # A copy unzipped by hand, with invoices in it, is updated rather than
   # starting a second, empty one next to it (ERR-038).
-  if [ -z "${FREEGSTBILL_DIR:-}" ] && [ ! -f "$DIR/_system/server.js" ]; then
-    for c in "$HOME/Free-GST-Billing" "$HOME/Documents/Free-GST-Billing" "$HOME/Desktop/Free-GST-Billing" "$HOME/Downloads/Free-GST-Billing"; do
+  if [ -z "${VBILL_DIR:-}" ] && [ ! -f "$DIR/_system/server.js" ]; then
+    for c in "$HOME/V-Bill" "$HOME/Documents/V-Bill" "$HOME/Desktop/V-Bill" "$HOME/Downloads/V-Bill"; do
       if [ -f "$c/_system/server.js" ] && [ -n "$(ls -A "$c/_system/data" 2>/dev/null)" ]; then DIR=$c; break; fi
     done
   fi

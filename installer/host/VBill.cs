@@ -1,6 +1,6 @@
-// Free GST Billing - the app's own window (Windows Setup only, v1.10.84).
+// V-Bill - the app's own window (Windows Setup only, v1.10.84).
 //
-// "Free GST Billing.exe" in the program folder: a small WinForms window with
+// "V-Bill.exe" in the program folder: a small WinForms window with
 // WebView2 (the Edge engine every Windows 10/11 has) showing the app, so an
 // installed copy looks and behaves like a program, not like Edge. The ZIP
 // version does not have it.
@@ -15,7 +15,7 @@
 //     Edge's app window as before, else the default browser.
 //   - One window per program folder; a second start brings it forward.
 //   - Window place and size, and the WebView2 profile, are kept in
-//     %LOCALAPPDATA%\Free GST Billing (test mode: <test folder>\LocalAppData\...),
+//     %LOCALAPPDATA%\V-Bill (test mode: <test folder>\LocalAppData\...),
 //     never in Documents (ERR-082) or the program folder.
 //   - An update renames this exe and its DLLs while the window is open (Windows
 //     allows that for a running program) and installs the new ones; the page
@@ -33,10 +33,10 @@
 //   - Jump list (right-click the taskbar / Start icon): New Invoice, Dashboard,
 //     Clients, Reports = "/view=<screen>", the app's own ?view=; a running
 //     window is sent there (open-view.txt + the "-show" event).
-//   - Named events per program folder, "Local\FreeGSTBillingHost-<hash>-show",
+//   - Named events per program folder, "Local\VBillHost-<hash>-show",
 //     "-close" (uninstall: stop-app.ps1 -CloseWindow) and "-quit".
-//   - FGSB_HOST_SMOKE=<file> (tests): load the app, open Settings, write what was
-//     seen to <file> and close. FGSB_HOST_TRACE=<file>: tray events, one a line.
+//   - VBILL_HOST_SMOKE=<file> (tests): load the app, open Settings, write what was
+//     seen to <file> and close. VBILL_HOST_TRACE=<file>: tray events, one a line.
 
 using System;
 using System.Collections.Generic;
@@ -88,14 +88,14 @@ static class Program
         AppDir = Path.GetDirectoryName(Application.ExecutablePath);
         string testRoot = ReadTestRoot();
         DataDir = testRoot != null
-            ? Path.Combine(testRoot, "LocalAppData", "Free GST Billing")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Free GST Billing");
+            ? Path.Combine(testRoot, "LocalAppData", "V-Bill")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "V-Bill");
         // The same id is on the Setup's shortcuts ([Icons] AppUserModelID), so a
         // pinned taskbar icon is this program with its own icon.
-        Aumid = testRoot != null ? "DiceCodes.FreeGSTBilling.Test" : "DiceCodes.FreeGSTBilling";
-        SmokeFile = Environment.GetEnvironmentVariable("FGSB_HOST_SMOKE");
+        Aumid = testRoot != null ? "Codegravy Infotech.VBill.Test" : "Codegravy Infotech.VBill";
+        SmokeFile = Environment.GetEnvironmentVariable("VBILL_HOST_SMOKE");
         if (SmokeFile == "") SmokeFile = null;
-        TraceFile = Environment.GetEnvironmentVariable("FGSB_HOST_TRACE");
+        TraceFile = Environment.GetEnvironmentVariable("VBILL_HOST_TRACE");
         if (TraceFile == "") TraceFile = null;
         bool tray = false;
         string view = null; // "/view=clients": that screen (the jump list), the app's own ?view=
@@ -110,7 +110,7 @@ static class Program
         SetCurrentProcessExplicitAppUserModelID(Aumid);
 
         bool first;
-        string name = @"Local\FreeGSTBillingHost-" + Hash(AppDir.ToLowerInvariant());
+        string name = @"Local\VBillHost-" + Hash(AppDir.ToLowerInvariant());
         using (Mutex one = new Mutex(true, name, out first))
         {
             if (!first)
@@ -234,13 +234,13 @@ static class Program
     }
 
     // A Setup (an update) or its uninstaller is at work: never start the
-    // server under it. (SetupMutex=FreeGSTBillingSetup in the .iss.)
+    // server under it. (SetupMutex=VBillSetup in the .iss.)
     public static bool SetupRunning()
     {
         try
         {
             Mutex m;
-            if (!Mutex.TryOpenExisting("FreeGSTBillingSetup", out m)) return false;
+            if (!Mutex.TryOpenExisting("VBillSetup", out m)) return false;
             m.Dispose();
             return true;
         }
@@ -308,7 +308,7 @@ static class Program
     {
         Smoke("mode=fallback\r\nwhy=" + why + "\r\n");
         try { Process.Start(Launcher("-AppWindow -Hidden")); }
-        catch (Exception e) { MessageBox.Show("Free GST Billing could not start: " + e.Message, "Free GST Billing", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception e) { MessageBox.Show("V-Bill could not start: " + e.Message, "V-Bill", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 
     // Runs the launcher; returns { url or null, everything it printed }.
@@ -378,16 +378,16 @@ class MainForm : Form
     public MainForm(string runtime, string eventName)
     {
         this.runtime = runtime;
-        Text = "Free GST Billing";
+        Text = "V-Bill";
         BackColor = Splash.Back;
         try { Icon = new Icon(Path.Combine(Program.AppDir, "app-icon.ico")); } catch (Exception) { }
         // The icon near the clock: click = the window; right-click = Open / Quit.
         tray.Icon = Icon;
-        tray.Text = "Free GST Billing";
+        tray.Text = "V-Bill";
         ContextMenuStrip menu = new ContextMenuStrip();
         ToolStripItem version = menu.Items.Add(VersionText());
         version.Enabled = false;
-        ToolStripItem open = menu.Items.Add("Open Free GST Billing", null, delegate { ShowFromTray(); });
+        ToolStripItem open = menu.Items.Add("Open V-Bill", null, delegate { ShowFromTray(); });
         open.Font = new Font(open.Font, FontStyle.Bold);
         menu.Items.Add("Check for updates", null, delegate { CheckForUpdates(); });
         menu.Items.Add("Open books folder", null, delegate { OpenBooksFolder(); });
@@ -479,7 +479,7 @@ class MainForm : Form
             Program.Trace("hidden");
             if (!File.Exists(tipFile))
             {
-                tray.ShowBalloonTip(8000, "Free GST Billing", "Free GST Billing is still running. Click the icon near the clock to open it.", ToolTipIcon.Info);
+                tray.ShowBalloonTip(8000, "V-Bill", "V-Bill is still running. Click the icon near the clock to open it.", ToolTipIcon.Info);
                 try { Directory.CreateDirectory(Program.DataDir); File.WriteAllText(tipFile, DateTime.Now.ToString("s")); } catch (Exception) { }
                 Program.Trace("tip");
             }
@@ -537,10 +537,10 @@ class MainForm : Form
         try
         {
             Match m = Regex.Match(File.ReadAllText(Path.Combine(Program.AppDir, "package.json")), "\"version\"\\s*:\\s*\"([^\"]+)\"");
-            if (m.Success) return "Free GST Billing " + m.Groups[1].Value;
+            if (m.Success) return "V-Bill " + m.Groups[1].Value;
         }
         catch (Exception) { }
-        return "Free GST Billing";
+        return "V-Bill";
     }
 
     // Script for the app's page; kept until the page is there.
@@ -575,8 +575,8 @@ class MainForm : Form
     // The app's own backup (Control Panel > Backup Data: backup-windows.ps1 through the server).
     async void BackupNow()
     {
-        if (origin.Length == 0) { tray.ShowBalloonTip(6000, "Free GST Billing", "The app is still starting. Try again in a moment.", ToolTipIcon.Info); return; }
-        tray.ShowBalloonTip(4000, "Free GST Billing", "Making a backup of your books...", ToolTipIcon.Info);
+        if (origin.Length == 0) { tray.ShowBalloonTip(6000, "V-Bill", "The app is still starting. Try again in a moment.", ToolTipIcon.Info); return; }
+        tray.ShowBalloonTip(4000, "V-Bill", "Making a backup of your books...", ToolTipIcon.Info);
         string o = origin;
         string said = await Task.Run(() =>
         {
@@ -607,7 +607,7 @@ class MainForm : Form
             catch (Exception ex) { return "The backup did not work: " + ex.Message; }
         });
         Program.Trace("backup " + said);
-        tray.ShowBalloonTip(10000, "Free GST Billing", said, ToolTipIcon.Info);
+        tray.ShowBalloonTip(10000, "V-Bill", said, ToolTipIcon.Info);
     }
 
     async void OnHealthTick(object sender, EventArgs e)
@@ -647,7 +647,7 @@ class MainForm : Form
             healthMisses = 0;
             Program.Trace("repair skipped: the server is busy, not stopped");
             if ((DateTime.Now - busySince).TotalMinutes >= 3)
-                Problem("Free GST Billing is not answering. Wait a minute, or right-click its icon near the clock, choose Quit, and open it again. Your books are safe.");
+                Problem("V-Bill is not answering. Wait a minute, or right-click its icon near the clock, choose Quit, and open it again. Your books are safe.");
             return;
         }
         busySince = DateTime.MinValue;
@@ -806,19 +806,19 @@ class MainForm : Form
             a.Handled = true;
             CoreWebView2Notification n = a.Notification;
             lastNote = n;
-            tray.ShowBalloonTip(10000, n.Title.Length > 0 ? n.Title : "Free GST Billing", n.Body.Length > 0 ? n.Body : " ", ToolTipIcon.Info);
+            tray.ShowBalloonTip(10000, n.Title.Length > 0 ? n.Title : "V-Bill", n.Body.Length > 0 ? n.Body : " ", ToolTipIcon.Info);
             try { n.ReportShown(); } catch (Exception) { }
             Program.Trace("notify " + n.Title);
         };
         core.ProcessFailed += delegate (object o, CoreWebView2ProcessFailedEventArgs a)
         {
-            if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) Problem("The window's web engine stopped. Close this window and open Free GST Billing again.");
+            if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) Problem("The window's web engine stopped. Close this window and open V-Bill again.");
             else if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited)
             {
                 // Review L2: a page that crashes every time is not reloaded for ever.
                 if ((DateTime.Now - lastRenderCrash).TotalMinutes > 5) renderCrashes = 0;
                 lastRenderCrash = DateTime.Now;
-                if (++renderCrashes > 3) Problem("The app's page keeps stopping. Close this window and open Free GST Billing again.");
+                if (++renderCrashes > 3) Problem("The app's page keeps stopping. Close this window and open V-Bill again.");
                 else core.Reload();
             }
         };
@@ -827,7 +827,7 @@ class MainForm : Form
 
     static string TitleOf(string t)
     {
-        if (string.IsNullOrWhiteSpace(t) || t.StartsWith("http") || t.StartsWith("localhost")) return "Free GST Billing";
+        if (string.IsNullOrWhiteSpace(t) || t.StartsWith("http") || t.StartsWith("localhost")) return "V-Bill";
         return t;
     }
 
@@ -923,7 +923,7 @@ class MainForm : Form
         box.ScrollBars = ScrollBars.Vertical;
         box.Dock = DockStyle.Fill;
         box.Font = new Font("Segoe UI", 11f);
-        box.Text = "Free GST Billing could not start.\r\n\r\n" + text.Replace("\r\n", "\n").Replace("\n", "\r\n");
+        box.Text = "V-Bill could not start.\r\n\r\n" + text.Replace("\r\n", "\n").Replace("\n", "\r\n");
         status.Visible = false;
         web.Visible = false;
         Controls.Add(box);
@@ -965,7 +965,7 @@ class MainForm : Form
 }
 
 // The start screen, also shown over the page while the app starts again: the
-// app's icon, its name, a thin moving bar and "by DiceCodes". Light or dark
+// app's icon, its name, a thin moving bar and "by Codegravy Infotech". Light or dark
 // like the app's own theme (Settings; kept in the books folder's
 // data\local-prefs.json, light when not set) and the app's own background,
 // so there is no flash. The logo is read into memory (never left open), so an
@@ -991,7 +991,7 @@ class Splash : Control
             }
             catch (Exception) { }
             string prefs = File.ReadAllText(Path.Combine(books, "data", "local-prefs.json"));
-            return Regex.IsMatch(prefs, "\"freegstbill_theme\"\\s*:\\s*\"dark\"");
+            return Regex.IsMatch(prefs, "\"vbill_theme\"\\s*:\\s*\"dark\"");
         }
         catch (Exception) { return false; }
     }
@@ -1030,7 +1030,7 @@ class Splash : Control
         using (Font name = new Font("Segoe UI Semibold", 18f))
         using (Font by = new Font("Segoe UI", 9f))
         {
-            const string title = "Free GST Billing";
+            const string title = "V-Bill";
             SizeF ts = g.MeasureString(title, name);
             int block = logoSize + gap1 + (int)ts.Height + gap2 + barH;
             int top = Math.Max((int)(12 * s), (Height - block) / 2 - (int)(24 * s));
@@ -1046,8 +1046,8 @@ class Splash : Control
             g.SetClip(bar);
             using (Brush b = new SolidBrush(blue)) g.FillRectangle(b, x, bar.Y, seg, barH);
             g.ResetClip();
-            SizeF bs = g.MeasureString("by DiceCodes", by);
-            using (Brush b = new SolidBrush(muted)) g.DrawString("by DiceCodes", by, b, cx - bs.Width / 2, Height - bs.Height - (int)(28 * s));
+            SizeF bs = g.MeasureString("by Codegravy Infotech", by);
+            using (Brush b = new SolidBrush(muted)) g.DrawString("by Codegravy Infotech", by, b, cx - bs.Width / 2, Height - bs.Height - (int)(28 * s));
         }
     }
 

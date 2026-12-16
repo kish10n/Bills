@@ -16,7 +16,7 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 // Said by the receipt form after a save or delete: Receipts, Clients and the
 // Dashboard read their lists again.
-export const RECEIPTS_CHANGED_EVENT = 'fgsb:receipts-changed';
+export const RECEIPTS_CHANGED_EVENT = 'vbill:receipts-changed';
 
 export const isSplitReceipt = (r) => Array.isArray(r?.allocations) && r.allocations.length > 0;
 

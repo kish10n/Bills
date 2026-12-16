@@ -8,7 +8,7 @@ export const PAID_MODES = [
   ['cash', 'Cash'], ['upi', 'UPI'], ['bank-transfer', 'Bank transfer'],
   ['cheque', 'Cheque'], ['card', 'Card'], ['other', 'Other'],
 ];
-const LAST_MODE_KEY = 'fgsb_lastPaidMode';
+const LAST_MODE_KEY = 'vbill_lastPaidMode';
 
 // v1.10.85 (#185) - the last way paid (offered first), shared with New
 // Invoice's "Received now".

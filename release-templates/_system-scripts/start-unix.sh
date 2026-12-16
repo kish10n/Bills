@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Free GST Billing — Unix start-server + open-browser.
+# V-Bill — Unix start-server + open-browser.
 set -e
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 SYSTEM_DIR="$SCRIPT_DIR"
@@ -11,9 +11,9 @@ ROOT_DIR="$( dirname "$SYSTEM_DIR" )"
 remove_if_replaced() { # old new
   if [ -f "$ROOT_DIR/$1" ] && [ -f "$ROOT_DIR/$2" ]; then rm -f "$ROOT_DIR/$1" 2>/dev/null || true; fi
 }
-remove_if_replaced "Free GST Billing.command" "Free GST Billing - MAC.command"
-remove_if_replaced "Free GST Billing.sh"      "Free GST Billing - LINUX.sh"
-remove_if_replaced "Free GST Billing.hta"     "Free GST Billing - WINDOWS.hta"
+remove_if_replaced "V-Bill.command" "V-Bill - MAC.command"
+remove_if_replaced "V-Bill.sh"      "V-Bill - LINUX.sh"
+remove_if_replaced "V-Bill.hta"     "V-Bill - WINDOWS.hta"
 
 # Resolve port from persisted file if present.
 PORT=47371

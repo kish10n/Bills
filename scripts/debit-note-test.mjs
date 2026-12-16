@@ -23,8 +23,8 @@ function eq(actual, expected, label) {
 
 // 10 reams @ 250 + 12% and 100 pens @ 10 + 18%: taxable 3500, GST 480, total 3980.
 const bill = {
-  id: 'pur_1', invoiceNumber: 'DCP/118', date: '2026-11-02', supplierName: 'DiceCodes Paper Mart', supplierGstin: '29AAAAA0000A1Z5',
-  interstate: false, costCentre: 'cc_shop', costCentreName: 'Shop', ownerGstin: '29ABCDE1234F1ZW', ownerName: 'DiceCodes',
+  id: 'pur_1', invoiceNumber: 'DCP/118', date: '2026-11-02', supplierName: 'Codegravy Infotech Paper Mart', supplierGstin: '29AAAAA0000A1Z5',
+  interstate: false, costCentre: 'cc_shop', costCentreName: 'Shop', ownerGstin: '29ABCDE1234F1ZW', ownerName: 'Codegravy Infotech',
   items: [
     { name: 'A4 Paper', hsn: '4802', quantity: 10, rate: 250, taxPercent: 12, cessPercent: 0 },
     { name: 'Gel Pen', hsn: '9608', quantity: 100, rate: 10, taxPercent: 18, cessPercent: 0 },
@@ -45,7 +45,7 @@ console.log('\n[#168] Choosing what goes back');
 const dn = { id: 'dn_1', dnNumber: 'DN/26-27/0001', ...debitNoteFromBill(bill, [], { 0: 2, 1: 10 }, { date: '2026-11-14', reason: 'Damaged' }) };
 console.log('\n[#168] The debit note');
 {
-  eq([dn.purchaseId, dn.billNumber, dn.billDate, dn.supplierName, dn.supplierGstin, dn.interstate], ['pur_1', 'DCP/118', '2026-11-02', 'DiceCodes Paper Mart', '29AAAAA0000A1Z5', false], 'Against the bill: its number, date and supplier');
+  eq([dn.purchaseId, dn.billNumber, dn.billDate, dn.supplierName, dn.supplierGstin, dn.interstate], ['pur_1', 'DCP/118', '2026-11-02', 'Codegravy Infotech Paper Mart', '29AAAAA0000A1Z5', false], 'Against the bill: its number, date and supplier');
   eq(dn.items.map((i) => [i.line, i.name, i.quantity, i.rate, i.taxPercent]), [[0, 'A4 Paper', 2, 250, 12], [1, 'Gel Pen', 10, 10, 18]], 'The returned lines at the bill\'s rates and GST');
   eq([dn.costCentre, dn.ownerGstin, dn.reason], ['cc_shop', '29ABCDE1234F1ZW', 'Damaged'], 'Same cost centre and business as the bill; the reason kept');
   eq(debitNoteTotals(dn), { taxable: 600, cgst: 39, sgst: 39, igst: 0, tax: 78, cess: 0, total: 678 }, 'Taxable 600 (500 + 100), GST 78 split CGST + SGST, total 678');

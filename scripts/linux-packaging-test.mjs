@@ -1,6 +1,6 @@
-// Unit checks for the Linux packages: the FGSB_HOME data folder (server.js)
+// Unit checks for the Linux packages: the VBILL_HOME data folder (server.js)
 // and the earlier-copy finder (packaging/linux/old-installs.mjs), which must
-// never change an earlier copy. Plain asserts; demo data only (DiceCodes).
+// never change an earlier copy. Plain asserts; demo data only (Codegravy Infotech).
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { findOldInstalls, noticeText } from '../packaging/linux/old-installs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const tmp = mkdtempSync(join(tmpdir(), 'fgsb-linux-test-'));
+const tmp = mkdtempSync(join(tmpdir(), 'vbill-linux-test-'));
 const put = (p, text = '') => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); };
 // Every file and folder under dir with its content hash and mtime.
 const snapshot = (dir) => {
@@ -31,12 +31,12 @@ const snapshot = (dir) => {
 try {
   // ---- The earlier-copy finder ----
   const home = join(tmp, 'home');
-  const oneLine = join(home, '.local', 'share', 'free-gst-billing', '_system');
+  const oneLine = join(home, '.local', 'share', 'v-bill', '_system');
   put(join(oneLine, 'server.js'), '// old');
-  put(join(oneLine, 'data', 'profile.json'), JSON.stringify({ name: 'DiceCodes', gstin: '29ABCDE1234F1ZW' }));
-  put(join(oneLine, 'data', 'bills', 'INV-1.json'), JSON.stringify({ id: 'INV-1', client: 'DiceCodes' }));
-  put(join(oneLine, 'Saved Invoices', 'DiceCodes', 'INV-1.pdf'), '%PDF-1.4 demo');
-  const unzipped = join(home, 'Downloads', 'Free-GST-Billing', '_system');
+  put(join(oneLine, 'data', 'profile.json'), JSON.stringify({ name: 'Codegravy Infotech', gstin: '29ABCDE1234F1ZW' }));
+  put(join(oneLine, 'data', 'bills', 'INV-1.json'), JSON.stringify({ id: 'INV-1', client: 'Codegravy Infotech' }));
+  put(join(oneLine, 'Saved Invoices', 'Codegravy Infotech', 'INV-1.pdf'), '%PDF-1.4 demo');
+  const unzipped = join(home, 'Downloads', 'V-Bill', '_system');
   put(join(unzipped, 'server.js'), '// old, never used');
   mkdirSync(join(unzipped, 'data', 'bills'), { recursive: true }); // empty: nothing to report
   put(join(home, '.cache', 'x', '_system', 'server.js'));           // hidden: not searched
@@ -66,15 +66,15 @@ try {
   assert.equal(execFileSync(process.execPath, [join(ROOT, 'packaging', 'linux', 'old-installs.mjs'), empty, join(tmp, 'h2')], { encoding: 'utf8' }), '');
   assert.ok(!existsSync(join(tmp, 'h2', 'OLD-BOOKS-FOUND.txt')));
 
-  // ---- FGSB_HOME: data/, Saved Invoices/ and Trash/ move together ----
-  // A relative FGSB_HOME is resolved against the working folder. The port is
+  // ---- VBILL_HOME: data/, Saved Invoices/ and Trash/ move together ----
+  // A relative VBILL_HOME is resolved against the working folder. The port is
   // preset in the new home (port.txt lives in data/ now), far from 47371-47373.
   const work = join(tmp, 'work');
   put(join(work, 'books', 'data', 'port.txt'), '47561');
   const nextToServer = () => ['data', 'Saved Invoices', 'Trash'].map((d) => existsSync(join(ROOT, d)));
   const repoBefore = nextToServer();
   const server = spawn(process.execPath, [join(ROOT, 'server.js')], {
-    cwd: work, env: { ...process.env, FGSB_HOME: 'books', FGSB_ALLOW_UNSAFE_LAN: '' }, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: work, env: { ...process.env, VBILL_HOME: 'books', VBILL_ALLOW_UNSAFE_LAN: '' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
   server.stdout.on('data', (d) => { log += d; });
@@ -89,7 +89,7 @@ try {
     assert.ok(status, `server answered (log: ${log})`);
     assert.equal(status.dataFolder, join(work, 'books', 'data'));
     assert.equal(status.installKind, 'zip', 'no install-kind.txt: the ZIP updater stays');
-    for (const d of [join('data', 'bills'), 'Saved Invoices', 'Trash']) assert.ok(existsSync(join(work, 'books', d)), `${d} is in FGSB_HOME`);
+    for (const d of [join('data', 'bills'), 'Saved Invoices', 'Trash']) assert.ok(existsSync(join(work, 'books', d)), `${d} is in VBILL_HOME`);
     assert.deepEqual(nextToServer(), repoBefore, 'no data/, Saved Invoices/ or Trash/ made next to server.js');
   } finally {
     server.kill();

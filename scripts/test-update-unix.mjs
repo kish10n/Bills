@@ -45,8 +45,8 @@ const extractZip = (zip, dest) => {
 };
 const makeZip = (parent, out) => {
   const r = process.platform === 'win32'
-    ? run(tarExe, ['-a', '-c', '-f', out, '-C', parent, 'Free-GST-Billing'])
-    : run('zip', ['-qr', out, 'Free-GST-Billing'], { cwd: parent });
+    ? run(tarExe, ['-a', '-c', '-f', out, '-C', parent, 'V-Bill'])
+    : run('zip', ['-qr', out, 'V-Bill'], { cwd: parent });
   if (r.status !== 0) throw new Error(`could not create ${out}: ${r.stderr || r.stdout}`);
 };
 
@@ -64,16 +64,16 @@ const PRELUDE = [
   'fail() { printf "FAIL\\t%s\\t%s\\n" "$1" "${2:-}" >> "$R"; }',
   'version_of() { node -p "require(\'$1/package.json\').version"; }',
   'set_version() { node -e \'const f=process.argv[1];const p=require(f);p.version=process.argv[2];require("fs").writeFileSync(f,JSON.stringify(p,null,2))\' "$1/package.json" "$2"; }',
-  'backups() { ls "$HOME/Documents/FreeGSTBill Backups" 2>/dev/null | wc -l | tr -d " "; }',
+  'backups() { ls "$HOME/Documents/V-Bill Backups" 2>/dev/null | wc -l | tr -d " "; }',
   'export HOME=/tmp/home',
 ];
 const KEEP = '\'{"id":"keep-me"}\'';
 
 const ALPINE = [...PRELUDE,
   'if command -v bash >/dev/null 2>&1; then fail "image has no bash (the NAS case)" "bash exists"; else pass "image has no bash (the NAS case)"; fi',
-  'T=/tmp/fgsb; rm -rf "$T"; mkdir -p "$T"; cd "$T"',
+  'T=/tmp/vbill; rm -rf "$T"; mkdir -p "$T"; cd "$T"',
   'if unzip -q /work/pkg.zip -d old > unzip.out 2>&1; then pass "release ZIP opens with BusyBox unzip"; else fail "release ZIP opens with BusyBox unzip" "$(head -c 300 unzip.out)"; fi',
-  'S="$T/old/Free-GST-Billing/_system"',
+  'S="$T/old/V-Bill/_system"',
   'if [ -f "$S/server.js" ]; then pass "ZIP unpacks into real folders (portable / paths)"; else fail "ZIP unpacks into real folders (portable / paths)" "$(ls old | head -n 3 | tr "\\n" " ")"; fi',
   'if [ -f "$S/update-unix.sh" ]; then pass "update-unix.sh ships inside _system/"; else fail "update-unix.sh ships inside _system/"; exit 0; fi',
   'NEWVER=$(version_of "$S")',
@@ -83,20 +83,20 @@ const ALPINE = [...PRELUDE,
   `mkdir -p "$S/data/bills" && echo ${KEEP} > "$S/data/bills/keep-me.json"`,
   '# v1.10.83 - files an older version had and the new one does not: a clean update removes them.',
   'echo old > "$S/old-script-v1.sh"; mkdir -p "$S/old-folder" "$S/Saved Invoices" && echo old > "$S/old-folder/x.js" && echo pdf > "$S/Saved Invoices/INV-1.pdf"',
-  'echo old > "$T/old/Free-GST-Billing/Free GST Billing - OLD LAUNCHER.sh"',
+  'echo old > "$T/old/V-Bill/V-Bill - OLD LAUNCHER.sh"',
   '',
   '# 1 --- a normal update',
-  'FGSB_UPDATE_ZIP=/work/pkg.zip sh "$S/update-unix.sh" > /work/alpine-1.log 2>&1; code=$?',
+  'VBILL_UPDATE_ZIP=/work/pkg.zip sh "$S/update-unix.sh" > /work/alpine-1.log 2>&1; code=$?',
   'if [ "$code" = 0 ]; then pass "1 update exits 0"; else fail "1 update exits 0" "exit $code - see alpine-1.log"; fi',
   'V=$(version_of "$S"); if [ "$V" = "$NEWVER" ]; then pass "1 installed version is now v$NEWVER"; else fail "1 installed version is now v$NEWVER" "got v$V"; fi',
   'if grep -q OLD "$S/dist/index.html"; then fail "1 app files were replaced" "dist/index.html is still the old one"; else pass "1 app files were replaced"; fi',
   `if [ "$(cat "$S/data/bills/keep-me.json")" = ${KEEP} ]; then pass "1 data/ is untouched"; else fail "1 data/ is untouched"; fi`,
-  'B=$(ls "$HOME/Documents/FreeGSTBill Backups/"pre-update-*.tar.gz 2>/dev/null | head -n 1)',
+  'B=$(ls "$HOME/Documents/V-Bill Backups/"pre-update-*.tar.gz 2>/dev/null | head -n 1)',
   'if [ -n "$B" ] && tar -tzf "$B" | grep -q "data/bills/keep-me.json"; then pass "1 data was backed up before the update"; else fail "1 data was backed up before the update" "no backup holding the data"; fi',
   'if grep -q "All [0-9]* entries extracted completely" /work/alpine-1.log; then pass "1 every file was checked against the ZIP"; else fail "1 every file was checked against the ZIP"; fi',
   'if [ ! -e "$S/.update-previous" ]; then pass "1 rollback copy removed afterwards"; else fail "1 rollback copy removed afterwards"; fi',
   'if [ ! -e "$S/old-script-v1.sh" ] && [ ! -e "$S/old-folder" ]; then pass "1 files the new version no longer has are removed"; else fail "1 files the new version no longer has are removed"; fi',
-  'if [ ! -e "$T/old/Free-GST-Billing/Free GST Billing - OLD LAUNCHER.sh" ]; then pass "1 old launchers are removed"; else fail "1 old launchers are removed"; fi',
+  'if [ ! -e "$T/old/V-Bill/V-Bill - OLD LAUNCHER.sh" ]; then pass "1 old launchers are removed"; else fail "1 old launchers are removed"; fi',
   'if [ -f "$S/Saved Invoices/INV-1.pdf" ]; then pass "1 Saved Invoices is kept"; else fail "1 Saved Invoices is kept"; fi',
   'if [ -d "$S/node_modules/express" ]; then pass "1 dependencies installed"; else fail "1 dependencies installed"; fi',
   'if grep -q "Reinstalling dependencies" /work/alpine-1.log; then fail "1 shipped packages used, npm not run"; else pass "1 shipped packages used, npm not run"; fi',
@@ -111,13 +111,13 @@ const ALPINE = [...PRELUDE,
   'pkill -f "node server.js" 2>/dev/null; sleep 1',
   '',
   '# 2 --- running it again',
-  'FGSB_UPDATE_ZIP=/work/pkg.zip sh "$S/update-unix.sh" > /work/alpine-2.log 2>&1; code=$?',
+  'VBILL_UPDATE_ZIP=/work/pkg.zip sh "$S/update-unix.sh" > /work/alpine-2.log 2>&1; code=$?',
   'if [ "$code" = 0 ] && grep -q "already the latest" /work/alpine-2.log; then pass "2 a second run reports already up to date"; else fail "2 a second run reports already up to date" "exit $code"; fi',
   'if [ "$(backups)" = 1 ]; then pass "2 a run with nothing to update makes no backup"; else fail "2 a run with nothing to update makes no backup" "$(backups) backups"; fi',
   '',
   '# 3 --- npm install fails half way: everything must be put back',
   'BEFORE=$(md5sum "$S/dist/index.html" | cut -d" " -f1)',
-  'FGSB_UPDATE_ZIP=/work/broken.zip sh "$S/update-unix.sh" > /work/alpine-3.log 2>&1; code=$?',
+  'VBILL_UPDATE_ZIP=/work/broken.zip sh "$S/update-unix.sh" > /work/alpine-3.log 2>&1; code=$?',
   'if [ "$code" != 0 ]; then pass "3 a failed install exits non-zero" "exit $code"; else fail "3 a failed install exits non-zero"; fi',
   'V=$(version_of "$S"); if [ "$V" = "$NEWVER" ]; then pass "3 the previous version is restored" "v$V"; else fail "3 the previous version is restored" "got v$V"; fi',
   '# broken.zip ships a DIFFERENT dist/index.html, so this only passes if the swap was undone.',
@@ -129,14 +129,14 @@ const ALPINE = [...PRELUDE,
   '',
   '# 4 --- a truncated download',
   'N=$(backups)',
-  'FGSB_UPDATE_ZIP=/work/truncated.zip sh "$S/update-unix.sh" > /work/alpine-4.log 2>&1; code=$?',
+  'VBILL_UPDATE_ZIP=/work/truncated.zip sh "$S/update-unix.sh" > /work/alpine-4.log 2>&1; code=$?',
   'if [ "$code" != 0 ] && grep -q "Nothing was changed" /work/alpine-4.log; then pass "4 a truncated download is refused"; else fail "4 a truncated download is refused" "exit $code"; fi',
   'V=$(version_of "$S"); if [ "$V" = "$NEWVER" ] && [ "$(backups)" = "$N" ] && [ ! -e "$S/.update-previous" ]; then pass "4 nothing was changed or backed up"; else fail "4 nothing was changed or backed up" "v$V, backups $N -> $(backups)"; fi',
   '',
   '# 5 --- never downgrade',
-  'cp -R "$T/old" "$T/newer"; SN="$T/newer/Free-GST-Billing/_system"; set_version "$SN" 99.0.0',
+  'cp -R "$T/old" "$T/newer"; SN="$T/newer/V-Bill/_system"; set_version "$SN" 99.0.0',
   'N=$(backups)',
-  'FGSB_UPDATE_ZIP=/work/pkg.zip sh "$SN/update-unix.sh" > /work/alpine-5.log 2>&1; code=$?',
+  'VBILL_UPDATE_ZIP=/work/pkg.zip sh "$SN/update-unix.sh" > /work/alpine-5.log 2>&1; code=$?',
   'if [ "$code" = 0 ] && grep -q "is newer than the latest release" /work/alpine-5.log; then pass "5 a newer install is left alone"; else fail "5 a newer install is left alone" "exit $code"; fi',
   'if [ "$(version_of "$SN")" = 99.0.0 ] && [ "$(backups)" = "$N" ]; then pass "5 no downgrade and no backup"; else fail "5 no downgrade and no backup" "v$(version_of "$SN")"; fi',
   '',
@@ -150,16 +150,16 @@ const ALPINE = [...PRELUDE,
 const SLIM = [...PRELUDE,
   'if [ "$(readlink -f /bin/sh)" = /usr/bin/dash ] || [ "$(readlink -f /bin/sh)" = /bin/dash ]; then pass "7 /bin/sh is dash"; else fail "7 /bin/sh is dash" "$(readlink -f /bin/sh)"; fi',
   'if command -v unzip >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; then fail "7 image has neither unzip nor python3"; else pass "7 image has neither unzip nor python3"; fi',
-  'T=/tmp/fgsb; mkdir -p "$T"; cp -R /work/src/Free-GST-Billing "$T/old"',
+  'T=/tmp/vbill; mkdir -p "$T"; cp -R /work/src/V-Bill "$T/old"',
   'S="$T/old/_system"; NEWVER=$(version_of "$S"); set_version "$S" 1.10.0',
   `mkdir -p "$S/data/bills" && echo ${KEEP} > "$S/data/bills/keep-me.json"`,
-  'FGSB_UPDATE_ZIP=/work/pkg.zip sh "$S/update-unix.sh" > /work/slim-7.log 2>&1; code=$?',
+  'VBILL_UPDATE_ZIP=/work/pkg.zip sh "$S/update-unix.sh" > /work/slim-7.log 2>&1; code=$?',
   'if [ "$code" != 0 ] && grep -q "apt install unzip" /work/slim-7.log; then pass "7 missing unzip is explained, with the command to fix it"; else fail "7 missing unzip is explained, with the command to fix it" "exit $code"; fi',
   'if [ "$(version_of "$S")" = 1.10.0 ] && [ "$(backups)" = 0 ]; then pass "7 nothing was changed or started"; else fail "7 nothing was changed or started"; fi',
   '',
   '# 8 --- the full update under dash',
   'if apt-get update -qq >/dev/null 2>&1 && apt-get install -y -qq --no-install-recommends unzip >/dev/null 2>&1; then pass "8 unzip installed for the dash run"; else fail "8 unzip installed for the dash run" "apt-get failed - offline?"; fi',
-  'FGSB_UPDATE_ZIP=/work/pkg.zip sh "$S/update-unix.sh" > /work/slim-8.log 2>&1; code=$?',
+  'VBILL_UPDATE_ZIP=/work/pkg.zip sh "$S/update-unix.sh" > /work/slim-8.log 2>&1; code=$?',
   'if [ "$code" = 0 ]; then pass "8 update exits 0 under dash"; else fail "8 update exits 0 under dash" "exit $code - see slim-8.log"; fi',
   'if [ "$(version_of "$S")" = "$NEWVER" ]; then pass "8 installed version is now v$NEWVER"; else fail "8 installed version is now v$NEWVER" "got v$(version_of "$S")"; fi',
   `if [ "$(cat "$S/data/bills/keep-me.json")" = ${KEEP} ] && [ "$(backups)" = 1 ]; then pass "8 data untouched and backed up"; else fail "8 data untouched and backed up"; fi`,
@@ -180,7 +180,7 @@ if (run('docker', ['version']).status !== 0) {
 // The app ZIP only: release-build/ also holds docs-v<ver>.zip (npm run
 // docs:zip), which is newer and has no app in it.
 const zipName = existsSync(OUT_DIR) && readdirSync(OUT_DIR)
-  .filter((f) => /^Free-GST-Billing-v[\d.]+\.zip$/.test(f))
+  .filter((f) => /^V-Bill-v[\d.]+\.zip$/.test(f))
   .map((f) => ({ f, t: statSync(join(OUT_DIR, f)).mtimeMs }))
   .sort((a, b) => b.t - a.t)[0]?.f;
 if (!zipName) {
@@ -188,7 +188,7 @@ if (!zipName) {
   process.exit(1);
 }
 
-const work = mkdtempSync(join(tmpdir(), 'fgsb-update-test-'));
+const work = mkdtempSync(join(tmpdir(), 'vbill-update-test-'));
 console.log(`\n  Testing update-unix.sh with ${zipName}\n`);
 try {
   const pkgZip = join(work, 'pkg.zip');
@@ -198,10 +198,10 @@ try {
   // A package that cannot install: newer, with a dependency that does not
   // exist, and a visibly different dist/index.html so a rollback is provable.
   extractZip(pkgZip, join(work, 'broken-src'));
-  const brokenSystem = join(work, 'broken-src', 'Free-GST-Billing', '_system');
+  const brokenSystem = join(work, 'broken-src', 'V-Bill', '_system');
   const pkg = JSON.parse(readFileSync(join(brokenSystem, 'package.json'), 'utf8'));
   pkg.version = '9.9.9';
-  pkg.dependencies = { ...pkg.dependencies, 'fgsb-this-package-does-not-exist': '0.0.1' };
+  pkg.dependencies = { ...pkg.dependencies, 'vbill-this-package-does-not-exist': '0.0.1' };
   writeFileSync(join(brokenSystem, 'package.json'), JSON.stringify(pkg, null, 2));
   writeFileSync(join(brokenSystem, 'dist', 'index.html'), '<!-- BROKEN PACKAGE -->');
   // v1.10.83 - release ZIPs ship node_modules, so the updater runs npm only for

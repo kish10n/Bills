@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Free GST Billing
+Name=V-Bill
 GenericName=GST Billing
 Comment=GST invoices and billing, kept on this computer
-Exec=free-gst-billing
-Icon=free-gst-billing
+Exec=v-bill
+Icon=v-bill
 Terminal=false
 Categories=Office;Finance;
 Keywords=GST;invoice;billing;bill;

@@ -8,7 +8,7 @@ import { saveClient } from '../store';
 import { businessKeyOf } from '../utils';
 import { toast } from './Toast';
 
-export const CLIENTS_CHANGED_EVENT = 'fgsb:clients-changed';
+export const CLIENTS_CHANGED_EVENT = 'vbill:clients-changed';
 
 // open: { kind: 'receipt', clientName } or { kind: 'client' }.
 export default function QuickAdd({ open, profile, onClose }) {

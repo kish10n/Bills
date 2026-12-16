@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Free GST Billing — macOS launcher.
+# V-Bill — macOS launcher.
 #
 # Double-click in Finder → macOS opens this in Terminal.app. We
 # detect state (Node? installed?) and offer a minimal menu, then
@@ -26,7 +26,7 @@ if [ -x "$SYSTEM_DIR/node/bin/node" ]; then export PATH="$SYSTEM_DIR/node/bin:$P
 clear
 echo
 echo "  ┌────────────────────────────────────────────────┐"
-echo "  │   Free GST Billing Software                    │"
+echo "  │   V-Bill                    │"
 echo "  │   Open-source · Offline-first · No signup      │"
 echo "  └────────────────────────────────────────────────┘"
 echo
