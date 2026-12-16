@@ -13,6 +13,7 @@ Keep React and Node.js in JavaScript through deployment. After launch, try TypeS
 - `npm run dev` starts Express and Vite (5173) together; Windows uses `npm run dev:win`. Vite reads the Express port from `data/port.txt` at startup; restart Vite if Express moves to another port.
 - `npm start` builds (`vite build` into `dist/`) then runs `node server.js`. `npm run build` runs `prebuild` to bundle Tesseract OCR assets into ignored `public/tesseract/` before Vite builds.
 - `npm run lint` = `eslint .`.
+- CI (`.github/workflows/ci.yml`) runs lint, unit tests, build, and the design rules on push and PR. `node tests/design-check.mjs` without `--rules` also compares pixel baselines, which only match on the machine that created them.
 - `npm test` runs `test:unit`, a long chain of Node scripts. Run one directly: `node scripts/tax-test.mjs` (plain assertion scripts) or `node --test scripts/business-settings-test.mjs` (`node:test` scripts).
 - `npm run test:design` checks spacing and screenshot baselines for main screens at 1366x768 and 390x844; it needs `dist/` or `APP_URL`. Fix spacing failures in `src/index.css`, not by loosening the check. Use `npm run test:design -- --update` only for intended changes to `tests/design-baseline/`.
 - `npm run test:upgrade` checks that books created by the previous release still open; update `OLD_TAG` in `scripts/upgrade-check.mjs` after a release. `npm run test:install` installs Playwright Firefox.

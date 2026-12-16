@@ -1,0 +1,26 @@
+# V-Bill backlog
+# [x] done, [ ] open. Detail lives in a work order under
+# ~/.opencode/plan/Bills/ and a spec under docs/superpowers/specs/.
+
+## Done
+- [x] Separate bill sequences for GST and non-GST: pick the document type — Tax Invoice (INV) or Bill of Supply (BOS) — each already has its own counter per business.
+- [x] Several firms share one product list and one supplier list, each with its own bill sequence.
+- [x] A cancelled bill stays in the invoice table, in its own filter tab; nothing is discarded.
+- [x] The product list prints or exports as PDF (Inventory → Print).
+
+## Now
+- [ ] CI: lint, unit tests, build, and design rules on push and PR (work order: ci-checks).
+
+## Next
+- [ ] Rename to V-Bill and credit "Developed by Codegravy Infotech" — deep rename of visible strings, app home folder, backup folder, URL scheme, installers.
+- [ ] Dispatch state on an invoice (not dispatched / ready / dispatched) and a "ready to dispatch" list.
+- [ ] Refuse to issue an invoice for more stock than there is; decide what happens to the oversell case.
+- [ ] Product image, required when adding a product; then a catalog PDF with the images.
+- [ ] Code cleanup, limited to code this backlog already touches.
+
+## Later
+- [ ] Staff logins and roles: owner, billing, purchase entry, dispatch; enforced on the server.
+- [ ] Dispatcher screen limited to customer name, address, quantity, product name, phone, transporter and vehicle number.
+- [ ] Changing a price on an invoice needs an owner permission (waits for roles).
+- [ ] Telegram bot posting current stock to a channel.
+- [ ] Run on a spare PC as the always-on host, with the books kept locally.

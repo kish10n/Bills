@@ -31,6 +31,8 @@ npm run docs:zip         # the docs site, zipped with "/" paths (never Compress-
 npm run release:check    # everything below marked [auto]
 ```
 
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, unit tests, build, and the design rules on every push and pull request. It runs the design rules only — the pixel baselines stay local to the machine that rendered them — so the job passes on any OS.
+
 `release:check` must end with **"All automated checks passed"**. It checks:
 
 - [auto] package.json, package-lock.json and docs-site/site.mjs carry the same version

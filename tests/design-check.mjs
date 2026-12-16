@@ -19,6 +19,7 @@
  * Usage:
  *   npm run test:design               # starts its own app on fresh books
  *   npm run test:design -- --update   # after an INTENDED change: new baselines
+ *   node tests/design-check.mjs --rules   # rules only, no pixel baselines (any OS)
  *   APP_URL=http://localhost:47405 node tests/design-check.mjs   # a running test app
  *   DESIGN_OUT=<folder>               # where problem shots and diffs go
  *   DESIGN_ONLY=dashboard,settings    # only screens whose name starts so
@@ -42,6 +43,9 @@ const ROOT = path.join(HERE, '..');
 const BASELINE_DIR = path.join(HERE, 'design-baseline');
 const OUT = process.env.DESIGN_OUT || path.join(os.tmpdir(), 'design-check');
 const UPDATE = process.argv.includes('--update');
+// CI runs the geometry rules on Ubuntu, where the macOS-rendered baselines are
+// meaningless: --rules keeps every rule and problem shot, skips the pixels.
+const RULES_ONLY = process.argv.includes('--rules');
 const ONLY = (process.env.DESIGN_ONLY || '').split(',').map((s) => s.trim()).filter(Boolean);
 const VIEWPORTS = [{ width: 1366, height: 768 }, { width: 390, height: 844 }];
 const MIN_GAP = 4;            // px between a box and a line or another box
@@ -182,7 +186,7 @@ const APP = await startServer();
 fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(BASELINE_DIR, { recursive: true });
 for (const f of fs.readdirSync(OUT)) if (f.endsWith('.png')) fs.rmSync(path.join(OUT, f));
-console.log(`\nDesign check against ${APP} (Firefox)${UPDATE ? ' - updating baselines' : ''}\nOutput: ${OUT}\n`);
+console.log(`\nDesign check against ${APP} (Firefox)${RULES_ONLY ? ' - rules only' : UPDATE ? ' - updating baselines' : ''}\nOutput: ${OUT}\n`);
 
 const started = Date.now();
 const browser = await firefox.launch({ headless: true });
@@ -215,20 +219,22 @@ try {
 
         // The part of the screen this one is about, at the top of the shot.
         if (screen.focus) await page.locator(screen.focus).first().evaluate((e) => { e.style.scrollMarginTop = '72px'; e.scrollIntoView({ block: 'start' }); });
-        await markMasks(page, ALLOW.mask, new URL(APP).port);
-        const file = path.join(BASELINE_DIR, `${name}.png`);
-        const current = path.join(OUT, `${name}.png`);
-        await shoot(page, current);
-        if (UPDATE || !fs.existsSync(file)) {
-          fs.copyFileSync(current, file);
-          if (!UPDATE) notes.push(`${name}: no baseline yet - saved one`);
-        } else {
-          const { share, diff, note } = comparePng(file, PNG.sync.read(fs.readFileSync(current)));
-          if (share > MAX_CHANGED) {
-            const diffFile = path.join(OUT, `${name}-diff.png`);
-            if (diff) fs.writeFileSync(diffFile, PNG.sync.write(diff));
-            failures.push({ name, line: `changed: ${(share * 100).toFixed(2)}% of the screen differs from tests/design-baseline/${name}.png${note ? ` (${note})` : ''}`, shot: diff ? diffFile : current });
-          } else if (share > 0) notes.push(`${name}: ${(share * 100).toFixed(3)}% pixels differ (within ${MAX_CHANGED * 100}%)`);
+        if (!RULES_ONLY) {
+          await markMasks(page, ALLOW.mask, new URL(APP).port);
+          const file = path.join(BASELINE_DIR, `${name}.png`);
+          const current = path.join(OUT, `${name}.png`);
+          await shoot(page, current);
+          if (UPDATE || !fs.existsSync(file)) {
+            fs.copyFileSync(current, file);
+            if (!UPDATE) notes.push(`${name}: no baseline yet - saved one`);
+          } else {
+            const { share, diff, note } = comparePng(file, PNG.sync.read(fs.readFileSync(current)));
+            if (share > MAX_CHANGED) {
+              const diffFile = path.join(OUT, `${name}-diff.png`);
+              if (diff) fs.writeFileSync(diffFile, PNG.sync.write(diff));
+              failures.push({ name, line: `changed: ${(share * 100).toFixed(2)}% of the screen differs from tests/design-baseline/${name}.png${note ? ` (${note})` : ''}`, shot: diff ? diffFile : current });
+            } else if (share > 0) notes.push(`${name}: ${(share * 100).toFixed(3)}% pixels differ (within ${MAX_CHANGED * 100}%)`);
+          }
         }
         const mine = failures.filter((x) => x.name === name);
         console.log(`  ${mine.length ? '✗' : '✓'} ${name}${mine.length ? `  (${mine.length})` : ''}`);

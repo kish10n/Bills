@@ -1,0 +1,97 @@
+# The gates on every push: lint, the unit suite, the build, and the design
+# rules, as three parallel jobs on ubuntu-latest. The Mac app keeps its own
+# workflow (.github/workflows/mac-app.yml).
+#
+# The design check runs with --rules: the geometry rules (no sideways scroll,
+# no touching boxes, no overlapping controls, no cut-off text) hold on any OS,
+# while the pixel baselines in tests/design-baseline/ were rendered on one
+# machine's fonts and only match there. Run `node tests/design-check.mjs`
+# locally to compare those.
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # postinstall downloads the Tesseract assets, so restore them first.
+      - uses: actions/cache@v6
+        with:
+          path: public/tesseract
+          key: tesseract-${{ hashFiles('package-lock.json') }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: public/tesseract
+          key: tesseract-${{ hashFiles('package-lock.json') }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Unit tests
+        run: npm run test:unit
+
+  build-design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        with:
+          path: public/tesseract
+          key: tesseract-${{ hashFiles('package-lock.json') }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Firefox
+        run: npx playwright install --with-deps firefox
+
+      - name: Design rules
+        run: node tests/design-check.mjs --rules
