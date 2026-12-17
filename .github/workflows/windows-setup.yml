@@ -41,10 +41,11 @@ jobs:
           New-Item -ItemType Directory -Force .installer-cache\webview2-bootstrapper | Out-Null
           Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile .installer-cache\webview2-bootstrapper\MicrosoftEdgeWebview2Setup.exe
 
-      - name: Build the ZIP and the Setup
-        run: |
-          npm run release:zip
-          npm run release:exe
+      - name: Build the ZIP
+        run: npm run release:zip
+
+      - name: Build the Setup
+        run: npm run release:exe
 
       - name: SHA-256 of the Setup
         shell: pwsh

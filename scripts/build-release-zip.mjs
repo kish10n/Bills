@@ -313,7 +313,8 @@ assertServerImportsResolve();
 // error, no window. Nothing in the packaged app may depend on a protocol we
 // do not register (see ERR-019).
 function assertNoDeadProtocolLinks() {
-  const PROTOCOLS = ['vbill-update:', 'vbill:'];
+  // Match the URL form only: in-app events share this prefix (vbill:settings-open).
+  const PROTOCOLS = ['vbill-update://', 'vbill://'];
   const offenders = [];
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
