@@ -9,6 +9,7 @@
 - [x] The product list prints or exports as PDF (Inventory → Print).
 - [x] CI: lint, unit tests, build, and design rules run on push and PR (green on GitHub).
 - [x] Product image, required when adding a product; then a catalog PDF with the images.
+- [x] Product image on the invoice and in the item suggestion list, saved with each invoice.
 - [x] Fix `scripts/linux-packaging-test.mjs` on macOS: compare real paths so `npm run test:unit` passes locally as it does on CI.
 - [x] Refuse to issue an invoice for more stock than there is; refuse rows not linked to a saved product; keep stock on the server for bill saves.
 
@@ -33,4 +34,3 @@
 - daybook need to be added under reports. It starts from 6am in the morning until user click on the close button, it calculates sells, purches, expenpnce, bank details and confirm with cash on hand
 - it hides the save to product from the add item from invoice if the product is not in inventory
 - app logo need to be changed
-- product image need a filed in invoice and also in drop-down of the product list
