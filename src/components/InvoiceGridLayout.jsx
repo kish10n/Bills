@@ -16,6 +16,7 @@
 import React from 'react';
 import { filledOrderDetails, getStateCode, printedSubtotal, roundQty, sectionPrint } from '../utils';
 import SignatureImages from './SignatureImages';
+import InvoiceItemName from './InvoiceItemName';
 import { purposeCodeText } from '../utils/purposeCodes';
 import { itemTextStyle } from '../utils/itemText';
 import { sizeLabel, sizePieces, lineSqft, sizeHasDims } from '../utils/glass';
@@ -353,9 +354,11 @@ function TallyLayout({ ctx }) {
               <tr key={item.id || i}>
                 <td style={{ ...vc, ...center }}>{i + 1}</td>
                 <td className="grid-desc" style={vc}>
-                  <strong style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</strong>
-                  {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
-                  {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
+                  <InvoiceItemName image={item.image}>
+                    <strong style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</strong>
+                    {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
+                    {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
+                  </InvoiceItemName>
                 </td>
                 {t.hsn && <td style={{ ...vc, ...center }}>{item.hsn || ''}</td>}
                 {t.batch && <><td style={{ ...vc, ...center }}>{item.batch || ''}</td><td style={{ ...vc, ...center }}>{expiryText(item.expiry)}</td></>}
@@ -538,9 +541,11 @@ function BoxedLayout({ ctx }) {
                 <tr key={item.id || i}>
                   <td style={{ ...cell, ...center, borderLeft: 'none' }}>{i + 1}</td>
                   <td className="grid-desc" style={cell}>
-                    <span style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</span>
-                    {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
-                  {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
+                    <InvoiceItemName image={item.image}>
+                      <span style={itemTextStyle(ctx.options, 'Name')}>{item.name || '-'}</span>
+                      {item.description && <div style={{ ...small, whiteSpace: 'pre-wrap', ...itemTextStyle(ctx.options, 'Desc', { baseEm: 0.92 }) }}>{item.description}</div>}
+                      {item.size && sizeHasDims(item.size) && <div style={small}>{sizeLine(item)}</div>}
+                    </InvoiceItemName>
                   </td>
                   {t.hsn && <td style={{ ...cell, ...center }}>{item.hsn || ''}</td>}
                   {t.batch && <><td style={{ ...cell, ...center }}>{item.batch || ''}</td><td style={{ ...cell, ...center }}>{expiryText(item.expiry)}</td></>}

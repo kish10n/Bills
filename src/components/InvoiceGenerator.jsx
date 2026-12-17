@@ -61,7 +61,9 @@ import { RETURN_CONDITIONS, RETURN_CONDITION_TIP } from '../utils/returns';
 import CreditLimitWarning from './CreditLimitWarning';
 import ClientDues from './ClientDues';
 import SaveLineProduct from './SaveLineProduct';
+import ProductThumb from './ProductThumb';
 import { lastBilledRate, lineStock, hsnSuggestions } from '../utils/lineHints';
+import { productLineImage } from '../utils/productImages';
 import { useInvoiceCards, InvoiceCard, useLineDrag } from './InvoiceCards';
 import { placeAt } from '../utils/invoiceCards';
 
@@ -289,6 +291,7 @@ function SuggestingInput({ item, suggestions, onFieldChange, onSelectProduct, on
               onMouseEnter={() => setActiveIdx(i)}
               onMouseDown={() => onSelectProduct(item.id, p)}
               style={i === activeIdx ? { background: 'var(--primary-light, rgba(30,64,175,0.12))' } : undefined}>
+              <ProductThumb image={p.image} size={32} className="product-suggestion-thumb" />
               <span className="product-suggestion-name">{p.name}</span>
               <span className="product-suggestion-meta">
                 {/* v1.10.86 (#219) - MRP and stock too, so similar names are told apart. */}
@@ -519,6 +522,7 @@ const LineItem = memo(function LineItem({
             }}>
             <GripVertical size={16} aria-hidden="true" />
           </button>
+          {item.image !== undefined && <ProductThumb image={item.image} size={40} className="line-item-thumb" />}
           <SuggestingInput
             item={item}
             suggestions={suggestions}
@@ -2278,6 +2282,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // v1.10.84 - nil-rated / exempt / non-GST, for GSTR-1 Table 8.
     gstTreatment: product.gstTreatment || '',
     productId: product.id,
+    image: productLineImage(product),
     ...kitLineFields(product), // v1.10.88 (#244) - a kit's items leave stock, not the kit
     isCharge: false, // a product picked on the delivery line makes it a product line
     // v1.10.86 - (#189, #192) the product's MRP comes along (editable on the line).
@@ -2347,7 +2352,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         ...(!f.service && String(f.stock).trim() !== '' && Number(f.stock) >= 0 ? { stock: Number(f.stock) } : {}),
         ...(Number(lineToSave?.mrp) > 0 ? { mrp: Number(lineToSave.mrp) } : {}) }); // v1.10.86 - (#189)
       setProducts(await getAllProducts());
-      if (rowId) setItems(prev => prev.map(item => (item.id === rowId ? { ...item, productId: saved.id, ...kitLineFields(saved) } : item)));
+      if (rowId) setItems(prev => prev.map(item => (item.id === rowId ? { ...item, productId: saved.id, image: productLineImage(saved), ...kitLineFields(saved) } : item)));
       setLineToSave(null);
       toast(`${saved.name} saved to Products`, 'success');
     } catch { toast('Could not save it to Products.', 'error'); }

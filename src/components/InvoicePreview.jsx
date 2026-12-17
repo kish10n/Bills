@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, useLayoutEffect } from 'react';
 import QRCode from 'qrcode';
 import SignatureImages from './SignatureImages';
+import InvoiceItemName from './InvoiceItemName';
 import DOMPurify from 'dompurify';
 import '../styles/compactGstInvoice.css';
 import { sectionPrint, numberToWords, printedSubtotal, formatCurrency, INVOICE_TYPES, getCountryConfig, CURRENCY_NAMES, formatExchangeRateLine, getAccountById, getPaperSize, resolveLineDiscount, splitRowsGst, htmlHasText, splitNumberedTerms, invoiceOptionOn, signatureBlockOn, DEFAULT_DECLARATION, filledOrderDetails, formatShortDate, isModuleEnabled, getStateCode, COUNTRIES } from '../utils';
@@ -1504,16 +1505,18 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
               <tr key={item.id} className={index % 2 === 0 ? 'inv-tr-even' : ''}>
                 <td className="inv-td inv-td-muted">{index + 1}</td>
                 <td className="inv-td inv-td-name">
-                  <span style={itemTextStyle(options, 'Name')}>{item.name || '-'}</span>
-                  {/* v1.10.22 — optional per-line description shown under the
-                      name in a smaller, muted font. Renders only when set so
-                      pre-existing invoices without a description look
-                      identical. */}
-                  {item.description && (
-                    <div style={{ fontSize: '0.78em', color: '#475569', marginTop: 2, whiteSpace: 'pre-wrap', ...itemTextStyle(options, 'Desc', { baseEm: 0.78 }) }}>
-                      {item.description}
-                    </div>
-                  )}
+                  <InvoiceItemName image={item.image}>
+                    <span style={itemTextStyle(options, 'Name')}>{item.name || '-'}</span>
+                    {/* v1.10.22 — optional per-line description shown under the
+                        name in a smaller, muted font. Renders only when set so
+                        pre-existing invoices without a description look
+                        identical. */}
+                    {item.description && (
+                      <div style={{ fontSize: '0.78em', color: '#475569', marginTop: 2, whiteSpace: 'pre-wrap', ...itemTextStyle(options, 'Desc', { baseEm: 0.78 }) }}>
+                        {item.description}
+                      </div>
+                    )}
+                  </InvoiceItemName>
                 </td>
                 {showHSN && <td className={`inv-td inv-td-center inv-td-muted${isCompactGst ? ' inv-td-hsn' : ''}`}>{item.hsn || '-'}</td>}
                 {showBatch && <><td className="inv-td inv-td-center">{item.batch || '-'}</td><td className="inv-td inv-td-center">{expiryText(item.expiry) || '-'}</td></>}

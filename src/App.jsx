@@ -1006,7 +1006,7 @@ function App() {
           <div className="server-down-steps">
             <p className="server-down-hint">How to start it:</p>
             <ol>
-              <li>Double-click the <strong>V-Bill</strong> icon on your Desktop (the blue <strong>B</strong>)</li>
+              <li>Double-click the <strong>V-Bill</strong> icon on your Desktop (the dark <strong>CG</strong> mark)</li>
               <li>Or search <strong>"V-Bill"</strong> in the Start Menu</li>
             </ol>
             {/* v1.10.83 - an icon made by the browser ("Install as Desktop App",
@@ -1068,10 +1068,10 @@ function App() {
       {navOpen && <div className="sidebar-backdrop" onClick={() => setNavOpen(false)} aria-hidden="true" />}
       <div className={`sidebar${navOpen ? ' sidebar-open' : ''}`} onClick={closeNavAfterPick}>
         <div className="sidebar-brand">
-          <div className={`sidebar-logo${ownBrand && brand.logo ? ' sidebar-logo-own' : ''}`}>
+          <div className={`sidebar-logo${ownBrand && brand.logo ? ' sidebar-logo-own' : ''}${ownBrand ? '' : ' sidebar-logo-app'}`}>
             {ownBrand && brand.logo ? <img src={brand.logo} alt="" />
               : ownBrand ? <span className="sidebar-logo-letter">{brand.businessName.trim().charAt(0).toUpperCase()}</span>
-                : <FileText size={22} />}
+                : <img src="/favicon.svg" alt="" />}
           </div>
           {/* "by Codegravy Infotech" always stays, under their name too. */}
           <div className="sidebar-brand-text">

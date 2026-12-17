@@ -12,6 +12,13 @@ export function productImageUrl(image) {
   return `/api/product-images/${encodeURIComponent(name)}`;
 }
 
+// The image filename an invoice line stores as its snapshot: the product's
+// stored file, never an upload data URL (that would bloat the bill JSON).
+export function productLineImage(product) {
+  const image = product?.image;
+  return typeof image === 'string' && image && !image.startsWith('data:') ? image : '';
+}
+
 export async function productImageDataUrl(file) {
   if (!file) throw new Error('Choose an image file');
   if (file.type && !String(file.type).startsWith('image/')) throw new Error('Choose an image file, such as a JPEG or PNG');

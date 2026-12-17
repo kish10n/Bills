@@ -12,8 +12,8 @@
 // Run: `npm run icons`
 //
 // Uses `sharp` (native binary with prebuilt Windows/macOS/Linux
-// tarballs — no build step). Output PNGs are ~1-4 KB each because
-// the source SVG is line-art + solid fills.
+// tarballs — no build step). The source is a single vector tile with
+// solid fills, so every target renders from the same mark.
 
 import path from 'path';
 import fs from 'fs';
@@ -33,20 +33,23 @@ if (!fs.existsSync(OUT_DIR)) fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const svgBuffer = fs.readFileSync(SRC_SVG);
 
-// Maskable icons need a solid-color safe zone around the artwork
-// because Android's adaptive-icon shape (circle, squircle, teardrop…)
-// masks the outer 40%. So the "logo" is inset ~62% into a full-bleed
-// background rectangle in the same colour as the SVG's outer chip.
+const BRAND_BG = '#1e293b';
+const svgText = svgBuffer.toString('utf8');
+
+// Maskable icons need a solid-color safe zone around the artwork because
+// Android's adaptive-icon shape (circle, squircle, teardrop…) masks the outer
+// 40%. The CG mark sits inside the central safe circle of the SVG, and the tile
+// is the same slate as the solid background, so a full-size render flattened
+// onto #1e293b survives any mask without showing transparent corners.
+// Apple-touch icons use the same solid background; iOS rounds a square image
+// itself and transparent corners can turn black.
 async function renderPng(size, purpose) {
-  if (purpose === 'maskable') {
-    // Pre-render the SVG at 62% inside a solid #1e40af background.
-    const inner = Math.round(size * 0.62);
-    const innerPng = await sharp(svgBuffer).resize(inner, inner).png().toBuffer();
-    const gap = Math.round((size - inner) / 2);
+  if (purpose === 'maskable' || purpose === 'solid') {
+    const tile = await sharp(svgBuffer).resize(size, size).png().toBuffer();
     return sharp({
-      create: { width: size, height: size, channels: 4, background: '#1e40af' },
+      create: { width: size, height: size, channels: 4, background: BRAND_BG },
     })
-      .composite([{ input: innerPng, top: gap, left: gap }])
+      .composite([{ input: tile, top: 0, left: 0 }])
       .png()
       .toBuffer();
   }
@@ -58,7 +61,7 @@ const targets = [
   { name: 'icon-512.png',      size: 512, purpose: 'any' },
   { name: 'maskable-192.png',  size: 192, purpose: 'maskable' },
   { name: 'maskable-512.png',  size: 512, purpose: 'maskable' },
-  { name: 'apple-touch-180.png', size: 180, purpose: 'any' },
+  { name: 'apple-touch-180.png', size: 180, purpose: 'solid' },
 ];
 
 let total = 0;
@@ -78,17 +81,13 @@ console.log(`\nWrote ${targets.length} PNGs to ${path.relative(ROOT, OUT_DIR)}/ 
 //
 // Two things matter for an icon that does not look broken:
 //
-// 1. THE ART HAS TO SURVIVE 16 PIXELS. The full mark is a rounded square
-//    inside another rounded square, with a translucent panel and a thin bar
-//    behind the letter. At 48px and up that reads as depth. At 16px - the
-//    size Explorer uses in a list, and the one in a window title bar - the
-//    two blues merge into a blurred edge, the panel becomes a grey ghost,
-//    the bar becomes a smudge, and the B is left about six pixels tall.
-//    It does not look like a logo, it looks like a damaged file. So the
-//    small sizes are drawn from a simplified mark: one solid square, one
-//    big letter. Same brand, no mush. Type foundries call this an optical
-//    size; it is the same reason a 6pt typeface is not just a shrunk 60pt
-//    one.
+// 1. THE ART HAS TO SURVIVE 16 PIXELS. The full icon leaves the CG mark at
+//    66% of the tile so it reads cleanly in a browser tab. At 16-48px the gap
+//    between the two interlocking strokes shrinks towards a single pixel and
+//    the pale cyan half smears. So the small sizes use the same monogram and
+//    tile, enlarged to 78% of the square. Same brand, no mush. Type foundries
+//    call this an optical size; it is the same reason a 6pt typeface is not
+//    just a shrunk 60pt one.
 //
 // 2. THE CONTAINER HAS TO BE THE BORING KIND. An .ico may hold PNGs, and
 //    Windows 11 reads them happily - but .NET's icon loader silently falls
@@ -97,18 +96,17 @@ console.log(`\nWrote ${targets.length} PNGs to ${path.relative(ROOT, OUT_DIR)}/ 
 //    what every Windows since 95 expects, so those are used for every size
 //    that fits in one, with PNG kept only for 256 where the bitmap would be
 //    256 KB on its own.
-const ICO_SMALL = [16, 20, 24, 32, 48];   // simplified mark
-const ICO_LARGE = [64, 128, 256];         // full mark
+const ICO_SMALL = [16, 20, 24, 32, 48];   // simplified mark (larger monogram)
+const ICO_LARGE = [64, 128, 256];         // full tile
 const ICO_OUT = path.join(ROOT, 'release-templates', '_system-scripts', 'app-icon.ico');
 
-// The same blue, the same letter, nothing that cannot survive being six
-// pixels tall. Kept beside favicon.svg rather than replacing it: the web app
-// is never rendered at 16px.
-const SIMPLE_SVG = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="13" fill="#2563eb"/>
-  <text x="32" y="47" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif"
-        font-weight="700" font-size="44" fill="#fff">B</text>
-</svg>`);
+const FULL_MARK_TRANSFORM = 'translate(11 19.125) scale(0.125) translate(-332 -303)';
+const SMALL_MARK_TRANSFORM = 'translate(7 16.65) scale(0.14925) translate(-332 -303)';
+if (!svgText.includes(FULL_MARK_TRANSFORM)) {
+  console.error('FATAL: public/favicon.svg mark transform not found; update generate-icons.mjs');
+  process.exit(1);
+}
+const SIMPLE_SVG = Buffer.from(svgText.replace(FULL_MARK_TRANSFORM, SMALL_MARK_TRANSFORM));
 
 // An uncompressed icon image: a BITMAPINFOHEADER whose height is doubled
 // (colour rows plus the mask), bottom-up BGRA rows, then a 1bpp AND mask.

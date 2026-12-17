@@ -3,6 +3,7 @@
 // invoice editor and server.js. See docs/superpowers/specs/2026-12-17-invoice-stock-guard-design.md.
 import { stockDelta, isServiceProduct, stockOnHand, roundQty } from '../utils.js';
 import { kitLineFields } from './manufacturing.js';
+import { productLineImage } from './productImages.js';
 
 export const STOCK_TAKING_TYPES = ['tax-invoice', 'bill-of-supply', 'composition', 'delivery-challan'];
 
@@ -96,11 +97,11 @@ export function resolveInvoiceLines({ items, products, legacyIds }) {
         continue;
       }
       if (unit === altUnit) {
-        resolved.push({ ...item, productId: product.id, ...kitItems, unitFactor: factor, baseUnit: product.unit || 'Nos' });
+        resolved.push({ ...item, productId: product.id, image: productLineImage(product), ...kitItems, unitFactor: factor, baseUnit: product.unit || 'Nos' });
         continue;
       }
     }
-    resolved.push({ ...item, productId: product.id, ...kitItems });
+    resolved.push({ ...item, productId: product.id, image: productLineImage(product), ...kitItems });
   }
   return { items: resolved, problems };
 }

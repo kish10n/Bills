@@ -733,6 +733,8 @@ html:not([data-theme="dark"]) .mobile-topbar .topbar-search { background: rgba(1
   justify-content: center;
   flex-shrink: 0;
 }
+.sidebar-logo.sidebar-logo-app { background: #1e293b; }
+.sidebar-logo.sidebar-logo-app img { width: 100%; height: 100%; display: block; }
 
 .sidebar-title {
   font-size: 1.15rem;
@@ -1981,15 +1983,16 @@ th[aria-sort="descending"] .th-sort::after { content: "\25BC"; opacity: 1; font-
   padding: 0.5rem 0.75rem;
   cursor: pointer;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 0.5rem;
   align-items: center;
   font-size: 0.82rem;
   border-bottom: 1px solid var(--border);
 }
 .product-suggestion-item:last-child { border-bottom: none; }
 .product-suggestion-item:hover { background: #f0f4ff; }
-.product-suggestion-name { font-weight: 500; color: var(--text); }
-.product-suggestion-meta { font-size: 0.72rem; color: var(--text-secondary); }
+.product-suggestion-name { flex: 1 1 auto; min-width: 0; font-weight: 500; color: var(--text); }
+.product-suggestion-meta { flex: none; text-align: right; font-size: 0.72rem; color: var(--text-secondary); }
 
 /* ========= Print media: strip everything except the invoice preview =========
    v1.10.29 — reported: "thermal print me kuch error ho raha hai" with a

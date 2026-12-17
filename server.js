@@ -729,7 +729,9 @@ app.delete('/api/bills/:id', (req, res) => {
     }
   }
   if (req.query.permanent === '1') {
+    const bill = readJSON(filePath, null);
     try { fs.unlinkSync(filePath); } catch { /* ignore */ }
+    for (const img of billItemImages(bill)) deleteImageIfUnused(img);
     invalidateCache('bills');
     return res.json({ success: true, permanent: true });
   }
@@ -882,6 +884,43 @@ function dataUrlJpegBytes(value) {
   return bytes;
 }
 
+// A content-hashed image filename: a replacement writes a new file so bills
+// that stored the old filename keep their picture.
+function productImageFileName(productId, bytes) {
+  const digest = crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+  return `${safeFileName(productId)}-${digest}.jpg`;
+}
+
+// The image filenames a bill's lines reference (saved or trashed bills).
+function billItemImages(bill) {
+  const items = Array.isArray(bill?.data?.items) ? bill.data.items : Array.isArray(bill?.items) ? bill.items : [];
+  return items.map((it) => it?.image).filter(isSafeProductImageName);
+}
+
+// True while a product or a saved/trashed bill line still uses this image file.
+function imageInUse(name) {
+  if (!isSafeProductImageName(name)) return false;
+  const scans = [
+    [path.join(DATA_DIR, 'products'), (rec) => rec?.image === name],
+    [path.join(DATA_DIR, 'bills'), (rec) => billItemImages(rec).includes(name)],
+    [path.join(DATA_DIR, 'trash'), (rec) => billItemImages(rec).includes(name)],
+  ];
+  for (const [dir, uses] of scans) {
+    if (!fs.existsSync(dir)) continue;
+    for (const file of fs.readdirSync(dir)) {
+      if (!file.endsWith('.json')) continue;
+      const rec = readJSON(path.join(dir, file), null);
+      if (rec && uses(rec)) return true;
+    }
+  }
+  return false;
+}
+
+function deleteImageIfUnused(name) {
+  if (!isSafeProductImageName(name) || imageInUse(name)) return;
+  try { deleteFile(path.join(PRODUCT_IMAGES_DIR, name)); } catch { /* already gone */ }
+}
+
 function productImagesForExport() {
   const out = {};
   if (!fs.existsSync(PRODUCT_IMAGES_DIR)) return out;
@@ -922,11 +961,11 @@ app.post('/api/products', (req, res) => {
     if (!bytes) return errRes(res, 400, 'bad-request');
     try {
       makeDir(PRODUCT_IMAGES_DIR);
-      writeBufferAtomic(path.join(PRODUCT_IMAGES_DIR, safeFileName(product.id) + '.jpg'), bytes);
+      writeBufferAtomic(path.join(PRODUCT_IMAGES_DIR, productImageFileName(product.id, bytes)), bytes);
     } catch (err) {
       return errRes(res, 500, 'server-error', err);
     }
-    image = safeFileName(product.id) + '.jpg';
+    image = productImageFileName(product.id, bytes);
   } else if (existing?.image) {
     image = existing.image;
   } else if (isSafeProductImageName(product.image) && fs.existsSync(path.join(PRODUCT_IMAGES_DIR, product.image))) {
@@ -934,16 +973,15 @@ app.post('/api/products', (req, res) => {
   }
   if (image) product.image = image; else delete product.image;
   writeJSON(filePath, product);
-  res.json({ success: true, id: product.id });
+  if (existing?.image && existing.image !== image) deleteImageIfUnused(existing.image);
+  res.json({ success: true, id: product.id, image: product.image || '' });
 });
 
 app.delete('/api/products/:id', (req, res) => {
   const filePath = path.join(DATA_DIR, 'products', safeFileName(req.params.id) + '.json');
   const product = readJSON(filePath, null);
   deleteFile(filePath);
-  if (product?.image && isSafeProductImageName(product.image)) {
-    try { deleteFile(path.join(PRODUCT_IMAGES_DIR, product.image)); } catch { /* the record is already gone */ }
-  }
+  deleteImageIfUnused(product?.image);
   res.json({ success: true });
 });
 
@@ -2059,7 +2097,18 @@ app.post('/api/import', (req, res) => {
       writeJSON(PROFILE_PATH, data.profile);
     }
   }
-  (data.bills || []).forEach(b => upsertOne('bills', b, 'billCount', 'billSkipped'));
+  (data.bills || []).forEach(b => {
+    const wrote = upsertOne('bills', b, 'billCount', 'billSkipped');
+    if (!wrote) return;
+    for (const name of billItemImages(b)) {
+      const bytes = dataUrlJpegBytes(data.productImages?.[name]);
+      if (!bytes) continue;
+      try {
+        makeDir(PRODUCT_IMAGES_DIR);
+        writeBufferAtomic(path.join(PRODUCT_IMAGES_DIR, name), bytes);
+      } catch { /* the bill is restored; a missing image shows no picture */ }
+    }
+  });
   (data.clients || []).forEach(c => upsertOne('clients', c, 'clientCount', 'clientSkipped'));
   (data.termsTemplates || []).forEach(t => upsertOne('templates', t, 'templateCount', 'templateSkipped'));
   (data.products || []).forEach(p => {
@@ -3276,7 +3325,9 @@ app.delete('/api/trash/:id', (req, res) => {
   try {
     const fname = safeFileName(req.params.id) + '.json';
     const trashPath = path.join(BILL_TRASH_DIR, fname);
-    if (fs.existsSync(trashPath)) fs.unlinkSync(trashPath);
+    const bill = fs.existsSync(trashPath) ? readJSON(trashPath, null) : null;
+    if (bill) fs.unlinkSync(trashPath);
+    for (const img of billItemImages(bill)) deleteImageIfUnused(img);
     res.json({ success: true });
   } catch (err) { errRes(res, 500, 'server-error', err); }
 });
@@ -3290,7 +3341,9 @@ function purgeOldTrash() {
       const p = path.join(BILL_TRASH_DIR, name);
       const stat = fs.statSync(p);
       if (now - stat.mtime.getTime() > thirtyDays) {
+        const bill = readJSON(p, null);
         try { fs.unlinkSync(p); } catch { /* ignore */ }
+        for (const img of billItemImages(bill)) deleteImageIfUnused(img);
       }
     }
   } catch { /* ignore */ }

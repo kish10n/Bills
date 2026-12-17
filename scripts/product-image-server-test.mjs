@@ -64,14 +64,16 @@ test('product images are stored, served, preserved, backed up and deleted', asyn
 
   assert.equal(fs.existsSync(path.join(books, 'data/product-images')), true, 'data/product-images is created at startup');
 
-  // Saving with a JPEG data URL writes <id>.jpg and stores the filename on the product.
+  // Saving with a JPEG data URL writes a content-hashed filename and stores it on the product.
   let res = await saveProduct({ id: 'chair', name: 'Chair', sellingPrice: 500, image: jpegUrl(JPEG_1) });
   assert.equal(res.status, 200);
-  assert.equal(readProduct('chair').image, 'chair.jpg');
-  assert.deepEqual(fs.readFileSync(imageFile('chair.jpg')), JPEG_1);
+  assert.equal((await res.json()).image, readProduct('chair').image);
+  const image1 = readProduct('chair').image;
+  assert.match(image1, /^chair-[0-9a-f]{12}\.jpg$/);
+  assert.deepEqual(fs.readFileSync(imageFile(image1)), JPEG_1);
 
   // Serving returns the exact bytes, as image/jpeg, never cached.
-  res = await fetch(base + '/api/product-images/chair.jpg');
+  res = await fetch(base + `/api/product-images/${encodeURIComponent(image1)}`);
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-type'), 'image/jpeg');
   assert.equal(res.headers.get('cache-control'), 'no-store');
@@ -80,8 +82,8 @@ test('product images are stored, served, preserved, backed up and deleted', asyn
   // A save without an image field preserves the existing image.
   res = await saveProduct({ id: 'chair', name: 'Chair', sellingPrice: 600 });
   assert.equal(res.status, 200);
-  assert.equal(readProduct('chair').image, 'chair.jpg');
-  assert.deepEqual(fs.readFileSync(imageFile('chair.jpg')), JPEG_1);
+  assert.equal(readProduct('chair').image, image1);
+  assert.deepEqual(fs.readFileSync(imageFile(image1)), JPEG_1);
 
   // A product with no image still saves and carries no image field.
   res = await saveProduct({ id: 'plain', name: 'Plain' });
@@ -96,30 +98,80 @@ test('product images are stored, served, preserved, backed up and deleted', asyn
   assert.equal(res.status, 400);
   assert.equal(fs.existsSync(productFile('bad')), false);
 
-  // Replacing the image overwrites the file.
+  // A saved bill stores the image filename; replacing the product image
+  // writes a new file and keeps the old file the bill still references.
+  const saveBill = (id, image) => fetch(base + '/api/bills?overwrite=1', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      id, invoiceNumber: id, invoiceDate: '2026-12-17', invoiceType: 'tax-invoice', status: 'unpaid',
+      data: { stockApplied: {}, items: [{ id: `${id}-line`, productId: 'chair', name: 'Chair', unit: 'Pcs', quantity: 1, rate: 500, taxPercent: 0, image }] },
+    }),
+  });
+  res = await saveBill('IMG-BILL-1', image1);
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.equal(JSON.parse(fs.readFileSync(path.join(books, 'data/bills/IMG-BILL-1.json'), 'utf8')).data.items[0].image, image1);
+
   res = await saveProduct({ id: 'chair', name: 'Chair', sellingPrice: 600, image: jpegUrl(JPEG_2) });
   assert.equal(res.status, 200);
-  assert.equal(readProduct('chair').image, 'chair.jpg');
-  assert.deepEqual(fs.readFileSync(imageFile('chair.jpg')), JPEG_2);
+  const image2 = readProduct('chair').image;
+  assert.match(image2, /^chair-[0-9a-f]{12}\.jpg$/);
+  assert.notEqual(image2, image1);
+  assert.deepEqual(fs.readFileSync(imageFile(image2)), JPEG_2);
+  assert.deepEqual(fs.readFileSync(imageFile(image1)), JPEG_1, 'the bill keeps its old image file');
+  assert.equal((await fetch(base + `/api/product-images/${encodeURIComponent(image1)}`)).status, 200);
 
-  // Export carries productImages as JPEG data URLs.
+  // Export carries product and bill snapshot images as JPEG data URLs.
   const exported = await (await fetch(base + '/api/export')).json();
-  assert.equal(exported.productImages['chair.jpg'], jpegUrl(JPEG_2));
+  assert.equal(exported.productImages[image1], jpegUrl(JPEG_1));
+  assert.equal(exported.productImages[image2], jpegUrl(JPEG_2));
   assert.equal('plain.jpg' in exported.productImages, false);
 
-  // Deleting removes the product JSON and its image file.
+  // Deleting the product removes its JSON and unreferenced current image,
+  // but keeps the image referenced by the saved bill.
   res = await fetch(base + '/api/products/chair', { method: 'DELETE' });
   assert.equal(res.status, 200);
   assert.equal(fs.existsSync(productFile('chair')), false);
-  assert.equal(fs.existsSync(imageFile('chair.jpg')), false);
+  assert.equal(fs.existsSync(imageFile(image2)), false);
+  assert.equal(fs.existsSync(imageFile(image1)), true);
 
-  // Import restores both the product and its image.
+  // Import restores the product image and a missing bill snapshot.
+  fs.unlinkSync(imageFile(image1));
   res = await fetch(base + '/api/import?overwrite=1', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(exported),
   });
   assert.equal(res.status, 200);
-  assert.equal(readProduct('chair').image, 'chair.jpg');
-  assert.deepEqual(fs.readFileSync(imageFile('chair.jpg')), JPEG_2);
+  assert.equal(readProduct('chair').image, image2);
+  assert.deepEqual(fs.readFileSync(imageFile(image2)), JPEG_2);
+  assert.deepEqual(fs.readFileSync(imageFile(image1)), JPEG_1);
+
+  // A second bill references the current image; deleting the product keeps
+  // it while that bill exists, and permanent bill deletion cleans it up.
+  res = await saveBill('IMG-BILL-2', image2);
+  assert.equal(res.status, 200);
+  res = await fetch(base + '/api/products/chair', { method: 'DELETE' });
+  assert.equal(res.status, 200);
+  assert.equal(fs.existsSync(imageFile(image2)), true);
+  res = await fetch(base + '/api/bills/IMG-BILL-2?permanent=1', { method: 'DELETE' });
+  assert.equal(res.status, 200);
+  assert.equal(fs.existsSync(imageFile(image2)), false);
+  assert.equal(fs.existsSync(imageFile(image1)), true);
+
+  // Trashing a bill keeps its snapshot; deleting it from the Trash removes
+  // the unreferenced snapshot file.
+  res = await fetch(base + '/api/bills/IMG-BILL-1', { method: 'DELETE' });
+  assert.equal(res.status, 200);
+  assert.equal(fs.existsSync(imageFile(image1)), true);
+  res = await fetch(base + '/api/trash/IMG-BILL-1', { method: 'DELETE' });
+  assert.equal(res.status, 200);
+  assert.equal(fs.existsSync(imageFile(image1)), false);
+
+  // A backup that includes only bills still restores their snapshot image.
+  res = await fetch(base + '/api/import?overwrite=1', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bills: exported.bills, productImages: exported.productImages, profile: {} }),
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(fs.readFileSync(imageFile(image1)), JPEG_1);
 
   // An older backup without productImages still imports its products.
   const oldBackup = { products: [{ id: 'legacy', name: 'Legacy' }], profile: {} };

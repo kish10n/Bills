@@ -116,6 +116,7 @@ async function buildImages() {
   // Social preview (1200x630) and the home-screen icon.
   await makeSocialImage(join(OUT, 'assets', 'img', 'og.png'));
   await sharp(join(IMG_SRC, 'icon.svg'), { density: 400 }).resize(180, 180)
+    .flatten({ background: '#1e293b' })
     .png().toFile(join(OUT, 'assets', 'img', 'apple-touch-icon.png'));
 }
 const withImages = (html) => html.replace(/<img src="assets\/img\/([^"]+)\.png"/g, (_, name) => {
