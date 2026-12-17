@@ -1,1 +1,57 @@
+# The Windows Setup: V-Bill-Windows-Setup.exe and V-Bill.zip, built on
+# GitHub's free windows-latest runner, by hand only. NOT attached to
+# releases: download the artifact and attach it to the release
+# (docs/WINDOWS_SETUP.md, "Publish").
+name: Windows Setup
 
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Inno Setup 6
+        run: choco install innosetup -y --no-progress
+
+      - name: Stage the pinned WebView2 files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force .installer-cache\webview2-sdk\pkg | Out-Null
+          Invoke-WebRequest "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.4258.31" -OutFile .installer-cache\webview2.nupkg
+          Expand-Archive .installer-cache\webview2.nupkg .installer-cache\webview2-sdk\pkg -Force
+          Remove-Item .installer-cache\webview2.nupkg
+          New-Item -ItemType Directory -Force .installer-cache\webview2-bootstrapper | Out-Null
+          Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile .installer-cache\webview2-bootstrapper\MicrosoftEdgeWebview2Setup.exe
+
+      - name: Build the ZIP and the Setup
+        run: |
+          npm run release:zip
+          npm run release:exe
+
+      - name: SHA-256 of the Setup
+        shell: pwsh
+        run: Get-FileHash release-build\V-Bill-Windows-Setup.exe -Algorithm SHA256 | Format-List
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: V-Bill-Windows
+          path: |
+            release-build/V-Bill-Windows-Setup.exe
+            release-build/V-Bill.zip
+          if-no-files-found: error
+          compression-level: 0
