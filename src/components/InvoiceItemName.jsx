@@ -1,7 +1,6 @@
 import ProductThumb from './ProductThumb';
 
-// An invoice table's item name cell: a product picture before the name when
-// the line has one; otherwise the existing content with no extra wrapper.
+// No wrapper when there is no image, so existing invoices keep the same DOM.
 export default function InvoiceItemName({ image, children }) {
   if (!image) return children;
   return (

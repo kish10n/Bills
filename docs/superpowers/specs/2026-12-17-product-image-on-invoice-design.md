@@ -51,7 +51,7 @@ A saved bill line stores the filename of the image it was given, so replacing or
 - `npm run build` exits 0.
 - `node tests/design-check.mjs --rules` exits 0.
 - `node scripts/invoice-fit-test.mjs` exits 0.
-- `node docs-site/build.mjs` exits 0 and `npm run help:index` regenerates `src/utils/helpIndex.json` with `invoice#product-images`.
+- `node docs-site/build.mjs` exits 0 and `npm run help:index` regenerates `src/utils/helpIndex.json` with `invoices#product-images`.
 - `npm run test:unit` reaches the new script; on macOS the pre-existing `scripts/linux-packaging-test.mjs` failure remains.
 
 ## Rollback

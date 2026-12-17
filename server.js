@@ -959,13 +959,14 @@ app.post('/api/products', (req, res) => {
   if (typeof product.image === 'string' && product.image.startsWith('data:image/jpeg;base64,')) {
     const bytes = dataUrlJpegBytes(product.image);
     if (!bytes) return errRes(res, 400, 'bad-request');
+    const name = productImageFileName(product.id, bytes);
     try {
       makeDir(PRODUCT_IMAGES_DIR);
-      writeBufferAtomic(path.join(PRODUCT_IMAGES_DIR, productImageFileName(product.id, bytes)), bytes);
+      writeBufferAtomic(path.join(PRODUCT_IMAGES_DIR, name), bytes);
     } catch (err) {
       return errRes(res, 500, 'server-error', err);
     }
-    image = productImageFileName(product.id, bytes);
+    image = name;
   } else if (existing?.image) {
     image = existing.image;
   } else if (isSafeProductImageName(product.image) && fs.existsSync(path.join(PRODUCT_IMAGES_DIR, product.image))) {
@@ -2097,30 +2098,23 @@ app.post('/api/import', (req, res) => {
       writeJSON(PROFILE_PATH, data.profile);
     }
   }
-  (data.bills || []).forEach(b => {
-    const wrote = upsertOne('bills', b, 'billCount', 'billSkipped');
-    if (!wrote) return;
-    for (const name of billItemImages(b)) {
-      const bytes = dataUrlJpegBytes(data.productImages?.[name]);
-      if (!bytes) continue;
-      try {
-        makeDir(PRODUCT_IMAGES_DIR);
-        writeBufferAtomic(path.join(PRODUCT_IMAGES_DIR, name), bytes);
-      } catch { /* the bill is restored; a missing image shows no picture */ }
-    }
-  });
-  (data.clients || []).forEach(c => upsertOne('clients', c, 'clientCount', 'clientSkipped'));
-  (data.termsTemplates || []).forEach(t => upsertOne('templates', t, 'templateCount', 'templateSkipped'));
-  (data.products || []).forEach(p => {
-    const wrote = upsertOne('products', p, 'productCount', 'productSkipped');
-    if (!wrote) return;
-    const name = p?.image;
+  const restoreImage = (name) => {
     const bytes = dataUrlJpegBytes(data.productImages?.[name]);
     if (!bytes || !isSafeProductImageName(name)) return;
     try {
       makeDir(PRODUCT_IMAGES_DIR);
       writeBufferAtomic(path.join(PRODUCT_IMAGES_DIR, name), bytes);
-    } catch { /* product is restored; a missing image shows the placeholder */ }
+    } catch { /* the record is restored; a missing image falls back to the placeholder */ }
+  };
+  (data.bills || []).forEach(b => {
+    if (!upsertOne('bills', b, 'billCount', 'billSkipped')) return;
+    for (const name of billItemImages(b)) restoreImage(name);
+  });
+  (data.clients || []).forEach(c => upsertOne('clients', c, 'clientCount', 'clientSkipped'));
+  (data.termsTemplates || []).forEach(t => upsertOne('templates', t, 'templateCount', 'templateSkipped'));
+  (data.products || []).forEach(p => {
+    if (!upsertOne('products', p, 'productCount', 'productSkipped')) return;
+    if (p?.image) restoreImage(p.image);
   });
   (data.expenses || []).forEach(e => upsertOne('expenses', e, 'expenseCount', 'expenseSkipped'));
   (data.recurring || []).forEach(r => upsertOne('recurring', r, 'recurringCount', 'recurringSkipped'));

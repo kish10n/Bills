@@ -2,10 +2,8 @@ import { useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import { productImageUrl } from '../utils/productImages';
 
-// The product picture box shared by the invoice suggestion list, invoice line
-// and printed invoice. Without an image (or when it fails to load) it shows a
-// muted placeholder, or nothing when placeholder is false (printed invoices).
 export default function ProductThumb({ image, size = 32, placeholder = true, className = '' }) {
+  // Track which image failed so a new filename clears the error without an effect.
   const [failedImage, setFailedImage] = useState(null);
   const src = image ? productImageUrl(image) : '';
   const failed = !src || (failedImage !== null && failedImage === image);

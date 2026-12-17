@@ -271,8 +271,10 @@ export default [
   <tr><td>Amount</td><td>At the right end of each row, under the boxes: the row's amount after its discount, worked out for you (not typed). With GST it reads <b>With GST</b> and includes the row's GST; point at it to see the value before GST and the GST. It is the same figure the totals add up.</td></tr>
   <tr><td>Bin</td><td>The red bin beside the amount removes the row. The last remaining row cannot be removed. A message <b>Line 2 removed</b> shows with ${ui('Undo')}, which puts the row back where it was (while the invoice is open). <kbd>Ctrl</kbd> + <kbd>Delete</kbd> removes the row the cursor is in, the same way.</td></tr>
 </table></div>
-<h3 id="product-images">Product images</h3>
+<section id="product-images">
+<h3>Product images</h3>
 <p>A product's picture shows as a small thumbnail left of its name in the Item suggestion list and left of the Item box when the line is linked to a product. A product without a picture shows a grey placeholder there. On the printed and preview invoice, and in its PDF, the picture prints before the item name in every design when the line has one; lines without a picture print as before. The picture is saved with the invoice: replacing or deleting the product later does not change invoices already made. Invoices saved before this change show no picture until you pick the product on the line again.</p>
+</section>
 <h3>Buttons under the rows</h3>
 <ul>
   <li>${ui('+ Add description')} under a row opens a box for a longer note, such as a model number, size or what the work covered. It prints under the item name.</li>
