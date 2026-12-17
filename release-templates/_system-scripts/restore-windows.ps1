@@ -127,7 +127,8 @@ if ($current.Count -gt 0) {
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
     exit 1
   }
-  $preRestore = Join-Path $backupsHome "pre-restore-$stamp.zip"
+  # Unique name: two restores in the same second must not open the same file.
+  $preRestore = Join-Path $backupsHome "pre-restore-$stamp-$([Guid]::NewGuid().ToString('N').Substring(0, 8)).zip"
   Write-Host "  Saving a copy of your current data -> $preRestore ..."
   Compress-Archive -LiteralPath @($current | ForEach-Object { $_.FullName }) -DestinationPath $preRestore -Force
 }
