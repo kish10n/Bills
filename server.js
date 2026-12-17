@@ -18,7 +18,8 @@ import { redact } from './src/utils/errorReport.js';
 import { validateCashEntry, cleanCashEntry } from './src/utils/cashBook.js';
 import { validateTransfer, cleanTransfer } from './src/utils/transfers.js';
 import { validatePurchasePayments, validateSupplierOpening } from './src/utils/purchasePayments.js';
-import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections } from './src/utils.js';
+import { templateTotals, templateItems, GST_SPLIT_EXACT, clientYearToDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, businessKeyOf, copyOfBusiness, getFinancialYearLabel, INVOICE_TYPES, withNewActSections, appliedStock, stockDelta, isServiceProduct, stockOnHand, roundQty } from './src/utils.js';
+import { STOCK_TAKING_TYPES, shortfallsForChanges, shortfallMessage } from './src/utils/invoiceGuard.js';
 import { resolveAppHome } from './src/utils/appHome.js';
 import { makeDir, makeDirAsync } from './src/utils/makeDir.js';
 import { lockProblem, bookedOn, isLockDate } from './src/utils/periodLock.js';
@@ -504,33 +505,176 @@ app.get('/api/bills', (req, res) => {
   res.json(bills);
 });
 
-app.post('/api/bills', (req, res) => {
-  const bill = req.body;
-  if (!bill || !bill.id) return res.status(400).json({ error: 'Bill must have an id' });
-  const filePath = path.join(DATA_DIR, 'bills', safeFileName(bill.id) + '.json');
+// Saves one bill or a batch of bills with the stock they move in one
+// synchronous step (no other request can run between the read and the
+// writes): validates the combined net stock delta, refuses a shortfall with
+// 422 stock-short, then writes the changed product files and every bill file,
+// rolling all of them back if a write fails. Missing products and services
+// are skipped, and ?clientStock=1 keeps the legacy write with no stock check
+// for bulk CSV import.
+function postBillWrites({ writes, clientStock = false }) {
+  if (!Array.isArray(writes) || writes.length === 0) {
+    throw { status: 400, body: { error: 'Invalid request', code: 'bad-request' } };
+  }
+  const billsDir = path.join(DATA_DIR, 'bills');
+  const prepared = [];
+  const seenIds = new Set();
+  const seenFiles = new Set();
+  const upTo = lockedUpTo();
+  for (const entry of writes) {
+    const bill = entry?.bill;
+    if (!bill || typeof bill !== 'object' || typeof bill.id !== 'string' || !bill.id) {
+      throw { status: 400, body: { error: 'Bill must have an id' } };
+    }
+    const filePath = path.join(billsDir, safeFileName(bill.id) + '.json');
+    if (!isPathInside(filePath, billsDir)) {
+      throw { status: 400, body: { error: 'Invalid path', code: 'invalid-path' } };
+    }
+    if (seenIds.has(bill.id) || seenFiles.has(filePath)) {
+      throw { status: 400, body: { error: 'Duplicate bill id in batch', code: 'bad-request' } };
+    }
+    seenIds.add(bill.id);
+    seenFiles.add(filePath);
+    const existed = fs.existsSync(filePath);
+    const before = existed ? readJSON(filePath, null) : null;
+    const problem = lockProblem('bills', before, bill, upTo);
+    if (problem) throw { status: 423, body: { error: problem, code: 'period-locked', lockedUpTo: upTo } };
+    // Dupe-check: the invoice-number field is free-text on the client, so a
+    // typo (INV/2026/0007 typed again for a fresh bill) would silently
+    // overwrite the previous saved bill. That's data loss. Require the
+    // client to pass ?overwrite=1 to allow it — used for edits + auto-fire
+    // re-processing. Otherwise refuse with 409 so the UI can prompt the user.
+    const overwrite = entry.overwrite === true || entry.overwrite === '1' || entry.overwrite === 'true';
+    if (!overwrite && existed) {
+      throw { status: 409, body: { error: 'A bill with this invoice number already exists', invoiceNumber: bill.id } };
+    }
+    // v1.10.87 (#230) - createdAt (when the bill was first saved, printed by
+    // Customize -> Date & time) never changes once saved, whoever saves the bill
+    // again. A new bill without one gets now; a bill saved before v1.10.87 keeps
+    // having none (its time is not known).
+    const sent = typeof bill.createdAt === 'string' && !isNaN(Date.parse(bill.createdAt)) ? bill.createdAt : undefined;
+    const createdAt = before?.createdAt || (existed ? sent : sent || new Date().toISOString());
+    let priorRaw = null;
+    if (existed && before !== null) {
+      try { priorRaw = fs.readFileSync(filePath, 'utf8'); } catch { /* left for the write error */ }
+    }
+    prepared.push({ file: filePath, existed, before, priorRaw, saved: { ...bill, createdAt } });
+  }
 
-  // Dupe-check: the invoice-number field is free-text on the client, so a
-  // typo (INV/2026/0007 typed again for a fresh bill) would silently
-  // overwrite the previous saved bill. That's data loss. Require the
-  // client to pass ?overwrite=1 to allow it — used for edits + auto-fire
-  // re-processing. Otherwise refuse with 409 so the UI can prompt the user.
-  const overwrite = req.query.overwrite === '1' || req.query.overwrite === 'true';
-  if (!overwrite && fs.existsSync(filePath)) {
-    return res.status(409).json({
-      error: 'A bill with this invoice number already exists',
-      invoiceNumber: bill.id,
+  const rollbackBills = (done) => {
+    for (const w of done) {
+      try {
+        if (w.existed && w.priorRaw !== null) { writeFileAtomic(w.file, w.priorRaw); invalidateCache('bills'); }
+        else if (!w.existed) deleteFile(w.file);
+        else if (w.before) writeJSON(w.file, w.before);
+      } catch { /* best effort */ }
+    }
+  };
+  const results = prepared.map((w) => ({ id: w.saved.id, success: true }));
+  const writePreparedBills = () => {
+    const done = [];
+    try {
+      for (const w of prepared) { writeJSON(w.file, w.saved); done.push(w); }
+    } catch (err) {
+      rollbackBills(done);
+      throw err;
+    }
+  };
+
+  const history = prepared.map((w) => ({ before: w.before, after: w.saved }));
+  if (clientStock) {
+    writePreparedBills();
+    return { products: [], results, history };
+  }
+
+  const total = {};
+  const typeOfBill = (b) => (b ? (b.invoiceType || b.data?.invoiceType || 'tax-invoice') : '');
+  let checkStock = false;
+  for (const w of prepared) {
+    if (STOCK_TAKING_TYPES.includes(typeOfBill(w.before)) || STOCK_TAKING_TYPES.includes(typeOfBill(w.saved))) checkStock = true;
+    const beforeApplied = w.existed && w.before ? appliedStock(w.before) : {};
+    const afterApplied = appliedStock(w.saved);
+    for (const [id, d] of Object.entries(stockDelta(beforeApplied, afterApplied))) {
+      total[id] = roundQty((total[id] || 0) + d);
+    }
+  }
+  const productsDir = path.join(DATA_DIR, 'products');
+  const productRecords = [];
+  for (const id of Object.keys(total)) {
+    const file = productFileFor(id);
+    if (!isPathInside(file, productsDir)) throw { status: 400, body: { error: 'Invalid path', code: 'invalid-path' } };
+    const product = readJSON(file, null);
+    if (product) productRecords.push(product);
+  }
+  const shortfalls = checkStock ? shortfallsForChanges({ products: productRecords, changes: total }) : [];
+  if (shortfalls.length) {
+    throw {
+      status: 422,
+      body: { error: `Not enough stock to save: ${shortfalls.map(shortfallMessage).join(' ')}`, code: 'stock-short', shortfalls },
+    };
+  }
+  const productMoves = [];
+  for (const product of productRecords) {
+    const change = total[product.id];
+    if (!change || isServiceProduct(product) || product.kit) continue;
+    const before = stockOnHand(product);
+    const after = roundQty(before + change);
+    productMoves.push({ file: productFileFor(product.id), before: product, after: { ...product, stock: after } });
+  }
+
+  const doneProducts = [];
+  try {
+    for (const m of productMoves) { writeJSON(m.file, m.after); doneProducts.push(m); }
+    writePreparedBills();
+  } catch (err) {
+    for (const m of doneProducts) { try { writeJSON(m.file, m.before); } catch { /* best effort */ } }
+    throw err;
+  }
+  return { products: productMoves.map((m) => m.after), results, history };
+}
+
+const writeBillHistory = (entries, from) => {
+  for (const { before, after } of entries || []) {
+    writeHistory({
+      at: new Date().toISOString(),
+      kind: 'bills',
+      action: before ? 'changed' : 'added',
+      id: String(after?.id || before?.id || '').slice(0, 120),
+      number: recordNumber('bills', after || before),
+      date: bookedOn('bills', after || before),
+      ...(before ? { totalBefore: recordTotal('bills', before), dateBefore: bookedOn('bills', before) } : {}),
+      ...(after ? { total: recordTotal('bills', after) } : {}),
+      from: from === 'phone' ? 'phone' : 'pc',
     });
   }
-  // v1.10.87 (#230) - createdAt (when the bill was first saved, printed by
-  // Customize -> Date & time) never changes once saved, whoever saves the bill
-  // again. A new bill without one gets now; a bill saved before v1.10.87 keeps
-  // having none (its time is not known).
-  const existed = fs.existsSync(filePath);
-  const before = existed ? readJSON(filePath, null) : null;
-  const sent = typeof bill.createdAt === 'string' && !isNaN(Date.parse(bill.createdAt)) ? bill.createdAt : undefined;
-  const createdAt = before?.createdAt || (existed ? sent : sent || new Date().toISOString());
-  writeJSON(filePath, { ...bill, createdAt });
-  res.json({ success: true });
+};
+
+const sendBillWriteError = (res, err) => {
+  if (err?.status && err.body) return res.status(err.status).json(err.body);
+  return errRes(res, 500, 'server-error', err);
+};
+
+app.post('/api/bills', (req, res) => {
+  const overwrite = req.query.overwrite === '1' || req.query.overwrite === 'true';
+  try {
+    const result = postBillWrites({
+      writes: [{ bill: req.body, overwrite }],
+      clientStock: req.query.clientStock === '1',
+    });
+    res.json({ success: true, products: result.products });
+  } catch (err) {
+    return sendBillWriteError(res, err);
+  }
+});
+
+app.post('/api/bills/batch', (req, res) => {
+  try {
+    const result = postBillWrites({ writes: req.body?.writes });
+    writeBillHistory(result.history, req.socket.encrypted ? 'phone' : 'pc');
+    res.json({ success: true, products: result.products, results: result.results });
+  } catch (err) {
+    return sendBillWriteError(res, err);
+  }
 });
 
 // v1.10.31 — Data-F9.1: block deletion of a bill that's a client-credit

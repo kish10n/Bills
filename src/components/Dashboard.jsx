@@ -3,8 +3,8 @@ import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search
 import HelpButton from './HelpButton';
 import AccountPicker from './AccountPicker';
 import CurrencyIcon from './CurrencyIcon';
-import { getAllBills, saveBill, getAllProducts, applyStockChanges, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, syncTakenChallans } from '../store';
-import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, appliedStock, stockDelta, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
+import { getAllBills, saveBill, saveBillsBatch, getAllProducts, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill } from '../store';
+import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
 import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx';
 import { withClientTds, tdsEntryAllowed } from '../utils/tdsTcs';
 import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einvoiceFileName } from '../utils/einvoice';
@@ -24,7 +24,8 @@ import { confirmAction } from './ConfirmModal';
 import { useCostCentres } from './useCostCentres';
 import { CostCentreFilter } from './CostCentrePicker';
 import { matchesCentre, centreFields, centreLabel, UNTAGGED } from '../utils/costCentres';
-import { isSalesOrder, orderSummary, dispatchDraft, SO_STATUS_LABELS } from '../utils/salesOrders';
+import { isSalesOrder, orderSummary, dispatchDraft, SO_STATUS_LABELS, salesOrderOf, releaseChallansPlan, reabsorbChallansPlan } from '../utils/salesOrders';
+import { isStockShortError } from '../utils/invoiceGuard';
 import { periodRange, inPeriod } from '../utils/period';
 import { openingOf, openingDue, clientTotalDue, remindersByClient } from '../utils/clientLedger';
 import { paymentReceiptNo, withNextReceiptNo } from '../utils/bankMatch';
@@ -650,46 +651,38 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // Put an invoice's stock back (+1, on cancel) or take it out again (-1, on
   // un-cancel). One place for the single-row and bulk paths: bulk cancel used
   // to skip this, so stock went missing for invoices cancelled in bulk.
-  // v1.10.76 (#80) - moves stock from what each bill has done to what it
-  // should do in its new status (stockEffect), and returns the bills with
-  // their new stock record, ready to save. Cancelling a quotation used to put
-  // back stock it never took; now it moves nothing.
-  // Plans it from each bill AS SAVED (its current status), so an old bill
-  // cancelled before v1.10.76 is known to have had its stock put back. The bill
-  // is saved first and the stock moved only for bills whose save succeeded,
-  // so a failed save never leaves stock moved with the old record.
+  // v1.10.76 (#80) - the bill with the stock record its new status should
+  // have (stockEffect). Cancelling a quotation puts back nothing it never
+  // took. The server applies the stock change with the bill save itself.
   const planStock = (b, newStatus) => {
-    if (!b.data) return { bill: b, changes: {} };
+    if (!b.data) return b;
     const next = stockEffect(b.data.items, b.invoiceType || b.data.invoiceType, newStatus);
-    return { bill: { ...b, data: { ...b.data, stockApplied: next } }, changes: stockDelta(appliedStock(b), next) };
+    return { ...b, data: { ...b.data, stockApplied: next } };
   };
-  const moveStock = (plans) => {
-    const total = {};
-    for (const p of plans) for (const [id, d] of Object.entries(p.changes)) total[id] = (total[id] || 0) + d;
-    return applyStockChanges(total);
-  };
-  // Saves each planned bill with its new status; moves the stock of those that saved.
-  const saveWithStock = async (plans, patchFor) => {
-    const patched = plans.map((p) => patchFor(p.bill));
-    const results = await Promise.allSettled(patched.map((b) => saveBill(b, { overwrite: true })));
-    await moveStock(plans.filter((_, i) => results[i].status === 'fulfilled'));
-    await syncChallans(plans.map((p, i) => [p.bill, patched[i]]).filter((_, i) => results[i].status === 'fulfilled'));
-    return results;
-  };
-  // v1.10.85 - an invoice that took over a sales order's challans, cancelled
-  // or brought back: its challans are released or taken in again
-  // (syncTakenChallans). pairs: [before, after].
-  const syncChallans = async (pairs) => {
-    for (const [before, after] of pairs) {
-      if (isCancelledBill(before) === isCancelledBill(after)) continue;
-      try {
-        const n = await syncTakenChallans(after, isCancelledBill(after));
-        if (n) toast(isCancelledBill(after)
-          ? `${n} delivery challan${n === 1 ? '' : 's'} taken into ${after.invoiceNumber} count${n === 1 ? 's' : ''} again: the goods on ${n === 1 ? 'it' : 'them'} are still sent.`
-          : `${n} delivery challan${n === 1 ? '' : 's'} taken back into ${after.invoiceNumber}.`, 'info', 8000);
-      } catch { toast(`Check the delivery challans of ${after.invoiceNumber}'s sales order: they could not be updated.`, 'warning', 10000); }
+  // Saves each planned bill with its new status and the stock it moves,
+  // together with any sales-order challans it releases or takes in again, in
+  // one batch per bill. The result shape stays one settled result per plan.
+  const saveWithStock = async (plans, patchFor) => Promise.allSettled(plans.map(async (planBill) => {
+    const after = patchFor(planBill);
+    const patches = [];
+    if (isCancelledBill(planBill) !== isCancelledBill(after) && salesOrderOf(after)) {
+      const bills = await getAllBills();
+      const plan = isCancelledBill(after) ? releaseChallansPlan(after, bills) : reabsorbChallansPlan(after, bills);
+      patches.push(...plan.patches);
     }
-  };
+    const writes = [{ bill: after, overwrite: true }, ...patches.map((bill) => ({ bill, overwrite: true }))];
+    const result = await saveBillsBatch(writes);
+    if (patches.length) {
+      const n = patches.length;
+      toast(isCancelledBill(after)
+        ? `${n} delivery challan${n === 1 ? '' : 's'} taken into ${after.invoiceNumber} count${n === 1 ? 's' : ''} again: the goods on ${n === 1 ? 'it' : 'them'} are still sent.`
+        : `${n} delivery challan${n === 1 ? '' : 's'} taken back into ${after.invoiceNumber}.`, 'info', 8000);
+    }
+    return result;
+  }));
+  const stockShortMessages = (results) => [...new Set(results
+    .filter((r) => r.status === 'rejected' && isStockShortError(r.reason))
+    .map((r) => r.reason.message))];
 
   // v1.10.79 (#94) - the PDF in Saved Invoices follows: stamped CANCELLED, or
   // back to the original on Undo. A save problem here never undoes the cancel.
@@ -714,7 +707,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
         syncSavedPdfs([bill], true);
         toast('Invoice cancelled & stock restored', 'success');
         loadBills();
-      } catch { toast('Failed to cancel', 'error'); }
+      } catch (err) {
+        const short = isStockShortError(err);
+        toast(short ? err.message : 'Failed to cancel', short ? 'warning' : 'error');
+      }
     }
   };
 
@@ -773,8 +769,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     }
     // v1.10.67 (#66 item 12) / v1.10.76 - moving into or out of Cancelled moves
     // the stock (into it from the dropdown too, which used to skip that).
-    const plan = isCancelledBill(bill) !== (newStatus === 'cancelled') ? planStock(bill, newStatus) : { bill, changes: {} };
-    const updated = { ...plan.bill, status: newStatus };
+    const planned = isCancelledBill(bill) !== (newStatus === 'cancelled') ? planStock(bill, newStatus) : bill;
+    const updated = { ...planned, status: newStatus };
     if (newStatus === 'cancelled') updated.cancelledAt = new Date().toISOString();
     else delete updated.cancelledAt;
     if (newStatus === 'paid') {
@@ -783,13 +779,19 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       Object.assign(updated, markPaidPatch(bill, 'Marked paid', paidMode));
     }
     if (newStatus === 'unpaid') Object.assign(updated, markUnpaidPatch(bill));
-    await saveBill(updated, { overwrite: true });
+    try {
+      const [res] = await saveWithStock([planned], () => updated);
+      if (res.status === 'rejected') throw res.reason;
+    } catch (err) {
+      const short = isStockShortError(err);
+      toast(short ? err.message : 'Failed to update status', short ? 'warning' : 'error');
+      loadBills();
+      return;
+    }
     // A payment taken back also leaves the Receipts page.
     for (const p of (bill.payments || []).filter((x) => !(updated.payments || []).includes(x))) {
       if (p.id) deleteReceipt(p.id).catch(() => {});
     }
-    try { await moveStock([plan]); } catch { /* the status change is saved */ }
-    await syncChallans([[bill, updated]]);
     if (isCancelledBill(bill) !== (updated.status === 'cancelled')) syncSavedPdfs([bill], updated.status === 'cancelled');
     toast(updated.status === newStatus
       ? `Marked as ${STATUS_CONFIG[newStatus].label}`
@@ -1141,7 +1143,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
        // the same fix on the single-row path (P1 #18).
       // Invoices being brought back from Cancelled take their stock out
       // again, as on the single-row dropdown.
-      const plans = sel.map((b) => (isCancelledBill(b) ? planStock(b, newStatus) : { bill: b, changes: {} }));
+      const plans = sel.map((b) => (isCancelledBill(b) ? planStock(b, newStatus) : b));
       const results = await saveWithStock(plans, (b) => {
         const patch = { ...b, status: newStatus };
         delete patch.cancelledAt;
@@ -1158,8 +1160,11 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           for (const pay of (b.payments || []).filter((x) => !kept.includes(x))) if (pay.id) deleteReceipt(pay.id).catch(() => {});
         }
       }
-      if (failed > 0) toast(`${sel.length - failed} updated, ${failed} failed`, 'warning');
-      else toast(`Marked ${sel.length} as ${newStatus}`, 'success');
+      if (failed > 0) {
+        const shortMsgs = stockShortMessages(results);
+        if (shortMsgs.length) toast(`${sel.length - failed ? `${sel.length - failed} updated. ` : ''}${shortMsgs.join(' ')}`, 'warning', 12000);
+        else toast(`${sel.length - failed} updated, ${failed} failed`, 'warning');
+      } else toast(`Marked ${sel.length} as ${newStatus}`, 'success');
       clearSelection();
       loadBills();
     } catch (err) { toast('Bulk update failed: ' + err.message, 'error'); }
@@ -1186,8 +1191,11 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       const results = await saveWithStock(sel.map((b) => planStock(b, 'cancelled')), (b) => ({ ...b, status: 'cancelled', cancelledAt: at }));
       const failed = results.filter(r => r.status === 'rejected').length;
       syncSavedPdfs(sel.filter((_, i) => results[i]?.status !== 'rejected'), true);
-      if (failed > 0) toast(`${sel.length - failed} cancelled, ${failed} failed`, 'warning');
-      else toast(`Cancelled ${sel.length} invoice${sel.length !== 1 ? 's' : ''}`, 'success');
+      if (failed > 0) {
+        const shortMsgs = stockShortMessages(results);
+        if (shortMsgs.length) toast(`${sel.length - failed ? `${sel.length - failed} cancelled. ` : ''}${shortMsgs.join(' ')}`, 'warning', 12000);
+        else toast(`${sel.length - failed} cancelled, ${failed} failed`, 'warning');
+      } else toast(`Cancelled ${sel.length} invoice${sel.length !== 1 ? 's' : ''}`, 'success');
       clearSelection();
       loadBills();
     } catch (err) { toast('Bulk cancel failed: ' + err.message, 'error'); }

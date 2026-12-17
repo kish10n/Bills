@@ -896,6 +896,9 @@ export const isServiceProduct = (p) => p?.kind === 'service';
 // product whose stock was never entered (null/blank is "not tracked", not 0).
 export const trackedStock = (p) => (isServiceProduct(p) || p?.stock === null || p?.stock === undefined || p?.stock === ''
   ? null : (Number(p.stock) || 0));
+// Stock when selling: a blank box counts as zero (the Products list still
+// shows a dash, see trackedStock).
+export const stockOnHand = (p) => (p?.stock === null || p?.stock === undefined || p?.stock === '' ? 0 : (Number(p.stock) || 0));
 // Products at or below the low-stock threshold (services and untracked left out).
 export const findLowStock = (products, threshold) => (products || [])
   .filter((p) => trackedStock(p) !== null && trackedStock(p) <= Number(threshold));

@@ -127,7 +127,7 @@ export default function BulkCsvImport({ kind = 'sales', onDone }) {
         try {
           for (const bill of plan.result.bills) {
             try {
-              await saveBill(bill, { overwrite: false }); // never replaces an invoice
+              await saveBill(bill, { overwrite: false, clientStock: true }); // never replaces an invoice; keeps the client stock path
               saved += 1;
               savedBills.push(bill);
               for (const [id, d] of Object.entries(bill.data.stockApplied || {})) stock[id] = (stock[id] || 0) + d;

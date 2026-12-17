@@ -2,7 +2,7 @@
 // was last billed for the product, the stock left against the quantity, and
 // HSN codes whose description matches the item's name. Pure (no React, no
 // fetch), so scripts/line-hints-test.mjs runs them in Node.
-import { clientKey, belongsToProfile, countsAsSales, trackedStock, baseQty, lineFactor } from '../utils.js';
+import { clientKey, belongsToProfile, countsAsSales, stockOnHand, isServiceProduct, baseQty, lineFactor } from '../utils.js';
 import { billCurrency } from './fx.js';
 import { isKit, kitAvailable } from './manufacturing.js';
 import { HSN_RATES, SAC_RATES } from './hsnRates.js';
@@ -33,14 +33,14 @@ export function lastBilledRate({ bills, clientName, productId, name, unit, curre
 const TAKES_STOCK = ['tax-invoice', 'bill-of-supply', 'composition', 'delivery-challan'];
 
 // The stock a picked product has against this line: { stock, need, short } or
-// null for a service or a product whose stock is not counted. A kit counts
-// how many its items allow. `applied`: what the saved invoice being edited
-// already took out (appliedStock), put back so the line is not counted twice.
-// ponytail: per line; two lines of one product are each checked alone.
+// null for a service. A kit counts how many its items allow. A good whose
+// stock box is blank counts as 0. `applied`: what the saved invoice being
+// edited already took out (appliedStock), put back so the line is not counted
+// twice. ponytail: per line; two lines of one product are each checked alone.
 export function lineStock({ item, product, products, invoiceType, applied }) {
   if (!product) return null;
   const kit = isKit(product);
-  let stock = kit ? kitAvailable(product, products) : trackedStock(product);
+  let stock = kit ? kitAvailable(product, products) : (isServiceProduct(product) ? null : stockOnHand(product));
   if (stock === null || stock === undefined) return null;
   if (!kit) stock = Math.round((stock - (Number(applied?.[product.id]) || 0)) * 1000) / 1000;
   const need = kit ? (Number(item?.quantity) || 0) : baseQty(item);

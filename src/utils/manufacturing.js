@@ -7,7 +7,7 @@
 // where qty is how much of that raw material goes into ONE unit made.
 // A production entry keeps its own stock record (stockApplied, the same idea
 // as an invoice's), so deleting it puts back exactly what it moved.
-import { roundQty, stockDelta } from '../utils.js';
+import { roundQty, stockDelta, stockOnHand } from '../utils.js';
 
 const byId = (products) => new Map((products || []).map((p) => [p.id, p]));
 
@@ -133,8 +133,9 @@ export const kitLineFields = (product) => ({
     : undefined,
 });
 
-// How many kits the items' stock allows (whole kits), or null when none of
-// its items has stock entered. Items with no stock entered do not limit it.
+// How many kits the items' stock allows (whole kits), or null when the
+// product is not a kit or has no usable items. An item with a blank stock box
+// counts as 0, so the kit cannot be sold until stock is entered.
 export const kitAvailable = (product, products) => {
   if (!isKit(product)) return null;
   const map = byId(products);
@@ -142,8 +143,8 @@ export const kitAvailable = (product, products) => {
   for (const line of product.bom) {
     const m = map.get(line.productId);
     const per = Number(line.qty) || 0;
-    if (!m || per <= 0 || m.stock === null || m.stock === undefined || m.stock === '') continue;
-    const n = Math.max(0, Math.floor(roundQty((Number(m.stock) || 0) / per)));
+    if (!m || per <= 0) continue;
+    const n = Math.max(0, Math.floor(roundQty(stockOnHand(m) / per)));
     most = most === null ? n : Math.min(most, n);
   }
   return most;

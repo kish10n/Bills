@@ -1,0 +1,262 @@
+// Bill stock transaction on the real server: POST /api/bills and
+// POST /api/bills/batch refuse shortfalls, move product stock with the bill
+// atomically, and roll back on failure. A copy of server.js runs on temp books.
+// Run: `node --test scripts/bill-stock-server-test.mjs`
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { stockEffect } from '../src/utils.js';
+
+const PORT = 47472;
+const base = `http://127.0.0.1:${PORT}/api`;
+
+const item = (productId, quantity, name = productId) => ({ productId, name, unit: 'Pcs', quantity, rate: 100, taxPercent: 18 });
+const bill = (id, items, { invoiceType = 'tax-invoice', status = 'unpaid', stockApplied, date = '2026-12-17', ...rest } = {}) => {
+  const applied = stockApplied ?? stockEffect(items, invoiceType, status);
+  return {
+    id, invoiceNumber: id, invoiceType, invoiceDate: date, clientName: 'Test Client', status,
+    totalAmount: 100, payments: [], ...rest,
+    data: { items, totals: { total: 100 }, stockApplied: applied, ...(rest.data || {}) },
+  };
+};
+
+test('bill stock is checked and written atomically with the bill', async (t) => {
+  const root = path.resolve(fileURLToPath(import.meta.url), '..', '..');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-bill-stock-'));
+  const app = path.join(temp, 'app');
+  const books = path.join(temp, 'books');
+  fs.mkdirSync(app);
+  fs.mkdirSync(path.join(books, 'data'), { recursive: true });
+  for (const file of ['server.js', 'package.json', 'src/utils.js',
+    ...fs.readdirSync(path.join(root, 'src/utils')).filter((n) => n.endsWith('.js')).map((n) => 'src/utils/' + n)]) {
+    fs.mkdirSync(path.dirname(path.join(app, file)), { recursive: true });
+    fs.copyFileSync(path.join(root, file), path.join(app, file));
+  }
+  fs.symlinkSync(path.join(root, 'node_modules'), path.join(app, 'node_modules'), 'junction');
+  fs.writeFileSync(path.join(books, 'data/port.txt'), String(PORT));
+
+  const child = spawn(process.execPath, [path.join(app, 'server.js')], {
+    cwd: app, env: { ...process.env, VBILL_HOME: books, VBILL_PHONE_ACCESS: '', VBILL_PIN: '' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let output = '';
+  child.stdout.on('data', (d) => { output += d; });
+  child.stderr.on('data', (d) => { output += d; });
+  t.after(async () => {
+    if (child.exitCode === null) {
+      const exited = new Promise((resolve) => child.once('exit', resolve));
+      child.kill();
+      await exited;
+    }
+    fs.rmSync(temp, { recursive: true, force: true });
+  });
+
+  let ready = false;
+  for (let i = 0; i < 200; i++) {
+    try { if ((await fetch(base + '/products')).ok) { ready = true; break; } } catch { /* starting */ }
+    if (child.exitCode !== null) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.ok(ready, output);
+
+  const call = async (method, url, body) => {
+    const res = await fetch(base + url, {
+      method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    let json = null;
+    try { json = await res.json(); } catch { /* none */ }
+    return { status: res.status, json };
+  };
+  const saveProduct = async (product) => {
+    const res = await call('POST', '/products', product);
+    assert.equal(res.status, 200);
+  };
+  const productFile = (id) => path.join(books, 'data/products', `${id}.json`);
+  const billFile = (id) => path.join(books, 'data/bills', `${id}.json`);
+  const readProduct = (id) => JSON.parse(fs.readFileSync(productFile(id), 'utf8'));
+
+  await saveProduct({ id: 'pen', name: 'Blue Pen', unit: 'Pcs', stock: 10 });
+  await saveProduct({ id: 'svc', name: 'Repair', unit: 'Hrs', kind: 'service' });
+  await saveProduct({ id: 'blank', name: 'Blank Good', unit: 'Pcs' });
+  await saveProduct({ id: 'scarf', name: 'Scarf', unit: 'Pcs', stock: 2 });
+  await saveProduct({ id: 'typeStock', name: 'Type Stock', unit: 'Pcs', stock: 1 });
+  await saveProduct({ id: 'quoted', name: 'Quoted Item', unit: 'Pcs', stock: 5 });
+  await saveProduct({ id: 'batchB', name: 'Batch B', unit: 'Pcs', stock: 5 });
+  await saveProduct({ id: 'loss', name: 'Loss Item', unit: 'Pcs', stock: 4 });
+  await saveProduct({ id: 'csvProd', name: 'CSV Item', unit: 'Pcs', stock: 3 });
+  await saveProduct({ id: 'lastUnit', name: 'Last Unit', unit: 'Pcs', stock: 1 });
+
+  // A new sale decrements stock and returns the changed product records.
+  let res = await call('POST', '/bills', bill('SALE-1', [item('pen', 3)]));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(res.json.success, true);
+  assert.deepEqual(res.json.products.map((p) => [p.id, p.stock]), [['pen', 7]]);
+  assert.equal(readProduct('pen').stock, 7);
+  assert.equal(JSON.parse(fs.readFileSync(billFile('SALE-1'), 'utf8')).id, 'SALE-1');
+  assert.ok(JSON.parse(fs.readFileSync(billFile('SALE-1'), 'utf8')).createdAt);
+
+  // Editing the same bill counts its own earlier deduction back, and an
+  // increase that would oversell is refused without changing any file.
+  res = await call('POST', '/bills?overwrite=1', bill('SALE-1', [item('pen', 4)]));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(readProduct('pen').stock, 6);
+  res = await call('POST', '/bills?overwrite=1', bill('SALE-1', [item('pen', 2)]));
+  assert.equal(res.status, 200);
+  assert.equal(readProduct('pen').stock, 8);
+  res = await call('POST', '/bills?overwrite=1', bill('SALE-1', [item('pen', 11)]));
+  assert.equal(res.status, 422, JSON.stringify(res.json));
+  assert.equal(res.json.code, 'stock-short');
+  assert.ok(res.json.error.includes('Blue Pen') && res.json.error.includes('need 9') && res.json.error.includes('only 8'), res.json.error);
+  assert.equal(readProduct('pen').stock, 8);
+  assert.equal(JSON.parse(fs.readFileSync(billFile('SALE-1'), 'utf8')).data.stockApplied.pen, -2);
+
+  // Oversell is refused and leaves both the bill and product untouched.
+  res = await call('POST', '/bills', bill('OVER-1', [item('scarf', 5)]));
+  assert.equal(res.status, 422, JSON.stringify(res.json));
+  assert.equal(res.json.code, 'stock-short');
+  assert.ok(res.json.error.includes('Scarf') && res.json.error.includes('5') && res.json.error.includes('2'), res.json.error);
+  assert.equal(fs.existsSync(billFile('OVER-1')), false);
+  assert.equal(readProduct('scarf').stock, 2);
+
+  // All four stock-taking document types refuse an oversell.
+  for (const [i, invoiceType] of ['tax-invoice', 'bill-of-supply', 'composition', 'delivery-challan'].entries()) {
+    res = await call('POST', '/bills', bill(`TYPE-${i}`, [item('typeStock', 2)], { invoiceType }));
+    assert.equal(res.status, 422, `${invoiceType}: ${JSON.stringify(res.json)}`);
+    assert.equal(res.json.code, 'stock-short');
+    assert.equal(fs.existsSync(billFile(`TYPE-${i}`)), false);
+  }
+  assert.equal(readProduct('typeStock').stock, 1);
+
+  // Quotation, proforma and credit note stay unblocked.
+  res = await call('POST', '/bills', bill('QUOTE-1', [item('quoted', 20)], { invoiceType: 'quotation' }));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  res = await call('POST', '/bills', bill('PROFORMA-1', [item('quoted', 20)], { invoiceType: 'proforma' }));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(readProduct('quoted').stock, 5);
+  res = await call('POST', '/bills', bill('CN-1', [item('quoted', 2)], { invoiceType: 'credit-note' }));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(readProduct('quoted').stock, 7);
+  // A credit note is not a stock-taking document: selling its returned stock
+  // and then cancelling or deleting it is never refused for stock.
+  res = await call('POST', '/bills', bill('QUOTED-SALE', [item('quoted', 7)]));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(readProduct('quoted').stock, 0);
+  res = await call('POST', '/bills?overwrite=1', bill('CN-1', [item('quoted', 2)], { invoiceType: 'credit-note', status: 'cancelled' }));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(readProduct('quoted').stock, -2);
+  res = await call('POST', '/bills', bill('CN-2', [item('quoted', 5)], { invoiceType: 'credit-note' }));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(readProduct('quoted').stock, 3);
+  const cn2 = (await call('GET', '/bills')).json.find((b) => b.id === 'CN-2');
+  res = await call('POST', '/bills?overwrite=1', { ...cn2, data: { ...cn2.data, stockApplied: {}, stockReturnedOnDelete: cn2.data.stockApplied } });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(readProduct('quoted').stock, -2);
+
+  // A blank-stock good counts as zero and is refused the same way.
+  res = await call('POST', '/bills', bill('BLANK-1', [item('blank', 1)]));
+  assert.equal(res.status, 422, JSON.stringify(res.json));
+  assert.equal(res.json.code, 'stock-short');
+  assert.ok(res.json.error.includes('Blank Good') && res.json.error.includes('1') && res.json.error.includes('0'));
+  assert.equal(fs.existsSync(billFile('BLANK-1')), false);
+  assert.equal('stock' in readProduct('blank'), false);
+
+  // A service is skipped: it moves no stock and never blocks.
+  res = await call('POST', '/bills', bill('SVC-1', [item('svc', 50)]));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal('stock' in readProduct('svc'), false);
+
+  // A batch combines the net deltas of all its writes: an edit that puts 2
+  // back plus a new bill taking 3 leaves 0, though the new bill alone would
+  // have been short.
+  res = await call('POST', '/bills', bill('B1', [item('batchB', 4)]));
+  assert.equal(res.status, 200);
+  assert.equal(readProduct('batchB').stock, 1);
+  res = await call('POST', '/bills/batch', { writes: [
+    { bill: bill('B1', [item('batchB', 2)]), overwrite: true },
+    { bill: bill('B2', [item('batchB', 3)]), overwrite: false },
+  ] });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(res.json.success, true);
+  assert.deepEqual(res.json.products.map((p) => [p.id, p.stock]), [['batchB', 0]]);
+  assert.equal(res.json.results.length, 2);
+  assert.equal(readProduct('batchB').stock, 0);
+  assert.equal(JSON.parse(fs.readFileSync(billFile('B2'), 'utf8')).data.stockApplied.batchB, -3);
+  const batchHistory = (await call('GET', '/edit-history?limit=100')).json || [];
+  assert.ok(batchHistory.some((h) => h.action === 'changed' && h.number === 'B1'));
+  assert.ok(batchHistory.some((h) => h.action === 'added' && h.number === 'B2'));
+
+  // Combined deltas that would go below zero refuse the whole batch.
+  await saveProduct({ id: 'combo', name: 'Combo', unit: 'Pcs', stock: 5 });
+  res = await call('POST', '/bills/batch', { writes: [
+    { bill: bill('COMBO-1', [item('combo', 3)]), overwrite: false },
+    { bill: bill('COMBO-2', [item('combo', 3)]), overwrite: false },
+  ] });
+  assert.equal(res.status, 422, JSON.stringify(res.json));
+  assert.equal(res.json.code, 'stock-short');
+  assert.ok(res.json.error.includes('Combo') && res.json.error.includes('6') && res.json.error.includes('5'));
+  assert.equal(readProduct('combo').stock, 5);
+  assert.equal(fs.existsSync(billFile('COMBO-1')), false);
+  assert.equal(fs.existsSync(billFile('COMBO-2')), false);
+
+  // A failure while writing a bill rolls the product and earlier bills back.
+  fs.mkdirSync(billFile('BATCH-BAD'));
+  res = await call('POST', '/bills/batch', { writes: [
+    { bill: bill('BATCH-GOOD', [item('loss', 2)]), overwrite: false },
+    { bill: bill('BATCH-BAD', [item('loss', 2)]), overwrite: true },
+  ] });
+  assert.equal(res.status, 500, JSON.stringify(res.json));
+  assert.equal(readProduct('loss').stock, 4);
+  assert.equal(fs.existsSync(billFile('BATCH-GOOD')), false);
+
+  // ?clientStock=1 is the bulk CSV bypass: bill saved, product untouched.
+  res = await call('POST', '/bills?clientStock=1', bill('CSV-1', [item('csvProd', 5)]));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(fs.existsSync(billFile('CSV-1')), true);
+  assert.equal(readProduct('csvProd').stock, 3);
+
+  // Cancelling a sale puts stock back and is always allowed; un-cancelling
+  // takes it out again and is refused when stock is short.
+  await saveProduct({ id: 'unsale', name: 'Unsale', unit: 'Pcs', stock: 1 });
+  res = await call('POST', '/bills', bill('UN-A', [item('unsale', 1)]));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  res = await call('POST', '/bills?overwrite=1', bill('UN-A', [item('unsale', 1)], { status: 'cancelled' }));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(readProduct('unsale').stock, 1);
+  res = await call('POST', '/bills', bill('UN-B', [item('unsale', 1)]));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(readProduct('unsale').stock, 0);
+  res = await call('POST', '/bills?overwrite=1', bill('UN-A', [item('unsale', 1)]));
+  assert.equal(res.status, 422, JSON.stringify(res.json));
+  assert.equal(res.json.code, 'stock-short');
+  assert.ok(res.json.error.includes('Unsale') && res.json.error.includes('1') && res.json.error.includes('0'));
+  assert.equal(readProduct('unsale').stock, 0);
+  assert.equal(JSON.parse(fs.readFileSync(billFile('UN-A'), 'utf8')).status, 'cancelled');
+
+  // Batch route checks the period lock itself.
+  res = await call('POST', '/period-lock', { upTo: '2026-11-30' });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  res = await call('POST', '/bills/batch', { writes: [
+    { bill: bill('LOCKED-1', [item('pen', 1)], { date: '2026-11-15' }), overwrite: false },
+  ] });
+  assert.equal(res.status, 423, JSON.stringify(res.json));
+  assert.equal(res.json.code, 'period-locked');
+  assert.equal(readProduct('pen').stock, 8);
+  assert.equal(fs.existsSync(billFile('LOCKED-1')), false);
+  await call('POST', '/period-lock', { upTo: '' });
+
+  // Two simultaneous saves for the last unit: one wins, one is refused.
+  const [a, b] = await Promise.all([
+    call('POST', '/bills', bill('LAST-A', [item('lastUnit', 1)])),
+    call('POST', '/bills', bill('LAST-B', [item('lastUnit', 1)])),
+  ]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 422]);
+  assert.equal(readProduct('lastUnit').stock, 0);
+  const okBill = a.status === 200 ? 'LAST-A' : 'LAST-B';
+  const refusedBill = a.status === 200 ? 'LAST-B' : 'LAST-A';
+  assert.equal(fs.existsSync(billFile(okBill)), true);
+  assert.equal(fs.existsSync(billFile(refusedBill)), false);
+});

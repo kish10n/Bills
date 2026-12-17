@@ -2,8 +2,9 @@ import { useState, useEffect, useRef, useCallback, useMemo, memo } from 'react';
 import { Maximize2, ArrowLeft, Plus, Trash2, Download, UserPlus, Pencil, Settings, ChevronUp, ChevronDown, GripVertical, MessageCircle, Check, Loader, Truck, Printer, Eye, EyeOff, QrCode } from 'lucide-react';
 import { jsPDF } from 'jspdf';
 import html2canvas from '../utils/invoiceCanvas';
-import { saveBill, saveProduct, deleteBill, applyStockChanges, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, setLastTermsPreset, saveTermsTemplate, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
-import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment } from '../utils';
+import { saveBill, saveBillsBatch, saveProduct, deleteBill, getNextInvoiceNumber, typedNumberInSeries, raiseInvoiceCounter, getTermsTemplates, getDefaultTermsId, setDefaultTermsId, getLastTermsPreset, setLastTermsPreset, saveTermsTemplate, getAllClients, saveClient, getProfile, getAllProducts, getInvoiceDisplayOptions, saveInvoiceDisplayOptions, patchInvoiceDefaults, getAllProfiles, getRegionMode, saveRecurring, getAllRecurring, getAllBills, getEnabledModules, getBusinessType, activePriceLevels, saveReceipt, deleteReceipt, reserveReceiptNo, getAllReceipts } from '../store';
+import { trackedStock, clientPaperPrefs, clientPaperOptions, INVOICE_TYPES, isModuleEnabled, businessKeyOf, GST_DOC_NUMBER, COUNTRIES, deliveryChargeLine, stockEffect, appliedStock, stockDelta, lineStockParts, generateEWayBillJSON, formatCurrency, getCountryConfig, getStatesForCountry, getAllUnits, addCustomUnit, removeCustomUnit, getCountriesForRegion, TDS_SECTIONS, TCS_SECTIONS, REMOVED_TCS_SECTIONS, TDS_SECTIONS_2025, TCS_SECTIONS_2025, tdsSectionsFor, tcsSectionsFor, movedSection, sectionOptionLabel, TERMS_PRESETS, getActiveAccounts, getDefaultAccount, getAccountById, getDefaultUnitForMode, filterUnitsByMode, PAPER_SIZES, getPaperSize, computeInvoiceTotals, GST_SPLIT_EXACT, clientYearToDate, htmlHasText, ORDER_DETAIL_FIELDS, customFieldsOf, invoiceOptionOn, DEFAULT_DECLARATION, decodeGstin, safePageBoundaries, localToday, toLocalIsoDate, parseLocalDate, paymentStatusFor, getStateCode, SALES_INVOICE_TYPES, spreadBillDiscount, amountDue, withReceivedNow, receivedNowPayment } from '../utils';
+import { STOCK_TAKING_TYPES, resolveInvoiceLines, stockProblems, shortfallMessage, isStockShortError } from '../utils/invoiceGuard';
 import { receiptForPayment, withNextReceiptNo } from '../utils/bankMatch';
 import { PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
 import { getPrintSettings, savePrintSettings } from '../utils/printSettings';
@@ -452,7 +453,7 @@ const LineItem = memo(function LineItem({
   onAddCustomUnit, onRemoveCustomUnit, onRemove, clampNonNeg,
   isLastRow, onAddRow, isOnlyRow, onSizeChange, sizeLines, onRftChange, notInProducts, onSaveAsProduct,
   lineAmount, lineTax, batchRows, batchAll, onBatchPick, batchWarn, rateNote, showCondition, lastBilled, stockInfo,
-  lineNo, grip, onMoveBy, dragMark, anyDiscount,
+  guardReason, lineNo, grip, onMoveBy, dragMark, anyDiscount,
 }) {
   const [discountOpen, setDiscountOpen] = useState(false);
   const discountRef = useRef(null);
@@ -535,6 +536,12 @@ const LineItem = memo(function LineItem({
               onClick={() => onSaveAsProduct(item)}>Save it to Products</button>
           </div>
         )}
+        {guardReason && (
+          <div className="line-item-guard" data-testid="line-guard" role="alert"
+            style={{ fontSize: '0.72rem', color: 'var(--danger)', marginTop: 2, fontWeight: 600 }}>
+            {guardReason}
+          </div>
+        )}
         {/* v1.10.88 - the rate this client was last billed for this product. */}
         {lastBilled && suggestions.length === 0 && (
           <div className="line-item-last-rate" data-testid="line-last-rate" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}
@@ -595,7 +602,7 @@ const LineItem = memo(function LineItem({
         {stockInfo && item.unit !== 'NA' && (
           <small className="line-item-stock" data-testid="line-stock" role={stockInfo.short ? 'status' : undefined}
             title={stockInfo.short
-              ? `This line takes ${stockInfo.need}${stockInfo.perUnit !== 1 ? ` ${item.baseUnit || ''}` : ''} but the stock shows ${stockInfo.stock}. You can still save; check the stock.`
+              ? `This line takes ${stockInfo.need}${stockInfo.perUnit !== 1 ? ` ${item.baseUnit || ''}` : ''} but the stock shows ${stockInfo.stock}. This document cannot be saved until enough stock is available.`
               : 'Stock left of this product before this invoice'}
             style={{ display: 'block', marginTop: 2, fontSize: '0.7rem', color: stockInfo.short ? 'var(--danger)' : 'var(--text-muted)', fontWeight: stockInfo.short ? 600 : 400 }}>
             Stock {stockInfo.stock}{stockInfo.perUnit !== 1 && item.baseUnit ? ` ${item.baseUnit}` : ''}
@@ -1197,7 +1204,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // the original's record (so a challan's or an old quotation's stock is
   // counted once, not again); a duplicate or a new bill, nothing. Once the
   // bill is on the server, every save works from the server's record instead.
-  const stockStart = useRef(editingBill && (!editingBill._isDuplicate || editingBill._convertToType) ? appliedStock(editingBill) : {});
+  const initialStockStart = editingBill && (!editingBill._isDuplicate || editingBill._convertToType) ? appliedStock(editingBill) : {};
+  const stockStart = useRef(initialStockStart);
+  const [appliedBaseline, setAppliedBaseline] = useState(initialStockStart);
   const conversionMarked = useRef(false);
   // v1.10.76 (#83) - has this invoice been downloaded or printed? Then a plain
   // Save refreshes its PDF in Saved Invoices too.
@@ -1567,7 +1576,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     autoSaveTimer.current = setTimeout(async () => {
       try {
         setAutoSaveStatus('saving');
-        await saveInvoiceToDB(true);
+        const no = await saveInvoiceToDB(true);
+        if (!no) { setAutoSaveStatus('idle'); return; }
         setAutoSaveStatus('saved');
         isDirty.current = false; // successful save clears dirty
         setTimeout(() => setAutoSaveStatus(s => s === 'saved' ? 'idle' : s), 2000);
@@ -2194,6 +2204,42 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   }, [lastBilledKey, allBillsForCredit, client?.name, readOnlyDoc, invoiceOptions.currency, baseCurrency, taxInclusive, editingSaved, editingBill, profile]);
   // ...and the stock left: what the saved invoice being edited took out is put back.
   const appliedOnOpen = useMemo(() => (editingSaved ? appliedStock(editingBill) : null), [editingSaved, editingBill]);
+  // Stored line ids from the saved bill being edited: unlinked legacy rows keep
+  // working. A duplicate or conversion is a new document and gets checked.
+  const legacyIds = useMemo(() => {
+    if (!editingBill || editingBill._isDuplicate || editingBill._convertToType) return [];
+    return (editingBill.data?.items || []).map((it) => it?.id).filter(Boolean);
+  }, [editingBill]);
+  // Resolve the lines and collect every stock-taking refusal reason for a save.
+  const evaluateLineGuard = useCallback((lineItems, appliedBefore) => {
+    const resolved = resolveInvoiceLines({ items: lineItems, products, legacyIds });
+    const appliedAfter = stockEffect(resolved.items, invoiceType, 'unpaid');
+    const shortfalls = stockProblems({ products, appliedBefore, appliedAfter });
+    const messages = [
+      ...resolved.problems.map((p) => p.message),
+      ...shortfalls.map(shortfallMessage),
+    ];
+    return { items: resolved.items, problems: resolved.problems, shortfalls, messages };
+  }, [products, legacyIds, invoiceType]);
+  // Live stock guard reasons shown under affected rows on stock-taking documents.
+  const lineGuard = useMemo(() => {
+    if (!STOCK_TAKING_TYPES.includes(invoiceType) || readOnlyDoc) {
+      return { items, problems: [], shortfalls: [], messages: [], itemReasons: {} };
+    }
+    const guard = evaluateLineGuard(items, appliedBaseline);
+    const itemReasons = {};
+    for (const p of guard.problems) if (p.itemId) itemReasons[p.itemId] = p.message;
+    if (guard.shortfalls.length) {
+      for (const it of guard.items) {
+        const ids = new Set(lineStockParts(it).map(([id]) => id));
+        const hits = guard.shortfalls.filter((s) => ids.has(s.id));
+        if (!hits.length) continue;
+        const text = hits.map(shortfallMessage).join(' ');
+        itemReasons[it.id] = itemReasons[it.id] ? `${itemReasons[it.id]} ${text}` : text;
+      }
+    }
+    return { ...guard, itemReasons };
+  }, [evaluateLineGuard, invoiceType, items, readOnlyDoc, appliedBaseline]);
 
   const handleItemChange = useCallback((id, field, value) => {
     // #143 / #140 - a unit change can make the line NA (no quantity) or a
@@ -2268,9 +2314,9 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // v1.10.85 (#183) - a line whose name is none of the saved products (only
   // once there are products, and never the delivery-charges line). A hint, not
   // a block: one-off items are fine.
-  const productNames = useMemo(() => new Set(products.map((p) => String(p.name || '').trim().toLowerCase())), [products]);
+  const productNames = useMemo(() => new Set(products.map((p) => String(p.name || '').trim().replace(/\s+/g, ' ').toLowerCase())), [products]);
   const isUnknownItem = (item) => products.length > 0 && !item.isCharge && !item.productId
-    && String(item.name || '').trim().length > 1 && !productNames.has(String(item.name).trim().toLowerCase());
+    && String(item.name || '').trim().length > 1 && !productNames.has(String(item.name || '').trim().replace(/\s+/g, ' ').toLowerCase());
   // (review) a SAC code (99...) saves a service, not goods; one save at a time
   // and a fresh look at Products first, so a double click makes no twin. The
   // line is not linked to it: this invoice moves no stock of a product that
@@ -2283,6 +2329,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const saveLineProduct = async (f) => {
     if (savingLine) return;
     if (!f.name) { toast('Type a name for the product', 'warning'); return; }
+    const rowId = lineToSave?.id;
     setSavingLine(true);
     try {
       const latest = await getAllProducts();
@@ -2296,10 +2343,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       const saved = await saveProduct({ name: f.name, hsn: String(f.hsn || '').trim(), unit: f.unit || 'Nos',
         sellingPrice: rate, rate, taxPercent: Number(f.taxPercent) || 0, kind: f.service ? 'service' : 'goods',
         purchasePrice: Number(f.purchasePrice) || 0, image: f.image,
-        // Blank stock: not counted (as on the Products form).
+        // Blank stock: counts as zero when selling (stock is entered here to sell it).
         ...(!f.service && String(f.stock).trim() !== '' && Number(f.stock) >= 0 ? { stock: Number(f.stock) } : {}),
         ...(Number(lineToSave?.mrp) > 0 ? { mrp: Number(lineToSave.mrp) } : {}) }); // v1.10.86 - (#189)
       setProducts(await getAllProducts());
+      if (rowId) setItems(prev => prev.map(item => (item.id === rowId ? { ...item, productId: saved.id, ...kitLineFields(saved) } : item)));
       setLineToSave(null);
       toast(`${saved.name} saved to Products`, 'success');
     } catch { toast('Could not save it to Products.', 'error'); }
@@ -2691,6 +2739,18 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         : 'A cancelled invoice is not changed. Undo the cancel on the Dashboard, or use Duplicate.', 'warning');
       return null;
     }
+    // Stock guard: refuse before lazy counter reservation or any side effect.
+    // Auto-save stays quiet; an explicit save shows one warning toast naming
+    // every problem, and the rows carry their own reasons.
+    let resolvedForSave = items;
+    if (STOCK_TAKING_TYPES.includes(invoiceType)) {
+      const guard = evaluateLineGuard(items, stockStart.current);
+      if (guard.messages.length) {
+        if (!skipStockDeduction) toast(guard.messages.join(' '), 'warning', 10000);
+        return null;
+      }
+      resolvedForSave = guard.items;
+    }
     // Lazy counter reservation: if this is a NEW bill (no editingBill) and
     // the invoice number is still the peeked value, do the atomic increment
     // now. This means a mounted-but-cancelled form doesn't burn a counter
@@ -2884,6 +2944,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // v1.10.87 (#230) - kept from the first save (the server keeps it too).
     const ownTime = editingBill && !editingBill._isDuplicate && !editingBill._convertToType;
     const billCreatedAt = createdAt || serverCopy?.createdAt || (ownTime ? undefined : new Date().toISOString());
+    const savedBillItems = spreadBillDiscount(resolvedForSave, { invoiceDiscountBeforeGst: !!discBeforeGst && showGST, invoiceDiscountValue: discValue, invoiceDiscountType: discType }, !showGST || taxInclusive);
     const bill = {
       id: finalInvoiceNumber,
       clientName: billClient.name,
@@ -2911,11 +2972,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       ...((serverCopy?.einvoice || einvoice) ? { einvoice: serverCopy?.einvoice || einvoice } : {}),
       // v1.10.83 - the "TDS certificate received" tick from Reports › TDS & TCS.
       ...(ownBill && (serverCopy?.tdsCertificate || editingBill.tdsCertificate) ? { tdsCertificate: true } : {}),
-      data: { profile, client: billClient, details: { ...details, invoiceNumber: finalInvoiceNumber }, items: billItems, totals, invoiceType, customTerms, customNotes, internalNote, extraSections, invoiceOptions: invoiceOptionsWithSnapshot, taxInclusive,
+      data: { profile, client: billClient, details: { ...details, invoiceNumber: finalInvoiceNumber }, items: savedBillItems, totals, invoiceType, customTerms, customNotes, internalNote, extraSections, invoiceOptions: invoiceOptionsWithSnapshot, taxInclusive,
         termsPresetId, termsTemplateId: selectedTermsId,
         // A converted quotation/proforma/challan's stock moved to its invoice:
         // its own record stays empty, or a save would take the stock twice.
-        stockApplied: isIssued && (serverCopy?.convertedTo || editingBill.convertedTo) ? {} : stockEffect(items, invoiceType, seedStatus) }
+        stockApplied: isIssued && (serverCopy?.convertedTo || editingBill.convertedTo) ? {} : stockEffect(resolvedForSave, invoiceType, seedStatus) }
     };
     // Editing an existing bill → always overwrite. NEW bill on second-and-
     // later save this session → also overwrite (same invoice number, would
@@ -2927,11 +2988,66 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     // invoice with the second.
     // A rename never overwrites: the new number must be free.
     const shouldOverwrite = !renameFrom && (!isNewDoc || hasBeenSaved.current);
+    const cleanSource = (source) => {
+      const { _isDuplicate: _d, _convertToType: _c, _absorb: _a, _printOnOpen: _p, ...clean } = source;
+      return clean;
+    };
+    // A renamed bill's old copy is cleared in the same batch so the stock
+    // record moves from the old number to the new one once.
+    let renamePatch = null;
+    if (renameFrom) {
+      const source = serverCopy || (editingBill && editingBill.id === renameFrom ? editingBill : null);
+      if (source?.data) {
+        const clean = cleanSource(source);
+        renamePatch = { ...clean, data: { ...clean.data, stockApplied: {} } };
+      }
+    }
+    // A conversion marks the latest source document(s) (or the sales order's
+    // taken challans) in the same batch, carrying convertedTo and clearing
+    // their stock record so the stock is counted once on the new invoice.
+    const conversionSourceIds = editingBill?._convertToType && !conversionMarked.current
+      ? (editingBill.invoiceType === 'sales-order' ? (editingBill._absorb || []) : [editingBill?.id]).filter(Boolean)
+      : [];
+    let conversionSourceBills = [];
+    if (conversionSourceIds.length) {
+      let all = [];
+      try { all = await getAllBills(); } catch { /* fall back to the clone */ }
+      conversionSourceBills = conversionSourceIds.map((id) => {
+        const found = all.find((b) => b.id === id)
+          || (editingBill && editingBill.id === id ? editingBill : null);
+        return found ? cleanSource(found) : null;
+      }).filter(Boolean);
+    }
+    const batchWritesFor = (targetBill) => {
+      if (renameFrom && renamePatch) {
+        return [{ bill: targetBill, overwrite: shouldOverwrite }, { bill: renamePatch, overwrite: true }];
+      }
+      if (conversionSourceBills.length) {
+        return [
+          { bill: targetBill, overwrite: shouldOverwrite },
+          ...conversionSourceBills.map((source) => ({
+            bill: {
+              ...source, convertedTo: targetBill.id,
+              ...(source.data ? { data: { ...source.data, stockApplied: {} } } : {}),
+            },
+            overwrite: true,
+          })),
+        ];
+      }
+      return null;
+    };
+    let saveResponse = null;
+    const stockShortRefusal = async (err) => {
+      try { setProducts(await getAllProducts()); } catch { /* keep the local list */ }
+      if (!skipStockDeduction) toast(err.message, 'warning', 10000);
+      return null;
+    };
     // The number this bill actually ended up under: the 409 retry below can
     // move it, and the recurring template + callers must use the real one.
     let savedNumber = bill.id;
     try {
-      await saveBill(bill, { overwrite: shouldOverwrite });
+      const writes = batchWritesFor(bill);
+      saveResponse = writes ? await saveBillsBatch(writes) : await saveBill(bill, { overwrite: shouldOverwrite });
       if (bill.createdAt && bill.createdAt !== createdAt) setCreatedAt(bill.createdAt);
       // #145 - saved under the typed number: the series carries on after it.
       // A big jump (a typo such as 1200 for 0120) is asked first, because the
@@ -3020,6 +3136,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       hasBeenSaved.current = true;
       isDirty.current = false; // v1.10.22 — successful save clears dirty flag
     } catch (err) {
+      if (isStockShortError(err)) return stockShortRefusal(err);
       if (err?.status === 409 && renameFrom) {
         toast(`Invoice number ${bill.id} is already used by another invoice. This invoice is still saved as ${renameFrom}.`, 'error');
         return null;
@@ -3047,7 +3164,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               nextNum = await getNextInvoiceNumber(prefix, { explicitPrefix: !!overridePrefix, invoiceType, businessKey: businessKeyOf(profile), invoiceDate: details.invoiceDate });
               const retryBill = { ...bill, id: nextNum, invoiceNumber: nextNum };
               retryBill.data = { ...retryBill.data, details: { ...retryBill.data.details, invoiceNumber: nextNum } };
-              await saveBill(retryBill, { overwrite: false });
+              const retryWrites = batchWritesFor(retryBill);
+              saveResponse = retryWrites ? await saveBillsBatch(retryWrites) : await saveBill(retryBill, { overwrite: false });
               success = true;
               savedNumber = nextNum;
               // Push the new number back into the form so the preview + any
@@ -3060,6 +3178,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               }
               break;
             } catch (retryErr) {
+              if (isStockShortError(retryErr)) return stockShortRefusal(retryErr);
               if (retryErr?.status !== 409) throw retryErr;
               // else: number still taken, loop and try again with next counter.
             }
@@ -3077,7 +3196,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       }
     }
 
+    if (editingBill?._convertToType) conversionMarked.current = true;
     savedId.current = savedNumber;
+    stockStart.current = bill.data.stockApplied || {};
+    setAppliedBaseline(stockStart.current);
     // v1.10.85 (#185) - the bill (with the payment) is saved; now its receipt,
     // written as the Dashboard writes it (same id as the payment, so the Cash
     // book pairs them). Only after the bill: a refused save (period lock, 423)
@@ -3099,12 +3221,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       }
     }
     // A rename: the bill now lives under its new number, so the old file goes
-    // (to the Trash, from where it can be restored).
+    // (to the Trash, from where it can be restored). Its stock record was
+    // cleared in the same batch save, so restoring it moves no stock again.
     if (renameFrom && renameFrom !== savedNumber) {
-      // The old copy's stock moved to the new number (stockFrom above), so
-      // the trashed copy records none: restoring it must not move it again.
       try {
-        if (serverCopy?.data) await saveBill({ ...serverCopy, data: { ...serverCopy.data, stockApplied: {} } }, { overwrite: true });
         await deleteBill(renameFrom);
       }
       catch { toast(`Saved as ${savedNumber}, but the old copy ${renameFrom} could not be removed. Delete it from the Dashboard.`, 'warning', 8000); }
@@ -3183,48 +3303,17 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       }
     }
 
-    // v1.10.76 (#83) - converting a quotation / proforma / challan: once the new
-    // invoice is saved, mark the original so its Convert button goes away and
-    // it cannot be converted into a second invoice by mistake.
-    // Written to a fresh copy of the original, not the one cloned when Convert
-    // was clicked, so nothing done to it since is undone. Its stock record went
-    // to the new invoice (stockStart), so its own is now empty.
-    // v1.10.85 (#135) - except a sales order: it is sent in parts, and follows
-    // the challans and invoices made from it (utils/salesOrders.js) instead.
-    // Its "Invoice the rest" takes in the order's challans not yet invoiced
-    // (_absorb, whose stock it took over through stockStart): those are
-    // marked converted to this invoice, as a converted challan is.
-    const markSources = editingBill?.invoiceType === 'sales-order' ? (editingBill._absorb || []) : [editingBill?.id];
-    if (editingBill?._convertToType && markSources.length && !conversionMarked.current && savedNumber) {
-      conversionMarked.current = true;
-      try {
-        const all = await getAllBills();
-        for (const id of markSources) {
-          const source = all.find((b) => b.id === id);
-          if (source) {
-            await saveBill({ ...source, convertedTo: savedNumber, ...(source.data ? { data: { ...source.data, stockApplied: {} } } : {}) }, { overwrite: true });
-          }
-        }
-      } catch {
-        // The invoice itself is saved. A challan not marked would count (and
-        // hold its stock) as well: say so instead of leaving it silent.
-        toast(`${savedNumber} is saved, but ${markSources.length === 1 ? 'the source document' : 'its challans'} could not be marked as converted. Check ${markSources.join(', ')} on the Dashboard.`, 'warning', 12000);
-      }
-    }
-
-    // v1.10.76 (#80) - every save, auto-saves included, moves stock by the
-    // difference between what this bill should do now and what it has done
-    // (stockEffect: sales take stock out, credit notes put it back, quotes and
-    // proformas do nothing). Editing 10 -> 15 takes 5 more; saving again moves
-    // nothing. Saves run one at a time (saveInvoiceToDB), so two can never
-    // start from the same record.
+    // v1.10.76 (#80) - the server moves stock with the bill save itself and
+    // returns the changed products. Its response refreshes the local list and
+    // the low-stock / out-of-stock warnings; no separate stock write is made.
     const changes = stockDelta(stockFrom, bill.data.stockApplied);
-    const moved = await applyStockChanges(changes);
-    if (moved.length) {
+    const changedProducts = saveResponse?.products || [];
+    if (changedProducts.length) {
       if (batchOn) reloadBatches(); // v1.10.88 (#229) - batch stock follows the saved bill
-      setProducts(await getAllProducts());
+      const byId = new Map(changedProducts.map((p) => [p.id, p]));
+      setProducts((prev) => prev.map((p) => byId.get(p.id) || p));
       if (!skipStockDeduction) {
-        for (const product of moved) {
+        for (const product of changedProducts) {
           if (!(changes[product.id] < 0)) continue;
           if (product.stock <= 0) toast(`${product.name} is now out of stock!`, 'warning');
           else if (product.stock <= 5) toast(`${product.name} has only ${product.stock} left in stock`, 'warning');
@@ -5435,6 +5524,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 showCondition={invoiceType === 'credit-note' && !item.isCharge && !!item.productId}
                 lastBilled={item.productId ? lastBilledMap[`${item.productId}|${item.unit || ''}`] || null : null}
                 stockInfo={item.productId && !readOnlyDoc ? lineStock({ item, product: products.find((p) => p.id === item.productId), products, invoiceType, applied: appliedOnOpen }) : null}
+                guardReason={lineGuard.itemReasons[item.id] || ''}
                 lineNo={idx + 1}
                 grip={lineDrag.grip}
                 onMoveBy={moveLineBy}

@@ -34,7 +34,7 @@ export default [
   <tr><td>Rate</td><td>The selling price, with the <b>MRP</b> under it when the product has one.</td></tr>
   <tr><td>GST %</td><td>The GST rate.</td></tr>
   <tr><td>Unit</td><td>Pcs, Kg, Hrs and so on.</td></tr>
-  <tr><td>Stock</td><td>How many you have. <b>Out of Stock</b> in red at zero or below; the number in amber when it is at or below your <a href="#low-stock">low-stock threshold</a>. <b>Service</b> for a <a href="#goods-or-service">service</a>, which has no stock, and a dash (-) for goods whose stock was never entered: neither is ever out of stock.</td></tr>
+  <tr><td>Stock</td><td>How many you have. <b>Out of Stock</b> in red at zero or below; the number in amber when it is at or below your <a href="#low-stock">low-stock threshold</a>. <b>Service</b> for a <a href="#goods-or-service">service</a>, which has no stock and is never out of stock. Goods whose stock was never entered show a dash (-) and count as zero when selling: a Tax Invoice, Bill of Supply, Composition bill or Delivery Challan refuses them until stock is entered.</td></tr>
   <tr><td>Actions</td><td>The pencil (<b>Edit</b>) opens the product form; the bin (<b>Delete</b>) deletes it after asking.</td></tr>
 </table></div>
 <p>Products are shared by all your businesses, so each business sees the same list and the same stock.</p>
@@ -94,12 +94,12 @@ export default [
   <tr><td>Default discount (optional)</td><td>A discount filled in on the invoice line when you pick this product. See <a href="#default-discount">Default discount</a>.</td></tr>
   <tr><td>GST %</td><td>The GST rate, such as 5 or 18. 0 to 100; blank counts as 0. Since 22 September 2025 most goods are at 5%, 18% or 40%.</td></tr>
   <tr><td>Unit</td><td>Pcs to start. Pcs, Nos, Kg, g, Tonne, Ltr, ml, Mtr, cm, Ft, In, Rft, Sq.ft, Sq.m, Hrs, Day, Week, Month, Year, Visit, Session, Project, Word, Page, Box, Dozen, Pair, Set, Bag, Roll, Bottle, and your own <a href="invoices.html#items">custom units</a>, marked ★.</td></tr>
-  <tr><td>Stock Quantity</td><td>Goods only. How many you have now. After this, sales and purchases change it for you; see <a href="#stock">How stock is counted</a>. Left blank, the stock is <b>not counted</b>: the list shows a dash, never <b>Out of Stock</b>, until you type a number, buy it on a purchase bill or sell it.</td></tr>
+  <tr><td>Stock Quantity</td><td>Goods only. How many you have now. After this, sales and purchases change it for you; see <a href="#stock">How stock is counted</a>. Left blank, the list shows a dash and the goods count as zero when selling, so a stock-taking document refuses them until you type a number or buy them on a purchase bill.</td></tr>
   <tr><td>Description (optional)</td><td>For your own reference. It shows when you point at the name in the list.</td></tr>
   <tr><td>Price for each level (optional)</td><td>Only when <a href="settings.html#price-levels">Price levels</a> is on: a price for each level, such as Wholesale and Dealer. Blank uses the selling price for that level.</td></tr>
   <tr><td>Made here (from raw materials)</td><td>Only when manufacturing is turned on. See <a href="#bill-of-materials">Bill of materials</a>.</td></tr>
 </table></div>
-<p>Changing a product's price or GST % does not change invoices already made. New invoices use the new figures.</p>
+<p>Changing a product's price, GST % or picture does not change invoices already made. New invoices use the new figures and picture; each invoice keeps the picture it was saved with.</p>
 <div class="note tip"><strong>Something wrong?</strong><p>"Product name is required": fill in the name. "Product image is required": choose a picture before saving; it is required for new products and for editing a product that has no image yet. "GST % must be between 0 and 100": type just the number, such as 18, not 18% or 0.18.</p><p>A service shows <b>Out of Stock</b> in red: it was saved as Goods (all products made before version 1.10.83 are). Click its pencil, choose <b>Service (no stock)</b> and click ${ui('Update')}.</p></div>
 </section>
 
@@ -162,9 +162,9 @@ export default [
 
 <section id="stock">
 <h2>How stock is counted</h2>
-<p>Stock is counted for a line only when it is linked to a product: picked from your products on the invoice or bill, not just typed in.</p>
+<p>Stock is counted for a line only when it is linked to a product. Picking a product links the row; a typed name matching exactly one saved product is linked when a stock-taking document is saved. On a Tax Invoice, Bill of Supply, Composition bill or Delivery Challan, a non-charge row with no linked product stops the document from saving, except an unchanged row on an invoice saved before this rule.</p>
 <ul>
-  <li><strong>Selling</strong>: saving a Tax Invoice, Bill of Supply, Composition bill or Delivery Challan takes the quantity out. Change the quantity later and save, and only the difference moves.</li>
+  <li><strong>Selling</strong>: saving a Tax Invoice, Bill of Supply, Composition bill or Delivery Challan takes the quantity out. Change the quantity later and save, and only the difference moves. A save that would take a product below zero is refused, and no invoice number is used.</li>
   <li><strong>Returns</strong>: a Credit Note puts the quantity back.</li>
   <li><strong>Quotations and proformas</strong> move no stock. The invoice you convert them into does.</li>
   <li><strong>Buying</strong>: saving a <a href="purchases.html#stock">purchase bill</a> adds the quantity in, and adds any new item to your products.</li>
@@ -173,8 +173,8 @@ export default [
   <li><strong>Adjusting</strong>: an <a href="#stock-adjust">Adjust stock</a> entry adds or removes goods damaged, lost, found or used in the shop.</li>
   <li><strong>Boxes</strong>: a line in a product's <a href="#alternate-units">second unit</a> counts in its own unit: 2 boxes of 12 move 24 pieces.</li>
 </ul>
-<p><b>Out of Stock</b> shows in red at zero or below. Purchases and deletions never take stock below zero; selling more than you have does, so you notice.</p>
-<p>A <a href="#goods-or-service">service</a> is never counted. Goods whose stock box was left blank are not counted either until stock first moves: a purchase bill adds to them from zero, and a sale takes them below zero, so you notice.</p>
+<p><b>Out of Stock</b> shows in red at zero or below. Purchases and deletions never take stock below zero, and selling more than you have is refused, so a sale never takes stock below zero. Cancelling or deleting an invoice only puts stock back. Un-cancelling an invoice or restoring one from Trash is refused when stock is short.</p>
+<p>A <a href="#goods-or-service">service</a> is never counted. Goods whose stock box was left blank count as zero when selling: a purchase bill adds to them from zero, and a stock-taking document refuses to sell them until stock is entered. Batch warnings stay warnings; the product's total stock is what stops a sale.</p>
 <p>The <a href="reports.html#stock">stock report</a> shows each product's stock and value on any date.</p>
 </section>
 

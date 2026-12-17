@@ -1,10 +1,11 @@
 // File-based storage via local Express API server
 // All data persists as JSON files in the ./data/ folder
 
-import { getFinancialYearLabel, parseLocalDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, seriesNumberOf, INVOICE_TYPES, savedPdfNameFor, stockUpdates, appliedStock, stockDelta, isModuleEnabled, businessKeyOf, findSameBusiness } from './utils';
+import { getFinancialYearLabel, parseLocalDate, nextCounterValue, startFor, numberSeriesFor, counterKeyFor, formatDocNumber, seriesNumberOf, INVOICE_TYPES, savedPdfNameFor, stockUpdates, appliedStock, isModuleEnabled, businessKeyOf, findSameBusiness } from './utils';
 import { poCounterKey, formatPoNumber } from './utils/purchaseOrders';
 import { dnCounterKey, formatDnNumber } from './utils/debitNotes';
 import { salesOrderOf, releaseChallansPlan, reabsorbChallansPlan } from './utils/salesOrders';
+import { isStockShortError } from './utils/invoiceGuard';
 import { DEFAULT_LEVEL_NAMES, normaliseLevelNames, priceLevelList } from './utils/priceLevels';
 
 import { logProblem } from './utils/problemLog';
@@ -436,10 +437,18 @@ export const getNextInvoiceNumber = async (prefix = 'INV', { peek = false, expli
 // bill (edit flow, bulk-status change, auto-fire re-process). Default is
 // to refuse silent overwrites — server returns 409 with an actionable
 // message that the UI can show as "Invoice number already exists".
-export const saveBill = async (bill, { overwrite = false } = {}) => {
-  const qs = overwrite ? '?overwrite=1' : '';
+export const saveBill = async (bill, { overwrite = false, clientStock = false } = {}) => {
+  const params = new URLSearchParams();
+  if (overwrite) params.set('overwrite', '1');
+  if (clientStock) params.set('clientStock', '1');
+  const qs = params.toString() ? `?${params}` : '';
   return apiFetch(`${API}/bills${qs}`, { method: 'POST', body: JSON.stringify(bill) });
 };
+
+// Saves several bills and the stock they move in one atomic server request.
+export const saveBillsBatch = async (writes) => apiFetch(`${API}/bills/batch`, {
+  method: 'POST', body: JSON.stringify({ writes }),
+});
 
 export const getAllBills = async () => {
   return apiFetch(`${API}/bills`);
@@ -719,14 +728,31 @@ export const trashSavedPdf = (bill) => apiFetch(`${API}/trash-pdf`, {
 export const trashBill = async (bill) => {
   const returned = bill?.data ? appliedStock(bill) : {};
   const moves = Object.keys(returned).length > 0;
-  if (moves) await saveBill({ ...bill, data: { ...bill.data, stockApplied: {}, stockReturnedOnDelete: returned } }, { overwrite: true });
-  try { await deleteBill(bill.id); } catch (err) { if (moves) await saveBill(bill, { overwrite: true }).catch(() => {}); throw err; }
-  let stockWarning = false;
-  if (moves) await applyStockChanges(stockDelta(returned, {})).catch(() => { stockWarning = true; });
+  const writes = [];
+  if (moves) writes.push({ bill: { ...bill, data: { ...bill.data, stockApplied: {}, stockReturnedOnDelete: returned } }, overwrite: true });
   // v1.10.85 - challans this invoice took over from a sales order count again.
-  await syncTakenChallans(bill, true).catch(() => { stockWarning = true; });
+  let orderBills = [];
+  let released = [];
+  if (salesOrderOf(bill)) {
+    orderBills = await getAllBills();
+    released = releaseChallansPlan(bill, orderBills).patches;
+    for (const p of released) writes.push({ bill: p, overwrite: true });
+  }
+  if (writes.length) await saveBillsBatch(writes);
+  try {
+    await deleteBill(bill.id);
+  } catch (err) {
+    const inverse = [];
+    if (moves) inverse.push({ bill, overwrite: true });
+    for (const p of released) {
+      const original = orderBills.find((b) => b.id === p.id);
+      if (original) inverse.push({ bill: original, overwrite: true });
+    }
+    if (inverse.length) await saveBillsBatch(inverse).catch(() => {});
+    throw err;
+  }
   trashSavedPdf(bill).catch(() => {});
-  return { stockWarning };
+  return { stockWarning: false };
 };
 
 // v1.10.85 - an invoice made from a sales order that took over the order's
@@ -736,9 +762,8 @@ export const trashBill = async (bill) => {
 export const syncTakenChallans = async (invoice, gone) => {
   if (!salesOrderOf(invoice) || (!gone && (invoice.status || '') === 'cancelled')) return 0;
   const bills = await getAllBills();
-  const { patches, changes } = gone ? releaseChallansPlan(invoice, bills) : reabsorbChallansPlan(invoice, bills);
-  for (const p of patches) await saveBill(p, { overwrite: true });
-  await applyStockChanges(changes);
+  const { patches } = gone ? releaseChallansPlan(invoice, bills) : reabsorbChallansPlan(invoice, bills);
+  if (patches.length) await saveBillsBatch(patches.map((p) => ({ bill: p, overwrite: true })));
   return patches.length;
 };
 
@@ -751,12 +776,23 @@ export const restoreBillFromTrash = async (bill) => {
   await restoreTrashedBill(bill.id);
   const { _trashedAt: _when, ...kept } = bill;
   const back = kept.data?.stockReturnedOnDelete;
+  const writes = [];
   if (back && Object.keys(back).length) {
     const { stockReturnedOnDelete: _gone, ...data } = kept.data;
-    await saveBill({ ...kept, data: { ...data, stockApplied: back } }, { overwrite: true });
-    await applyStockChanges(stockDelta({}, back)).catch(() => {});
+    writes.push({ bill: { ...kept, data: { ...data, stockApplied: back } }, overwrite: true });
   }
-  await syncTakenChallans(kept, false).catch(() => {});
+  if (salesOrderOf(kept) && (kept.status || '') !== 'cancelled') {
+    const bills = await getAllBills();
+    const { patches } = reabsorbChallansPlan(kept, bills);
+    for (const p of patches) writes.push({ bill: p, overwrite: true });
+  }
+  if (!writes.length) return;
+  try {
+    await saveBillsBatch(writes);
+  } catch (err) {
+    if (isStockShortError(err)) await deleteBill(kept.id).catch(() => {});
+    throw err;
+  }
 };
 
 export const deleteReceipt = async (id) => {

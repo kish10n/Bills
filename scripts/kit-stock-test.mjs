@@ -68,7 +68,7 @@ test('a kit holds no stock of its own', () => {
 
 test('kits available: the item that runs out first', () => {
   assert.equal(kitAvailable(kit, products), 4); // notebooks: 18 / 4
-  assert.equal(kitAvailable(kit, [pencil, eraser, { ...notebook, stock: undefined }, kit]), 6); // erasers: 30 / 5
+  assert.equal(kitAvailable(kit, [pencil, eraser, { ...notebook, stock: undefined }, kit]), 0); // blank notebook stock counts as 0
   assert.equal(kitAvailable(kit, [pencil, eraser, { ...notebook, stock: -2 }, kit]), 0);
   assert.equal(kitAvailable(kit, [kit]), null);
   assert.equal(kitAvailable(pencil, products), null);

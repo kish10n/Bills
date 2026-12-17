@@ -10,6 +10,7 @@
 - [x] CI: lint, unit tests, build, and design rules run on push and PR (green on GitHub).
 - [x] Product image, required when adding a product; then a catalog PDF with the images.
 - [x] Fix `scripts/linux-packaging-test.mjs` on macOS: compare real paths so `npm run test:unit` passes locally as it does on CI.
+- [x] Refuse to issue an invoice for more stock than there is; refuse rows not linked to a saved product; keep stock on the server for bill saves.
 
 ## Now
 - [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
@@ -17,7 +18,6 @@
 ## Next
 - [ ] Rename to V-Bill and credit "Developed by Codegravy Infotech" — deep rename of visible strings, app home folder, backup folder, URL scheme, installers.
 - [ ] Dispatch state on an invoice (not dispatched / ready / dispatched) and a "ready to dispatch" list.
-- [ ] Refuse to issue an invoice for more stock than there is; decide what happens to the oversell case.
 - [ ] Code cleanup, limited to code this backlog already touches.
 
 
@@ -27,3 +27,10 @@
 - [ ] Changing a price on an invoice needs an owner permission (waits for roles).
 - [ ] Telegram bot posting current stock to a channel.
 - [ ] Run on a spare PC as the always-on host, with the books kept locally.
+
+## New
+- per product details sells and buy history for itself
+- daybook need to be added under reports. It starts from 6am in the morning until user click on the close button, it calculates sells, purches, expenpnce, bank details and confirm with cash on hand
+- it hides the save to product from the add item from invoice if the product is not in inventory
+- app logo need to be changed
+- product image need a filed in invoice and also in drop-down of the product list

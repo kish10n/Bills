@@ -42,7 +42,7 @@ test('stock: base quantity of a box line, short only on a sale', () => {
   assert.deepEqual(lineStock({ item: { quantity: 2, unitFactor: 12 }, product, invoiceType: 'tax-invoice' }), { stock: 20, need: 24, short: true, perUnit: 12 });
   assert.equal(lineStock({ item: { quantity: 2, unitFactor: 12 }, product, invoiceType: 'quotation' }).short, false);
   assert.equal(lineStock({ item: { quantity: 5 }, product: { id: 's', kind: 'service' } }), null, 'a service has no stock');
-  assert.equal(lineStock({ item: { quantity: 5 }, product: { id: 'x', stock: '' } }), null, 'stock not counted');
+  assert.deepEqual(lineStock({ item: { quantity: 5 }, product: { id: 'x', stock: '' } }), { stock: 0, need: 5, short: true, perUnit: 1 }, 'blank stock counts as zero');
   // Editing a saved sale that took 5 out: those 5 are put back.
   assert.equal(lineStock({ item: { quantity: 25 }, product, applied: { p1: -5 } }).short, false);
 });
