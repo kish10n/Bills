@@ -66,13 +66,19 @@ function extract(zipPath, dest) {
   // Argument arrays, never an interpolated shell string: no shell is spawned,
   // so nothing in a path is interpreted. It also just works for paths with
   // spaces — and this project installs to folders like "V-Bill".
-  const run = process.platform === 'win32'
-    ? spawnSync('powershell', [
-        '-NoProfile', '-NonInteractive', '-Command',
-        // Read both paths from the environment so they are never parsed as code.
-        'Expand-Archive -LiteralPath $env:VBILL_ZIP -DestinationPath $env:VBILL_DEST -Force',
-      ], { stdio: 'pipe', encoding: 'utf8', env: { ...process.env, VBILL_ZIP: zipPath, VBILL_DEST: dest } })
-    : spawnSync('unzip', ['-q', zipPath, '-d', dest], { stdio: 'pipe', encoding: 'utf8' });
+  let run;
+  if (process.platform === 'win32') {
+    const env = { ...process.env, VBILL_ZIP: zipPath, VBILL_DEST: dest };
+    // A PowerShell 7 parent leaks its own Archive module into Windows PowerShell 5.1.
+    for (const k of Object.keys(env)) if (/^psmodulepath$/i.test(k)) delete env[k];
+    run = spawnSync('powershell', [
+      '-NoProfile', '-NonInteractive', '-Command',
+      // Read both paths from the environment so they are never parsed as code.
+      'Expand-Archive -LiteralPath $env:VBILL_ZIP -DestinationPath $env:VBILL_DEST -Force',
+    ], { stdio: 'pipe', encoding: 'utf8', env });
+  } else {
+    run = spawnSync('unzip', ['-q', zipPath, '-d', dest], { stdio: 'pipe', encoding: 'utf8' });
+  }
 
   if (run.status !== 0) {
     fail('Could not extract the ZIP.', run.stderr || run.stdout || '');

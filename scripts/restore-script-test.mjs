@@ -12,8 +12,13 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const script = path.join(here, '..', 'release-templates', '_system-scripts', 'restore-windows.ps1');
 const skip = process.platform !== 'win32' && 'Windows only';
-const ps = (args, env = {}) => spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', ...args],
-  { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env }, timeout: 120000 });
+const ps = (args, env = {}) => {
+  const childEnv = { ...process.env, ...env };
+  // A PowerShell 7 parent leaks its own Archive module into Windows PowerShell 5.1.
+  for (const k of Object.keys(childEnv)) if (/^psmodulepath$/i.test(k)) delete childEnv[k];
+  return spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', ...args],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: childEnv, timeout: 120000 });
+};
 
 const root = skip ? '' : fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-restore-test-'));
 const zip = (name, files) => {

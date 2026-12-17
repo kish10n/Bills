@@ -32,8 +32,13 @@ test('only a backup ZIP on this computer is ever opened', () => {
 
 const skip = process.platform !== 'win32' && 'Windows only';
 const scripts = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'release-templates', '_system-scripts');
-const run = (name, env) => spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(scripts, name)],
-  { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, VBILL_FROM_APP: '1', ...env }, timeout: 120000 });
+const run = (name, env) => {
+  const childEnv = { ...process.env, VBILL_FROM_APP: '1', ...env };
+  // A PowerShell 7 parent leaks its own Archive module into Windows PowerShell 5.1.
+  for (const k of Object.keys(childEnv)) if (/^psmodulepath$/i.test(k)) delete childEnv[k];
+  return spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(scripts, name)],
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: childEnv, timeout: 120000 });
+};
 
 test('the ZIP holds the books only, says where it is, and restores', { skip }, () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-backup-test-'));
