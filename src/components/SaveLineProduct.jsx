@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import EditDialog from './EditDialog';
+import ProductImageField from './ProductImageField';
+import { toast } from './Toast';
 
 // v1.10.88 - "Save it to Products" from an invoice line: a small window with
 // the line's name, HSN, rate, GST % and unit filled in, and the two things a
@@ -8,8 +10,12 @@ import EditDialog from './EditDialog';
 export default function SaveLineProduct({ line, units, onSave, onClose, saving }) {
   const [form, setForm] = useState(() => ({
     name: String(line.name || '').trim(), hsn: line.hsn || '', rate: Number(line.rate) || '',
-    taxPercent: Number(line.taxPercent) || 0, unit: line.unit || 'Nos', stock: '', purchasePrice: '',
+    taxPercent: Number(line.taxPercent) || 0, unit: line.unit || 'Nos', stock: '', purchasePrice: '', image: '',
   }));
+  const handleSave = () => {
+    if (!form.image) { toast('Product image is required', 'warning'); return; }
+    onSave({ ...form, name: form.name.trim(), service, image: form.image });
+  };
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const service = /^99/.test(String(form.hsn).trim());
   const unitList = units.some((u) => u.label === form.unit) ? units : [{ label: form.unit }, ...units];
@@ -22,12 +28,13 @@ export default function SaveLineProduct({ line, units, onSave, onClose, saving }
   return (
     <EditDialog title="Save to Products" help="products#add-product" onClose={onClose} saving={saving}
       saveLabel="Save product" saveTitle="Save this item to your Products list"
-      onSave={() => onSave({ ...form, name: form.name.trim(), service })}>
+      onSave={handleSave}>
       <div className="grid grid-cols-2 gap-4">
         <div className="form-group" style={{ gridColumn: 'span 2' }}>
           <label className="form-label" htmlFor="slp-name">Name</label>
           <input id="slp-name" className="form-input" value={form.name} onChange={set('name')} required title="The product's name, as it is picked on invoices" />
         </div>
+        <ProductImageField image={form.image} onChange={(v) => setForm((f) => ({ ...f, image: v }))} inputId="slp-product-image" />
         {box('hsn', 'HSN / SAC', 'HSN code for goods, SAC (starts with 99) for a service')}
         {box('rate', 'Selling price', 'What you charge the customer. Fills in on new invoices.', { type: 'number', min: 0, step: 'any' })}
         {box('taxPercent', 'GST %', 'The GST rate of this item', { type: 'number', min: 0, max: 100, step: 'any' })}

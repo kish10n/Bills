@@ -1012,6 +1012,7 @@ export const exportAllData = async (selection) => {
   if (sel.clients)        data.clients = all.clients;
   if (sel.termsTemplates) data.termsTemplates = all.termsTemplates;
   if (sel.products)       data.products = all.products;
+  if (sel.products && all.productImages) data.productImages = all.productImages;
   // v1.10.83 (#115) - production entries travel with products: stock is the result of both.
   if (sel.products && all.productions) data.productions = all.productions;
   if (sel.products && all.stockAdjustments) data.stockAdjustments = all.stockAdjustments; // v1.10.85 - so do stock adjustments
@@ -1078,6 +1079,7 @@ export const importData = async (jsonString, selection) => {
   if (sel.clients && data.clients)               payload.clients = data.clients;
   if (sel.termsTemplates && data.termsTemplates) payload.termsTemplates = data.termsTemplates;
   if (sel.products && data.products)             payload.products = data.products;
+  if (sel.products && data.productImages)        payload.productImages = data.productImages;
   if (sel.products && data.productions)          payload.productions = data.productions;
   if (sel.products && data.stockAdjustments)     payload.stockAdjustments = data.stockAdjustments;
   if (sel.expenses && data.expenses)             payload.expenses = data.expenses;

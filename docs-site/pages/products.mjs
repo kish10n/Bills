@@ -46,6 +46,12 @@ export default [
 <p>A CSV saved here can be opened in Excel, and is a handy way to send your price list to an accountant. It can also be brought back in with ${ui('Import CSV')}, or into another copy of the app.</p>
 </section>
 
+<section id="catalog-pdf">
+<h3>Catalog PDF</h3>
+<p>${ui('Catalog PDF')} beside the table title builds a picture catalog of the products shown, in the current search, filter and sort order, with a business header, product photos, name, brand or category, description, selling price and unit. Products without a photo print a neutral placeholder. The footer notes that prices exclude GST. The PDF opens in a preview where you can download, print, share on WhatsApp or email it.</p>
+<p>The catalog uses A4 portrait pages with three cards per row, up to twelve products per page, and page numbers. A product without a photo shows a grey "Image not available" box.</p>
+</section>
+
 <section id="import-updates">
 <h3>Updating products from a CSV</h3>
 <p>For a supplier price change across many saved items, choose ${ui('Products')} → ${ui('Import product updates')}. This changes existing products only; use ${ui('Import CSV')} to add new ones.</p>
@@ -71,6 +77,7 @@ export default [
   <li><strong>Name it</strong>Type the name as you want it printed on the invoice, such as "A4 Paper Ream 75 GSM" or "Website Maintenance".</li>
   <li><strong>Goods or service</strong>Under <b>This is a</b>, leave <b>Goods (stock counted)</b> for things you keep on a shelf, or click <b>Service (no stock)</b> for work you do, such as printing, repairs or consulting. See <a href="#goods-or-service">Goods or service</a>.</li>
   <li><strong>Codes and prices</strong>Fill in the HSN or SAC code, the purchase price, the selling price and the GST %.</li>
+  <li><strong>Product image</strong>Choose a picture up to 5 MB. An image is required for every new product or service, and to save an existing product that has no image yet. The app shrinks it to an 800 px JPEG without cropping. Once saved, use ${ui('Replace image')} to change it; it cannot be removed.</li>
   <li><strong>Unit and stock</strong>Choose the unit and, for goods, type how many you have today. A service has no stock box.</li>
   <li><strong>Save</strong>Click ${ui('Save')} (or ${ui('Update')} when editing). You see "Product added" or "Product updated", and it appears in the list.</li>
 </ol>
@@ -78,6 +85,7 @@ export default [
 <div class="table-wrap"><table>
   <tr><th>Field</th><th>What to know</th></tr>
   <tr><td>Product / Service Name *</td><td>Required. Two products should not share a name: invoices, purchase bills and imports find products by name.</td></tr>
+  <tr><td>Product Image *</td><td>Required when adding a product or service, and when saving a product that has no image yet. Choose a picture up to 5 MB; the app saves it without cropping as an 800 px JPEG. Use ${ui('Replace image')} to change one; it cannot be removed. CSV imports and products created from bills or invoices can start without an image and show a grey placeholder until you edit them.</td></tr>
   <tr><td>This is a</td><td><b>Goods (stock counted)</b> (to start) or <b>Service (no stock)</b>. See <a href="#goods-or-service">Goods or service</a>.</td></tr>
   <tr><td>HSN / SAC Code</td><td>HSN for goods, SAC for services. For a service the box is labelled <b>SAC Code</b>. See <a href="#product-hsn">HSN and SAC codes</a>.</td></tr>
   <tr><td>Purchase Price</td><td>What you pay the supplier for one unit. Filled in on new purchase bills, used to value your stock and to cost things you make.</td></tr>
@@ -92,7 +100,7 @@ export default [
   <tr><td>Made here (from raw materials)</td><td>Only when manufacturing is turned on. See <a href="#bill-of-materials">Bill of materials</a>.</td></tr>
 </table></div>
 <p>Changing a product's price or GST % does not change invoices already made. New invoices use the new figures.</p>
-<div class="note tip"><strong>Something wrong?</strong><p>"Product name is required": fill in the name. "GST % must be between 0 and 100": type just the number, such as 18, not 18% or 0.18.</p><p>A service shows <b>Out of Stock</b> in red: it was saved as Goods (all products made before version 1.10.83 are). Click its pencil, choose <b>Service (no stock)</b> and click ${ui('Update')}.</p></div>
+<div class="note tip"><strong>Something wrong?</strong><p>"Product name is required": fill in the name. "Product image is required": choose a picture before saving; it is required for new products and for editing a product that has no image yet. "GST % must be between 0 and 100": type just the number, such as 18, not 18% or 0.18.</p><p>A service shows <b>Out of Stock</b> in red: it was saved as Goods (all products made before version 1.10.83 are). Click its pencil, choose <b>Service (no stock)</b> and click ${ui('Update')}.</p></div>
 </section>
 
 <section id="default-discount">

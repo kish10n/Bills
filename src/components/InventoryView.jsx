@@ -1,9 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Package, Search, Plus, Edit3, Trash2, X, Save, Upload, FileUp, Table2, Factory, Barcode, SlidersHorizontal, ClipboardList } from 'lucide-react';
+import { Package, Search, Plus, Edit3, Trash2, X, Save, Upload, FileUp, Table2, Factory, Barcode, SlidersHorizontal, ClipboardList, FileText } from 'lucide-react';
 import { getAllProducts, saveProduct, deleteProduct, getProfile, getStockAlertSettings, getEnabledModules, activePriceLevels } from '../store';
 import { cleanLevelPrices, levelCsvHeaders, levelCsvCells, productDiscountFields, productDiscountProblem, discountCell } from '../utils/priceLevels';
 import { PriceLevelPrices } from './PriceLevelFields';
-import { getAllUnits, getCountryConfig, formatCurrency, isModuleEnabled, isServiceProduct, trackedStock, filterUnitsByMode, getDefaultUnitForMode } from '../utils';
+import { getAllUnits, getCountryConfig, formatCurrency, isModuleEnabled, isServiceProduct, trackedStock, filterUnitsByMode, getDefaultUnitForMode, localToday } from '../utils';
 import { productsCsvToList, PRODUCTS_SAMPLE } from '../utils/listCsv';
 import CsvListImport from './CsvListImport';
 import { bomError, unitCost, isKit, kitAvailable } from '../utils/manufacturing';
@@ -12,11 +12,13 @@ import { toast } from './Toast';
 import { confirmAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
+import PdfPreviewModal from './PdfPreviewModal';
 import ProductBulkEdit from './ProductBulkEdit';
 import { takeBulkEdit } from '../utils/openBulkEdit';
 import TableExport from './TableExport';
 import ProductUpdateImport from './ProductUpdateImport';
 import BarcodeLabels from './BarcodeLabels';
+import ProductImageField from './ProductImageField';
 import { barcodeProblem, normaliseBarcode, nextInternalCode } from '../utils/barcode';
 import { normaliseCategory, categoryProblem, altUnitProblem, altUnitText, hasAltUnit, productMatches, reorderLines } from '../utils/stock';
 import { putReorderDraft } from '../utils/reorderDraft';
@@ -48,7 +50,7 @@ const barcodeCols = (on) => (on ? ['Barcode'] : []);
 
 const emptyForm = {
   // kind: v1.10.83 (#121) - 'goods' or 'service' (a service has no stock).
-  kind: 'goods', name: '', hsn: '', purchasePrice: '', sellingPrice: '', taxPercent: '', gstTreatment: '', unit: 'Pcs', stock: '', description: '',
+  kind: 'goods', name: '', hsn: '', purchasePrice: '', sellingPrice: '', taxPercent: '', gstTreatment: '', unit: 'Pcs', stock: '', description: '', image: '',
   mrp: '', // v1.10.86 - (#189, #192) optional printed price (information only)
   defaultDiscount: '', defaultDiscountType: 'percent', // v1.10.87 (#219) - optional, filled on invoice lines
   madeHere: false, bom: [], kit: false, // kit: v1.10.88 (#244) - sold from its items
@@ -72,7 +74,10 @@ export default function InventoryView({ onOpenPurchases }) {
   const [form, setForm] = useState({ ...emptyForm });
   const [units, setUnits] = useState(getAllUnits());
   const [profileCountry, setProfileCountry] = useState('India');
+  const [profile, setProfile] = useState({});
   const profileCurrency = getCountryConfig(profileCountry).currency;
+  const [catalogPreview, setCatalogPreview] = useState(null);
+  const [buildingCatalog, setBuildingCatalog] = useState(false);
   // The colour-coded stock badge in the table respects the user's threshold
   // — defaults to 5 if no setting saved yet. When alerts are disabled
   // entirely, items at or below threshold render in the same plain colour
@@ -112,7 +117,7 @@ export default function InventoryView({ onOpenPurchases }) {
   useEffect(() => {
     loadProducts();
     setUnits(getAllUnits());
-    getProfile().then(p => { if (p?.country) setProfileCountry(p.country); }).catch(() => {});
+    getProfile().then(p => { setProfile(p || {}); if (p?.country) setProfileCountry(p.country); }).catch(() => {});
     getStockAlertSettings().then(setStockAlerts).catch(() => {});
   }, []);
 
@@ -161,6 +166,7 @@ export default function InventoryView({ onOpenPurchases }) {
       unit: product.unit || 'Nos',
       stock: product.stock ?? '', // v1.10.74 - was `|| ''`, which blanked a stock of 0
       description: product.description || '',
+      image: product.image || '',
       madeHere: !!product.madeHere,
       kit: !!product.kit,
       bom: (product.bom || []).map((l) => ({ productId: l.productId, qty: String(l.qty ?? '') })),
@@ -186,6 +192,10 @@ export default function InventoryView({ onOpenPurchases }) {
   const handleSave = async () => {
     if (!form.name.trim()) {
       toast('Product name is required', 'warning');
+      return;
+    }
+    if (!form.image) {
+      toast('Product image is required', 'warning');
       return;
     }
     // v1.10.74 - the input's min/max are not enforced by the browser on save.
@@ -231,6 +241,7 @@ export default function InventoryView({ onOpenPurchases }) {
         ...(editingId ? { id: editingId } : {}),
         name: form.name.trim(),
         hsn: form.hsn.trim(),
+        image: form.image || undefined,
         purchasePrice,
         sellingPrice,
         rate: sellingPrice, // mirror for legacy readers
@@ -313,6 +324,30 @@ export default function InventoryView({ onOpenPurchases }) {
     loadProducts();
   };
 
+  const openCatalog = async () => {
+    if (sortedProducts.length === 0) { toast('No products to include', 'warning'); return; }
+    setBuildingCatalog(true);
+    try {
+      const { buildProductCatalogDoc } = await import('../utils/productCatalogPdf');
+      const doc = await buildProductCatalogDoc({ products: sortedProducts, profile });
+      setCatalogPreview({
+        doc,
+        fileName: `Product-Catalog-${localToday()}.pdf`,
+        title: 'Product catalog',
+        subject: `${profile.businessName || 'V-Bill'} product catalog`,
+        message: `Product catalog from ${profile.businessName || 'V-Bill'}. Prices are exclusive of GST.`,
+        phone: '',
+        email: '',
+        helpDoc: 'products#catalog-pdf',
+        helpTitle: 'Product catalog PDF',
+      });
+    } catch {
+      toast('Could not make the catalog PDF', 'error');
+    } finally {
+      setBuildingCatalog(false);
+    }
+  };
+
   const updateField = (field, value) => {
     setForm(prev => ({ ...prev, [field]: value }));
   };
@@ -387,6 +422,7 @@ export default function InventoryView({ onOpenPurchases }) {
                 <input type="text" className="form-input" value={form.name}
                   onChange={e => updateField('name', e.target.value)} placeholder="e.g. Web Development" />
               </div>
+              <ProductImageField image={form.image} onChange={(v) => updateField('image', v)} inputId="product-image" />
               <div className="form-group" style={{ gridColumn: 'span 2' }}>
                 <span className="form-label" id="product-kind-label">This is a <HelpButton title="Goods or service" doc="products#goods-or-service" size={14} /></span>
                 <div role="radiogroup" aria-labelledby="product-kind-label" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -536,9 +572,15 @@ export default function InventoryView({ onOpenPurchases }) {
         <div className="table-header" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
           <h3>Products & Services <HelpButton title="The product list" doc="products#product-list" size={16} /></h3>
           {!bulkEdit && (
-            <TableExport title="Products" filename="Products"
-              headers={['Name', 'Type', 'HSN/SAC', 'Purchase price', 'Selling price', 'MRP', 'Default Discount', 'GST %', 'Unit', 'Stock', ...barcodeCols(barcodesOn), 'Category', 'Brand', ...levelCsvHeaders(levels)]}
-              rows={filtered.map((p) => [p.name, isServiceProduct(p) ? 'Service' : 'Goods', p.hsn || '', Number(p.purchasePrice) || 0, Number(p.sellingPrice ?? p.rate) || 0, Number(p.mrp) > 0 ? Number(p.mrp) : '', discountCell(p), Number(p.taxPercent) || 0, p.unit || 'Nos', trackedStock(p) ?? '', ...(barcodesOn ? [p.barcode || ''] : []), p.category || '', p.brand || '', ...levelCsvCells(p, levels)])} />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-secondary" onClick={openCatalog} disabled={buildingCatalog || !filtered.length}
+                title="Make a picture catalog PDF of the products shown, in their current order">
+                <FileText size={15} /> {buildingCatalog ? 'Making PDF...' : 'Catalog PDF'}
+              </button>
+              <TableExport title="Products" filename="Products"
+                headers={['Name', 'Type', 'HSN/SAC', 'Purchase price', 'Selling price', 'MRP', 'Default Discount', 'GST %', 'Unit', 'Stock', ...barcodeCols(barcodesOn), 'Category', 'Brand', ...levelCsvHeaders(levels)]}
+                rows={filtered.map((p) => [p.name, isServiceProduct(p) ? 'Service' : 'Goods', p.hsn || '', Number(p.purchasePrice) || 0, Number(p.sellingPrice ?? p.rate) || 0, Number(p.mrp) > 0 ? Number(p.mrp) : '', discountCell(p), Number(p.taxPercent) || 0, p.unit || 'Nos', trackedStock(p) ?? '', ...(barcodesOn ? [p.barcode || ''] : []), p.category || '', p.brand || '', ...levelCsvCells(p, levels)])} />
+            </span>
           )}
         </div>
         {bulkEdit && filtered.length > 0 ? (
@@ -662,6 +704,7 @@ export default function InventoryView({ onOpenPurchases }) {
       </div>
       {batchesOf && <BatchListModal product={batchesOf} rows={productBatches(batchesOf, moves)} onClose={() => setBatchesOf(null)} />}
       {mfgOn && <ProductionList products={products} currency={profileCurrency} reloadKey={mfgReload} onChanged={afterProduction} />}
+      {catalogPreview && <PdfPreviewModal {...catalogPreview} onClose={() => setCatalogPreview(null)} />}
     </div>
   );
 }

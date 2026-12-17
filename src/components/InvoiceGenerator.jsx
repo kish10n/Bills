@@ -2295,7 +2295,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       const rate = Number(f.rate) || 0;
       const saved = await saveProduct({ name: f.name, hsn: String(f.hsn || '').trim(), unit: f.unit || 'Nos',
         sellingPrice: rate, rate, taxPercent: Number(f.taxPercent) || 0, kind: f.service ? 'service' : 'goods',
-        purchasePrice: Number(f.purchasePrice) || 0,
+        purchasePrice: Number(f.purchasePrice) || 0, image: f.image,
         // Blank stock: not counted (as on the Products form).
         ...(!f.service && String(f.stock).trim() !== '' && Number(f.stock) >= 0 ? { stock: Number(f.stock) } : {}),
         ...(Number(lineToSave?.mrp) > 0 ? { mrp: Number(lineToSave.mrp) } : {}) }); // v1.10.86 - (#189)

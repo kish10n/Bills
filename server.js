@@ -48,6 +48,7 @@ try {
   process.exit(1);
 }
 const DATA_DIR = path.join(APP_HOME, 'data');
+const PRODUCT_IMAGES_DIR = path.join(DATA_DIR, 'product-images');
 // v1.10.84 - a copy installed by the Windows Setup (installer/v-bill.iss
 // writes this file) updates with the new Setup, never with update-windows.ps1.
 // In the Setup's test mode the file also names the test folder.
@@ -186,7 +187,7 @@ app.use((req, res, next) => {
 });
 
 // Ensure data directory and sub-directories exist
-const DIRS = ['bills', 'clients', 'templates', 'products', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments', 'suppliers', 'transfers'];
+const DIRS = ['bills', 'clients', 'templates', 'products', 'product-images', 'expenses', 'recurring', 'receipts', 'profiles', 'purchases', 'productions', 'purchase-orders', 'cash-book', 'debit-notes', 'bank-statements', 'stock-adjustments', 'suppliers', 'transfers'];
 // v1.10.83 - a data folder the app may not write to (inside Program Files, a
 // read-only drive, antivirus "controlled folder access") or a full disk used
 // to crash here with a raw stack trace the launcher never showed. Say it in
@@ -279,6 +280,12 @@ function errRes(res, status, code, err) {
 function writeFileAtomic(filePath, contents) {
   const tmp = filePath + '.tmp';
   fs.writeFileSync(tmp, contents, 'utf-8');
+  fs.renameSync(tmp, filePath);
+}
+
+function writeBufferAtomic(filePath, buffer) {
+  const tmp = filePath + '.tmp';
+  fs.writeFileSync(tmp, buffer);
   fs.renameSync(tmp, filePath);
 }
 
@@ -713,6 +720,50 @@ app.get('/api/products', (req, res) => {
   res.json(products);
 });
 
+const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024;
+
+// A stored image name: a plain .jpg filename inside data/product-images/.
+function isSafeProductImageName(name) {
+  return typeof name === 'string' && name.endsWith('.jpg') && safeFileName(name) === name
+    && isPathInside(path.join(PRODUCT_IMAGES_DIR, name), PRODUCT_IMAGES_DIR);
+}
+
+// Decodes a data:image/jpeg;base64 URL to bytes, or null when empty/invalid/over 5 MB.
+function dataUrlJpegBytes(value) {
+  if (typeof value !== 'string') return null;
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if (!m) return null;
+  const bytes = Buffer.from(m[1], 'base64');
+  if (!bytes.length || bytes.length > MAX_PRODUCT_IMAGE_BYTES) return null;
+  return bytes;
+}
+
+function productImagesForExport() {
+  const out = {};
+  if (!fs.existsSync(PRODUCT_IMAGES_DIR)) return out;
+  for (const file of fs.readdirSync(PRODUCT_IMAGES_DIR)) {
+    if (!file.endsWith('.jpg')) continue;
+    const full = path.join(PRODUCT_IMAGES_DIR, file);
+    try {
+      if (!fs.statSync(full).isFile()) continue;
+      out[file] = 'data:image/jpeg;base64,' + fs.readFileSync(full).toString('base64');
+    } catch { /* skip an unreadable image */ }
+  }
+  return out;
+}
+
+app.get('/api/product-images/:file', (req, res) => {
+  const file = String(req.params.file || '');
+  if (!isSafeProductImageName(file)) return errRes(res, 400, 'invalid-path');
+  const full = path.join(PRODUCT_IMAGES_DIR, file);
+  if (!fs.existsSync(full)) return errRes(res, 404, 'not-found');
+  let bytes;
+  try { bytes = fs.readFileSync(full); } catch (err) { return errRes(res, 500, 'server-error', err); }
+  res.setHeader('Content-Type', 'image/jpeg');
+  res.setHeader('Cache-Control', 'no-store');
+  res.send(bytes);
+});
+
 app.post('/api/products', (req, res) => {
   const product = req.body;
   if (!product.id) product.id = 'prod_' + Date.now() + crypto.randomBytes(3).toString('hex');
@@ -720,13 +771,35 @@ app.post('/api/products', (req, res) => {
   // bill adds quantities to every product on it).
   if (product.kind === 'service') delete product.stock;
   const filePath = path.join(DATA_DIR, 'products', safeFileName(product.id) + '.json');
+  const existing = readJSON(filePath, null);
+  let image = '';
+  if (typeof product.image === 'string' && product.image.startsWith('data:image/jpeg;base64,')) {
+    const bytes = dataUrlJpegBytes(product.image);
+    if (!bytes) return errRes(res, 400, 'bad-request');
+    try {
+      makeDir(PRODUCT_IMAGES_DIR);
+      writeBufferAtomic(path.join(PRODUCT_IMAGES_DIR, safeFileName(product.id) + '.jpg'), bytes);
+    } catch (err) {
+      return errRes(res, 500, 'server-error', err);
+    }
+    image = safeFileName(product.id) + '.jpg';
+  } else if (existing?.image) {
+    image = existing.image;
+  } else if (isSafeProductImageName(product.image) && fs.existsSync(path.join(PRODUCT_IMAGES_DIR, product.image))) {
+    image = product.image;
+  }
+  if (image) product.image = image; else delete product.image;
   writeJSON(filePath, product);
   res.json({ success: true, id: product.id });
 });
 
 app.delete('/api/products/:id', (req, res) => {
   const filePath = path.join(DATA_DIR, 'products', safeFileName(req.params.id) + '.json');
+  const product = readJSON(filePath, null);
   deleteFile(filePath);
+  if (product?.image && isSafeProductImageName(product.image)) {
+    try { deleteFile(path.join(PRODUCT_IMAGES_DIR, product.image)); } catch { /* the record is already gone */ }
+  }
   res.json({ success: true });
 });
 
@@ -1782,6 +1855,7 @@ app.get('/api/export', (req, res) => {
     cashBook: readAllFromDir('cash-book'),
     bankStatements: readAllFromDir('bank-statements'), // v1.10.85 (#175)
     transfers: readAllFromDir('transfers'), // v1.10.88 (#245)
+    productImages: productImagesForExport(),
     // v1.10.77 - never the PIN hash: a backup file can travel (email, Drive).
     meta: withoutLock(readJSON(META_PATH, {})),
     exportedAt: new Date().toISOString(),
@@ -1825,12 +1899,13 @@ app.post('/api/import', (req, res) => {
 
   // Helper: upsert one entity to a directory, honouring the overwrite flag.
   const upsertOne = (dirName, entity, countKey, skipKey) => {
-    if (!entity?.id) return;
+    if (!entity?.id) return false;
     const p = path.join(DATA_DIR, dirName, safeFileName(entity.id) + '.json');
-    if (!overwrite && fs.existsSync(p)) { counts[skipKey]++; return; }
+    if (!overwrite && fs.existsSync(p)) { counts[skipKey]++; return false; }
     const keptLock = dirName === 'profiles' ? readJSON(p, null)?.hideLock : null;
     writeJSON(p, keptLock ? { ...entity, hideLock: keptLock } : entity);
     counts[countKey]++;
+    return true;
   };
   writeHistory({ at: new Date().toISOString(), kind: 'books', action: overwrite ? 'imported-replace' : 'imported', id: '', number: '', date: '', from: req.socket.encrypted ? 'phone' : 'pc' });
 
@@ -1843,7 +1918,17 @@ app.post('/api/import', (req, res) => {
   (data.bills || []).forEach(b => upsertOne('bills', b, 'billCount', 'billSkipped'));
   (data.clients || []).forEach(c => upsertOne('clients', c, 'clientCount', 'clientSkipped'));
   (data.termsTemplates || []).forEach(t => upsertOne('templates', t, 'templateCount', 'templateSkipped'));
-  (data.products || []).forEach(p => upsertOne('products', p, 'productCount', 'productSkipped'));
+  (data.products || []).forEach(p => {
+    const wrote = upsertOne('products', p, 'productCount', 'productSkipped');
+    if (!wrote) return;
+    const name = p?.image;
+    const bytes = dataUrlJpegBytes(data.productImages?.[name]);
+    if (!bytes || !isSafeProductImageName(name)) return;
+    try {
+      makeDir(PRODUCT_IMAGES_DIR);
+      writeBufferAtomic(path.join(PRODUCT_IMAGES_DIR, name), bytes);
+    } catch { /* product is restored; a missing image shows the placeholder */ }
+  });
   (data.expenses || []).forEach(e => upsertOne('expenses', e, 'expenseCount', 'expenseSkipped'));
   (data.recurring || []).forEach(r => upsertOne('recurring', r, 'recurringCount', 'recurringSkipped'));
   (data.receipts || []).forEach(r => upsertOne('receipts', r, 'receiptCount', 'receiptSkipped'));
