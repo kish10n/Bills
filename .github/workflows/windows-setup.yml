@@ -58,3 +58,5 @@ jobs:
             release-build/V-Bill.zip
           if-no-files-found: error
           compression-level: 0
+      - name: Install Firefox for the smoke suite
+        run: npm run test:install
