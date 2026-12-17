@@ -9,9 +9,9 @@
 - [x] The product list prints or exports as PDF (Inventory → Print).
 - [x] CI: lint, unit tests, build, and design rules run on push and PR (green on GitHub).
 - [x] Product image, required when adding a product; then a catalog PDF with the images.
+- [x] Fix `scripts/linux-packaging-test.mjs` on macOS: compare real paths so `npm run test:unit` passes locally as it does on CI.
 
 ## Now
-- [ ] Fix `scripts/linux-packaging-test.mjs` on macOS: compare real paths so `npm run test:unit` passes locally as it does on CI.
 - [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
 
 ## Next

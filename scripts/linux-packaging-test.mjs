@@ -4,14 +4,16 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findOldInstalls, noticeText } from '../packaging/linux/old-installs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const tmp = mkdtempSync(join(tmpdir(), 'vbill-linux-test-'));
+// macOS tmpdir() is under /var, a symlink to /private/var, and the server's
+// process.cwd() returns the real path; canonicalize once so paths compare equal.
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), 'vbill-linux-test-')));
 const put = (p, text = '') => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, text); };
 // Every file and folder under dir with its content hash and mtime.
 const snapshot = (dir) => {
