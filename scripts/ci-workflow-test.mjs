@@ -9,7 +9,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const yml = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+// Windows checkouts can turn LF into CRLF; the line-based checks expect LF.
+const yml = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8').replace(/\r\n/g, '\n');
 
 const has = (text, why) => assert.ok(yml.includes(text), `ci.yml should contain "${text}" (${why})`);
 
