@@ -101,7 +101,7 @@ Download the latest `V-Bill.zip` from https://github.com/kish10n/Bills/releases,
 3. **Your books:** first time? Leave *Start new books* ticked. Already using the app? Setup finds it and asks whether to keep your books where they are or copy them. **Your old folder is never changed or deleted.**
 4. **Click Install, then Finish.** The app opens in its own window.
 
-No administrator password and nothing else to install. **Updates:** download the latest `V-Bill.zip` from https://github.com/kish10n/Bills/releases, or clone this repository. **Removing:** Windows **Settings → Apps → Installed apps → V-Bill → Uninstall** (your books are kept unless you choose to delete them). Full guide: [Install on Windows](https://github.com/kish10n/Bills/install.html).
+No administrator password and nothing else to install. **Updates:** click **Update Now** in the app, or install the latest release from https://github.com/kish10n/Bills/releases. **Removing:** Windows **Settings → Apps → Installed apps → V-Bill → Uninstall** (your books are kept unless you choose to delete them). Full guide: [Install on Windows](https://github.com/kish10n/Bills/install.html).
 
 ### Apple Mac
 

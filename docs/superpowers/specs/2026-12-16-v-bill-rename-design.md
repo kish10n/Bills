@@ -14,7 +14,7 @@ This fork is now its own product. Every visible string, installer, package name,
 1. The app is V-Bill everywhere a user or an installer can see it, credited to Codegravy Infotech.
 2. Technical identifiers use lowercase `vbill` / `v-bill` so paths, env vars, package names and file names stay portable.
 3. The Support & About page is a short About page naming the publisher and the upstream project.
-4. Nothing in the app contacts GitHub for updates; update instructions are manual downloads from the fork's releases page.
+4. Update checks and the Windows Setup updater use the fork's releases (kish10n/Bills), never the upstream repository.
 5. The repository carries 2.0.0 metadata and a dated CHANGELOG entry with a manual How to update block.
 6. The MIT license keeps the original DiceCodes copyright notice and adds the fork's.
 
@@ -63,7 +63,7 @@ Removed with their components, mounts, scripts, data and tests: the UPI QR card,
 
 ## Update checks
 
-`GET /api/check-update` no longer fetches GitHub. It answers `{ current, updateAvailable: false, offlineMode: false }` on every call. `updateWithSetup` refuses with a sentence pointing at the V-Bill releases page. The Check for Updates button, overlay, notice and settings screens stay, so no caller changes.
+`GET /api/check-update` reads the latest release of `kish10n/Bills`, compares its tag with `package.json`, and offers an update only when that release is newer. Offline mode skips the automatic check; the Check for Updates button (`?now=1`) still checks when the user clicks it. `updateWithSetup` downloads `V-Bill-Windows-Setup.exe` from that release and checks it with `src/utils/setupDownload.js` before running it. The Check for Updates button, overlay, notice and settings screens stay unchanged.
 
 Download hints and docs point at `https://github.com/kish10n/Bills/releases` and `https://github.com/kish10n/Bills/releases/latest/download/V-Bill.zip`.
 

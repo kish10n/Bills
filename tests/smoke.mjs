@@ -221,6 +221,10 @@ try {
     const post = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
     await post('/api/products', { id: 'smoketest-m', name: 'Mouse', hsn: 'sdf', purchasePrice: 250, taxPercent: 18, stock: 0 });
     await post('/api/products', { id: 'smoketest-p', name: 'Pen drive', hsn: 's', purchasePrice: 399, taxPercent: 12, stock: 0 });
+    // v2.1 stock guard: stock-taking saves need linked lines; the form's
+    // 'Test item' row links by exact name, and drafts link to a service.
+    await post('/api/products', { id: 'smoketest-testitem', name: 'Test item', hsn: '9983', unit: 'Nos', rate: 500, sellingPrice: 500, taxPercent: 18, stock: 1000 });
+    await post('/api/products', { id: 'smoketest-svc', name: 'Smoke Service', hsn: '9983', unit: 'Nos', kind: 'service', rate: 1000, sellingPrice: 1000, taxPercent: 18 });
     await post('/api/purchases', {
       id: 'smoketest-b1', date: '2026-08-01', supplierName: 'Alpha Traders',
       supplierGstin: '07AAAAA0000A1Z1', supplierAddress: 'Delhi', interstate: false,
@@ -1006,7 +1010,7 @@ try {
       pos: p?.querySelector('.inv-party-right .inv-party-name')?.innerText.trim() || '',
     };
   });
-  const draftItems = [{ id: 'smk-line-1', name: 'Smoke item', hsn: '9983', quantity: 1, rate: 1000, taxPercent: 18, discount: 0, unit: 'Nos' }];
+  const draftItems = [{ id: 'smk-line-1', productId: 'smoketest-svc', name: 'Smoke item', hsn: '9983', quantity: 1, rate: 1000, taxPercent: 18, discount: 0, unit: 'Nos' }];
   await openDraft({
     invoiceType: 'tax-invoice',
     client: { name: 'Smoke Test Client', address: '', city: '', pin: '', state: 'Delhi', gstin: '', country: '', email: '', phone: '', isSEZ: false },
@@ -2118,22 +2122,23 @@ try {
     await page.locator('.line-item-field', { has: page.locator('label', { hasText: /^Qty$/ }) }).locator('input').first().fill('15');
     await sleep(500);
     await save76();
-    check('v76 #80 editing a quantity 10 -> 15 takes exactly 5 more from stock', (await stock76()) === 35, `stock=${await stock76()}`);
+    // The server applies stock with the bill: 40 - 10 = 30 after the seeded sale.
+    check('v76 #80 editing a quantity 10 -> 15 takes exactly 5 more from stock', (await stock76()) === 25, `stock=${await stock76()}`);
     await save76();
-    check('v76 #80 saving again unchanged moves no stock', (await stock76()) === 35, `stock=${await stock76()}`);
+    check('v76 #80 saving again unchanged moves no stock', (await stock76()) === 25, `stock=${await stock76()}`);
 
     await post76('/api/bills', bill76('smoketest-quo76', 'quotation', 5, {}));
     await toDashboard76();
     const quoRow = () => page.locator('tr', { hasText: 'smoketest-quo76' }).first();
     check('v76 #83 a quotation has no Paid/Unpaid menu', (await quoRow().locator('select.status-select').count()) === 0);
-    check('v76 #80 a quotation takes no stock', (await stock76()) === 35, `stock=${await stock76()}`);
+    check('v76 #80 a quotation takes no stock', (await stock76()) === 25, `stock=${await stock76()}`);
     await quoRow().locator('button[title="Convert to Tax Invoice"]').click();
     await sleep(3000);
     await page.waitForSelector('#invoice-preview', { timeout: 30000 });
     await save76();
     const quo76 = (await get76('/api/bills')).find((x) => x.id === 'smoketest-quo76');
     check('v76 #83 a converted quotation is marked and the invoice takes the stock once',
-      !!quo76?.convertedTo && (await stock76()) === 30, `convertedTo=${quo76?.convertedTo} stock=${await stock76()}`);
+      !!quo76?.convertedTo && (await stock76()) === 20, `convertedTo=${quo76?.convertedTo} stock=${await stock76()}`);
     await toDashboard76();
     check('v76 #83 its Convert button is gone', (await quoRow().locator('button[title="Convert to Tax Invoice"]').count()) === 0);
   }
@@ -2508,7 +2513,7 @@ try {
       status: 'unpaid', totalAmount: 1180, paidAmount: 0, payments: [],
       data: { profile: profile79, client: { name: 'Smoke Test Client', state: profile79.state, country: 'India' }, details: { invoiceNumber: id, invoiceDate: new Date().toISOString().slice(0, 10) },
         invoiceType: 'quotation', invoiceOptions: {}, totals: { total: 1180 }, stockApplied: {},
-        items: [{ id: 'l1', name: 'Smoke item', hsn: '9983', quantity: 1, rate: 1000, taxPercent: 18, discount: 0, unit: 'Nos' }] },
+        items: [{ id: 'l1', productId: 'smoketest-svc', name: 'Smoke item', hsn: '9983', quantity: 1, rate: 1000, taxPercent: 18, discount: 0, unit: 'Nos' }] },
     });
     const before79 = (await get79('/api/bills')).filter((x) => x.clientName === 'Smoke Test Client' && x.invoiceType === 'tax-invoice').map((x) => x.id);
     for (const qid of ['smoketest-conv79a', 'smoketest-conv79b']) {

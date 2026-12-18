@@ -91,13 +91,31 @@ Inno Setup 6: <https://jrsoftware.org/isdl.php> (per-user install is enough:
 
 ## Publish
 
-Upload the exe to the same GitHub release as the ZIP, under exactly this name:
+Publishing a GitHub release (`release: published`) starts the **Windows Setup**
+workflow. It checks that the release tag matches `package.json`, builds the ZIP
+and Setup on `windows-latest`, and attaches `V-Bill-Windows-Setup.exe` to that
+release under exactly this name. The release's existing `V-Bill.zip` is not
+replaced. The workflow takes about 30-40 minutes; until it finishes, installed
+copies pressing **Update now** are told the new version's Setup is not on GitHub
+yet.
+
+After it finishes, check the asset:
 
 ```bash
-gh release upload v<NEW> release-build/V-Bill-Windows-Setup.exe
 curl -sIL -o /dev/null -w "%{http_code}\n" \
   https://github.com/kish10n/Bills/releases/latest/download/V-Bill-Windows-Setup.exe
 ```
+
+If the workflow fails, rebuild and upload by hand:
+
+```bash
+npm run release:exe
+gh release upload v<NEW> release-build/V-Bill-Windows-Setup.exe
+```
+
+The manual **Windows Setup** workflow (`Actions` -> `Windows Setup` -> `Run
+workflow`) builds the Setup as a downloadable artifact without attaching it to a
+release.
 
 An installed copy's **Update now** reads the latest release from the GitHub API,
 takes that asset's download URL, size and SHA-256 (`digest`), and downloads it

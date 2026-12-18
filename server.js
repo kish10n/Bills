@@ -64,6 +64,7 @@ import {
   backupStepFromLine,
   isOwnBackupZip,
 } from "./src/utils/installKind.js";
+import { SETUP_NAME, allowedDownloadUrl, checkSetupBytes, setupAssetFrom } from "./src/utils/setupDownload.js";
 import { STANDARD_TERMS } from "./src/utils/termsDefaults.js";
 import {
   PDF_CLIP_MAX,
@@ -122,6 +123,9 @@ const PRODUCT_IMAGES_DIR = path.join(DATA_DIR, "product-images");
 // In the Setup's test mode the file also names the test folder.
 const INSTALLED_FILE = path.join(__dirname, "installed.txt");
 const INSTALLED = fs.existsSync(INSTALLED_FILE);
+const INSTALL_TEST_ROOT = INSTALLED
+  ? ((/^testroot=(.+)$/m.exec(fs.readFileSync(INSTALLED_FILE, "utf8").replace(/^\uFEFF/, "")) || [])[1] || "").trim()
+  : "";
 
 // v1.10.83 - started by Control Panel -> Restart: wait (up to 15 s) for the
 // old copy to exit so this one gets its port (and, v1.10.84, its lock).
@@ -3695,12 +3699,71 @@ app.get("/api/changelog", (req, res) => {
   });
 });
 
-app.get("/api/check-update", (req, res) => {
-  res.json({
-    current: pkg.version,
-    updateAvailable: false,
-    offlineMode: false,
-  });
+const LATEST_RELEASE_URL = "https://api.github.com/repos/kish10n/Bills/releases/latest";
+const fetchLatestRelease = (timeoutMs, userAgent) => fetch(LATEST_RELEASE_URL, {
+  signal: AbortSignal.timeout(timeoutMs),
+  headers: { Accept: "application/vnd.github+json", "User-Agent": userAgent },
+});
+
+// Naive semver compare — returns +1 if a > b, -1 if a < b, 0 if equal.
+// "1.4.10" > "1.4.2" correctly (numeric parts), unlike a string compare.
+function compareSemver(a, b) {
+  const pa = String(a || "0").split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || "0").split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+    if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+  }
+  return 0;
+}
+
+app.get("/api/check-update", async (req, res) => {
+  // v1.10.83 - Offline mode (Settings → Privacy & internet): no automatic
+  // check. ?now=1 is the Check for Updates button, which the user clicked.
+  if (readJSON(LOCAL_PREFS_PATH, {}).gst_offlineMode === "1" && req.query.now !== "1") {
+    res.json({ current: pkg.version, updateAvailable: false, offlineMode: true });
+    return;
+  }
+  try {
+    // The GitHub Releases API: the latest release's tag and notes. 4s timeout
+    // so a flaky network can't lock the UI.
+    const relRes = await fetchLatestRelease(4000, "V-Bill-update-check").catch(() => null);
+
+    let releaseNotes = null;
+    let releaseUrl = null;
+    let releasePublishedAt = null;
+    let releaseTag = null;
+    if (relRes && relRes.ok) {
+      const rel = await relRes.json();
+      releaseNotes = rel.body || null;
+      releaseUrl = rel.html_url || null;
+      releasePublishedAt = rel.published_at || null;
+      releaseTag = rel.tag_name || null;
+    }
+
+    // #105: the updater installs the latest RELEASE, so its tag is the version
+    // on offer. v1.10.88 (ERR-104): no fallback to package.json on main any
+    // more. When the Releases API can't be read (GitHub allows 60 calls an
+    // hour per connection) main's version, ahead of the release on release
+    // day, was offered with no notes: an update that could not be installed.
+    const latest = /^v?\d+\.\d+\.\d+$/.test(releaseTag || "") ? releaseTag.replace(/^v/, "") : null;
+    if (!latest) throw new Error("GitHub Releases could not be read");
+    const updateAvailable = compareSemver(latest, pkg.version) > 0;
+
+    res.json({
+      current: pkg.version,
+      latest,
+      updateAvailable,
+      releaseNotes,
+      releaseUrl,
+      releasePublishedAt,
+      releaseTag,
+      updateHint: updateHint(latest),
+      downloadUrl: UPDATE_DOWNLOAD_URL,
+    });
+  } catch {
+    res.json({ current: pkg.version, latest: null, updateAvailable: false, error: "Could not check for updates" });
+  }
 });
 
 // ============================================================
@@ -4109,10 +4172,77 @@ app.post(
 // installed), and this is never used for a ZIP copy (no installed.txt).
 // Follows redirects by hand so that every hop is https and on GitHub's
 // release hosts (src/utils/setupDownload.js), never anywhere else.
+async function fetchFromGitHub(url, timeoutMs) {
+  const signal = AbortSignal.timeout(timeoutMs);
+  for (let hop = 0; hop < 6; hop += 1) {
+    if (!allowedDownloadUrl(url)) throw new Error("The download was sent to a site that is not GitHub. Nothing was run.");
+    const res = await fetch(url, { redirect: "manual", signal, headers: { "User-Agent": "V-Bill-updater" } });
+    if (res.status < 300 || res.status >= 400) return res;
+    url = new URL(res.headers.get("location") || "", url).href;
+  }
+  throw new Error("Too many redirects.");
+}
+
 async function updateWithSetup() {
-  throw new Error(
-    "Updates are installed by hand from the V-Bill releases page. This copy does not update itself.",
-  );
+  // The Setup of the last update cannot delete itself: tidy those up first.
+  for (const old of fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith("vbill-update-"))) {
+    try { fs.rmSync(path.join(os.tmpdir(), old), { recursive: true, force: true }); } catch { /* in use */ }
+  }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vbill-update-"));
+  const exe = path.join(dir, SETUP_NAME);
+  let checked = "";
+  setUpdateStep("Checking GitHub for the new version...", 5);
+  if (INSTALL_TEST_ROOT) {
+    // The Setup's test mode: the new Setup is a file in the test folder, so the
+    // whole update can be tried without publishing a release.
+    const buf = fs.readFileSync(path.join(INSTALL_TEST_ROOT, SETUP_NAME));
+    const check = checkSetupBytes(buf, {});
+    if (!check.ok) throw new Error(`${check.problem} Nothing was run; try again later.`);
+    checked = check.checked;
+    fs.writeFileSync(exe, buf);
+  } else {
+    let asset;
+    try {
+      const rel = await fetchLatestRelease(20000, "V-Bill-updater");
+      asset = rel.ok ? setupAssetFrom(await rel.json()) : null;
+    } catch {
+      throw new Error("GitHub could not be reached. Check the internet connection and try again.");
+    }
+    if (!asset) throw new Error(`The new version's Setup is not on GitHub yet. Try again later, or download ${SETUP_NAME} from the Releases page.`);
+    let res;
+    try { res = await fetchFromGitHub(asset.url, 15 * 60 * 1000); } catch (e) {
+      throw new Error(e.message.startsWith("The download") ? e.message : "The new version could not be downloaded. Check the internet connection and try again.");
+    }
+    if (!res.ok) throw new Error(`The download failed (${res.status}). Try again later.`);
+    // v1.10.86 - read in pieces, so the page's bar shows how much has arrived.
+    const total = asset.size || Number(res.headers.get("content-length")) || 0;
+    const parts = [];
+    let got = 0;
+    for await (const part of res.body) {
+      parts.push(part);
+      got += part.length;
+      setUpdateStep(total ? `Downloading the new version... ${Math.round(got / 1048576)} of ${Math.round(total / 1048576)} MB` : "Downloading the new version...",
+        total ? 10 + Math.floor(70 * Math.min(got / total, 1)) : 10);
+    }
+    const buf = Buffer.concat(parts);
+    setUpdateStep("Checking the download...", 82);
+    const check = checkSetupBytes(buf, asset);
+    if (!check.ok) throw new Error(`${check.problem} Nothing was run; try again later.`);
+    checked = check.checked;
+    fs.writeFileSync(exe, buf);
+  }
+  const log = path.join(dir, "setup.log");
+  fs.writeFileSync(path.join(dir, "checked.txt"), `Checked before running: ${checked}\r\n`);
+  const args = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", `/LOG=${log}`];
+  if (INSTALL_TEST_ROOT) args.push(`/TESTROOT=${INSTALL_TEST_ROOT}`);
+  setUpdateStep("Starting the Setup...", 88);
+  // Detached: the Setup stops this server and must carry on without it.
+  await new Promise((resolve, reject) => {
+    const child = spawn(exe, args, { detached: true, stdio: "ignore", windowsHide: true });
+    child.once("error", reject);
+    child.once("spawn", () => { child.unref(); resolve(); });
+  });
+  return { log, checked };
 }
 
 app.post("/api/control-panel/launch-script", async (req, res) => {

@@ -127,18 +127,34 @@ gh release create v<NEW> "release-build/V-Bill.zip" \
 curl -sIL -o /dev/null -w "%{http_code}\n" \
   https://github.com/kish10n/Bills/releases/latest/download/V-Bill.zip
 
-# 4b. The Windows Setup (docs/WINDOWS_SETUP.md), on the same release, under
-#     exactly this name: an installed copy's Update now downloads
-#     releases/latest/download/V-Bill-Windows-Setup.exe.
-npm run release:exe
-gh release upload v<NEW> "release-build/V-Bill-Windows-Setup.exe"
+# 4b. The Windows Setup (docs/WINDOWS_SETUP.md) is built by the Windows Setup
+#     workflow that publishing the release starts, and attached to that
+#     release as V-Bill-Windows-Setup.exe. It takes about 30-40 minutes.
+#     If the workflow fails, build and upload it by hand:
+# npm run release:exe
+# gh release upload v<NEW> "release-build/V-Bill-Windows-Setup.exe"
 
 # 5. Verify what the in-app updater will actually see
 gh api repos/kish10n/Bills/releases/latest \
-  --jq '{tag: .tag_name, asset: .assets[0].name}'
+  --jq '{tag: .tag_name, assets: [.assets[].name]}'
 ```
 
-The tag and the asset filename must **both** match the new version. The
+### Push, release, and Windows Setup
+
+1. Commit and push to `main`. This runs CI (lint, unit tests, build, design rules). It does not publish an update.
+2. Build the release ZIP with `npm run release:zip`, so `release-build/V-Bill.zip` exists.
+3. Publish the GitHub Release with tag `v<NEW>` and `V-Bill.zip` attached:
+   - In the browser: **Releases** -> **Draft a new release** -> tag `v<NEW>` -> target `main` -> attach `V-Bill.zip` -> **Publish release**.
+   - With GitHub CLI, if installed:
+     ```bash
+     gh release create v<NEW> release-build/V-Bill.zip \
+       --target main --title "v<NEW> - <short summary>" --notes-file <notes>
+     ```
+   Do not push a bare tag first. A tag push does not start the Windows Setup workflow. Publishing the release creates the tag and starts it.
+4. Publishing also starts the **Windows Setup** workflow, which builds and attaches `V-Bill-Windows-Setup.exe` to the release in about 30-40 minutes. If it fails, follow the manual upload fallback in step 4b above.
+5. When the workflow finishes, verify the latest release has both `V-Bill.zip` and `V-Bill-Windows-Setup.exe`. Until the Setup is attached, a Setup-installed copy pressing **Update Now** says the new Setup is not on GitHub yet.
+
+The tag and the asset filenames must all match the new version. The
 updater shows the user `tag_name`, so a mismatch means every user is told
 the wrong version number.
 
@@ -166,5 +182,5 @@ the wrong version number.
       `npm run test:update-unix` passes. It runs the Linux / NAS updater in
       real Alpine and Debian containers (needs Docker, ERR-014).
 - [ ] `releases/latest` verified to return the new tag **and** new asset
-- [ ] Exactly ONE asset, `V-Bill.zip`, and the README Download button returns 200
+- [ ] Both `V-Bill.zip` and `V-Bill-Windows-Setup.exe` are attached (the Windows Setup workflow takes 30-40 minutes), and the README Download button returns 200
 - [ ] Reply posted to whoever reported it

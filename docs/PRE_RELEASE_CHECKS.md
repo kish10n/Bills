@@ -87,10 +87,10 @@ npm run test:upgrade
 
 - [ ] Run only **one** build or gate at a time (two at once overwrite each other's files).
 - [ ] Secrets scan of the diff, then commit and push to `main`.
-- [ ] `gh release create v<ver>` with **one** file named **`V-Bill.zip`**, and the notes.
+- [ ] `gh release create v<ver>` with **one** file named **`V-Bill.zip`**, and the notes. Publishing also starts the **Windows Setup** workflow, which attaches `V-Bill-Windows-Setup.exe` (about 30-40 minutes).
 - [ ] Swap the v1.10.44 asset to the new ZIP.
 - [ ] `npm run release:winget` and `winget validate --manifest ...`, then (with the maintainer's go-ahead) the winget-pkgs pull request: see packaging/winget/README.md.
-- [ ] `gh api repos/kish10n/Bills/releases/latest` shows the new tag and one asset; the README download link returns 200.
+- [ ] Wait for the **Windows Setup** workflow to finish, then `gh api repos/kish10n/Bills/releases/latest` shows the new tag, `V-Bill.zip` and `V-Bill-Windows-Setup.exe`; the README download link returns 200.
 - [ ] Upload the docs ZIP to the docs host, extract it, and **open the live docs** and click three links (it must say the new version).
 
 ## 7. After

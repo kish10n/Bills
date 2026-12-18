@@ -31,5 +31,5 @@
 - [ ] Staff logins and roles: owner, billing, purchase entry, dispatch; enforced on the server.
 - [ ] Dispatcher screen limited to customer name, address, quantity, product name, phone, transporter and vehicle number.
 - [ ] Changing a price on an invoice needs an owner permission (waits for roles).
-- [ ] Telegram bot posting current stock to a channel.
+- [ ] Telegram bot posting current stock to a channel. And Whatsapp community chennel update. 
 - [ ] Run on a spare PC as the always-on host, with the books kept locally.

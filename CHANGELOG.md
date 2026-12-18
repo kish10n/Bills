@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Renamed the app to V-Bill and the publisher to Codegravy Infotech.
 - Support & About is now a short About page; donation and supporters cards are removed.
-- The in-app update check and Windows Setup updater no longer contact GitHub.
+- In-app updates work again: the app reads the latest V-Bill release, and **Update Now** installs it. Publishing a release builds and attaches `V-Bill-Windows-Setup.exe` automatically.
 - Version, package, and release artifact names now use V-Bill / v-bill.
 
 ### How to update
