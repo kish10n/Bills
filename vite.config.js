@@ -1,14 +1,14 @@
-import { defineConfig } from 'vite'
-import path from 'path'
-import fs from 'fs'
-import { fileURLToPath } from 'url'
-import react from '@vitejs/plugin-react'
-import { VitePWA } from 'vite-plugin-pwa'
+import { defineConfig } from "vite";
+import path from "path";
+import fs from "fs";
+import { fileURLToPath } from "url";
+import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
 
 // __dirname equivalent for ES modules. Used to resolve absolute paths
 // for Vite's root / publicDir / outDir so the build is stable regardless
 // of where npm is invoked from.
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // v1.10.6 — audit L20: read `data/port.txt` when it exists so the dev
 // proxy tracks whatever port Express landed on (Express drifts off the
@@ -16,11 +16,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 // the historical 47371 default if the file's missing.
 const readActivePort = () => {
   try {
-    const p = path.join(__dirname, 'data', 'port.txt');
+    const p = path.join(__dirname, "data", "port.txt");
     if (!fs.existsSync(p)) return 47371;
-    const n = parseInt(fs.readFileSync(p, 'utf-8').trim(), 10);
-    return (isFinite(n) && n >= 1024 && n <= 65535) ? n : 47371;
-  } catch { return 47371; }
+    const n = parseInt(fs.readFileSync(p, "utf-8").trim(), 10);
+    return isFinite(n) && n >= 1024 && n <= 65535 ? n : 47371;
+  } catch {
+    return 47371;
+  }
 };
 const activeExpressPort = readActivePort();
 
@@ -28,7 +30,10 @@ export default defineConfig({
   // v1.10.83 - the Problem log stamps each entry with the version of the
   // bundle that failed; it must not depend on reaching the server.
   define: {
-    __APP_VERSION__: JSON.stringify(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf-8')).version),
+    __APP_VERSION__: JSON.stringify(
+      JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf-8"))
+        .version,
+    ),
   },
   // Vite source root lives in src/ rather than the project root. Reason:
   // the project root holds the user-facing Launcher (renamed to index.html
@@ -36,8 +41,8 @@ export default defineConfig({
   // src/ keeps the install folder uncluttered. publicDir + outDir are
   // resolved relative to the project root so existing public/ assets
   // and dist/ output paths keep working.
-  root: path.resolve(__dirname, 'src'),
-  publicDir: path.resolve(__dirname, 'public'),
+  root: path.resolve(__dirname, "src"),
+  publicDir: path.resolve(__dirname, "public"),
   plugins: [
     react(),
     VitePWA({
@@ -55,71 +60,80 @@ export default defineConfig({
       // wait for the old SW to release), and the runtime cache below
       // gets `cleanupOutdatedCaches: true` so orphaned assets from a
       // previous version don't shadow the new ones.
-      registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'og-preview.png'],
+      registerType: "prompt",
+      includeAssets: ["favicon.svg", "og-preview.png"],
       manifest: {
-        name: 'V-Bill',
-        short_name: 'GST Billing',
-        description: 'Open-source, offline GST invoicing for India and 21 other countries. Tax invoices, GSTR-1 / GSTR-3B / GSTR-2B, TDS / TCS, multi-currency, multi-account payments, recurring billing. Your data stays on your computer. Free forever.',
-        theme_color: '#1e40af',
-        background_color: '#f8fafc',
-        display: 'standalone',
+        name: "V-Bill",
+        short_name: "GST Billing",
+        description:
+          "Open-source, offline GST invoicing for India and 21 other countries. Tax invoices, GSTR-1 / GSTR-3B / GSTR-2B, TDS / TCS, multi-currency, multi-account payments, recurring billing. Your data stays on your computer. Free forever.",
+        theme_color: "#1e40af",
+        background_color: "#f8fafc",
+        display: "standalone",
         // display_override gives Edge / Chrome the option to render in a
         // tighter "Window Controls Overlay" mode (the title bar disappears,
         // we draw the chrome ourselves) — falls back to standalone if not
         // supported. Removes the "this is just a browser" feel.
-        display_override: ['window-controls-overlay', 'standalone'],
-        start_url: '/',
-        scope: '/',
+        display_override: ["window-controls-overlay", "standalone"],
+        start_url: "/",
+        scope: "/",
         // v1.10.2 — Was 'portrait-primary'. Locked landscape tablets to
         // portrait even though shop counters and Android POS terminals
         // often run horizontally. 'any' lets the device decide.
-        orientation: 'any',
-        lang: 'en-IN',
-        categories: ['business', 'productivity', 'finance'],
+        orientation: "any",
+        lang: "en-IN",
+        categories: ["business", "productivity", "finance"],
         // Manifest shortcuts — right-click the pinned PWA icon (Windows
         // taskbar / Start Menu / Edge app launcher) to jump directly to
         // the most-used flows without a full Dashboard hop.
         shortcuts: [
           {
-            name: 'New Invoice',
-            short_name: 'New Invoice',
-            description: 'Create a new tax invoice',
-            url: '/?view=new',
+            name: "New Invoice",
+            short_name: "New Invoice",
+            description: "Create a new tax invoice",
+            url: "/?view=new",
             // v1.10.6 — audit L16: SVG at fixed `sizes:96x96` confused
             // Windows jumplist. `any` lets the OS render at whatever
             // size it wants (SVG is scalable).
-            icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
+            icons: [
+              { src: "/favicon.svg", sizes: "any", type: "image/svg+xml" },
+            ],
           },
           {
-            name: 'Dashboard',
-            short_name: 'Dashboard',
-            description: 'See invoices and stats',
-            url: '/?view=dashboard',
+            name: "Dashboard",
+            short_name: "Dashboard",
+            description: "See invoices and stats",
+            url: "/?view=dashboard",
             // v1.10.6 — audit L16: SVG at fixed `sizes:96x96` confused
             // Windows jumplist. `any` lets the OS render at whatever
             // size it wants (SVG is scalable).
-            icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
+            icons: [
+              { src: "/favicon.svg", sizes: "any", type: "image/svg+xml" },
+            ],
           },
           {
-            name: 'GST Returns',
-            short_name: 'GST Returns',
-            description: 'GSTR-1 / 3B / 2B reconciliation',
-            url: '/?view=filing',
+            name: "GST Returns",
+            short_name: "GST Returns",
+            description: "GSTR-1 / 3B / 2B reconciliation",
+            url: "/?view=filing",
             // v1.10.6 — audit L16: SVG at fixed `sizes:96x96` confused
             // Windows jumplist. `any` lets the OS render at whatever
             // size it wants (SVG is scalable).
-            icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
+            icons: [
+              { src: "/favicon.svg", sizes: "any", type: "image/svg+xml" },
+            ],
           },
           {
-            name: 'Settings',
-            short_name: 'Settings',
-            description: 'Business profile, accounts, modules',
-            url: '/?view=settings',
+            name: "Settings",
+            short_name: "Settings",
+            description: "Business profile, accounts, modules",
+            url: "/?view=settings",
             // v1.10.6 — audit L16: SVG at fixed `sizes:96x96` confused
             // Windows jumplist. `any` lets the OS render at whatever
             // size it wants (SVG is scalable).
-            icons: [{ src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
+            icons: [
+              { src: "/favicon.svg", sizes: "any", type: "image/svg+xml" },
+            ],
           },
         ],
         // v1.10.2 — Icon set matches Android + iOS "Add to Home Screen"
@@ -132,11 +146,31 @@ export default defineConfig({
         // handle it (all modern desktop). The PNG entries point at files
         // that MUST be dropped into public/icons/ — see README.
         icons: [
-          { src: '/favicon.svg', sizes: 'any',       type: 'image/svg+xml' },
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icons/maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-          { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: "/favicon.svg", sizes: "any", type: "image/svg+xml" },
+          {
+            src: "/icons/icon-192.png",
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "any",
+          },
+          {
+            src: "/icons/icon-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any",
+          },
+          {
+            src: "/icons/maskable-192.png",
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "maskable",
+          },
+          {
+            src: "/icons/maskable-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
         ],
       },
       workbox: {
@@ -150,23 +184,23 @@ export default defineConfig({
         // came from this cache first on every open, so the window opened on the
         // previous version and only swapped to the new one seconds later. It is
         // fetched from the app first now (see 'app-page' below).
-        globPatterns: ['**/*.{js,css,ico,png,svg,woff,woff2}'],
+        globPatterns: ["**/*.{js,css,ico,png,svg,woff,woff2}"],
         globIgnores: [
           // v1.10.83 - the bundled Inter font: only the Latin parts are ever
           // drawn (the app is in English; ₹ is in Latin-extended), and every
           // browser that runs the app reads .woff2, never the .woff copy.
-          '**/assets/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*',
-          '**/assets/*.woff',
-          '**/assets/pdf-*.js',
+          "**/assets/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*",
+          "**/assets/*.woff",
+          "**/assets/pdf-*.js",
           // v1.10.84 - qr-*.js is NOT left out any more: the page loads it at start,
           // so without it the app could not open while its server was stopped.
-          '**/assets/index.es-*.js',
+          "**/assets/index.es-*.js",
           // v1.10.33 — Tesseract worker + core + traineddata (~22MB total).
           // Excluded from precache — cached on demand by the runtime rule
           // below so the initial SW install stays ~1MB, and the OCR
           // dependency is downloaded once when the user actually opens
           // the OCR modal.
-          '**/tesseract/**',
+          "**/tesseract/**",
         ],
         // v1.10.33 — allow the 3.9MB traineddata and 3.3MB wasm cores to
         // enter the runtime cache. Workbox's default 2MB cap would
@@ -190,16 +224,17 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // v1.10.83 - a new version reloads open windows of the old one, which
         // can be stuck blank after an update (public/sw-reload.js).
-        importScripts: ['sw-reload.js'],
+        importScripts: ["sw-reload.js"],
         runtimeCaching: [
           // v1.10.84 - opening the app: the page from the app first, so it always
           // opens on the newest version; the last copy only when the app's server
           // does not answer (it then shows "Needs a Quick Start" and waits).
           {
-            urlPattern: ({ request, url }) => request.mode === 'navigate' && !url.pathname.startsWith('/api/'),
-            handler: 'NetworkFirst',
+            urlPattern: ({ request, url }) =>
+              request.mode === "navigate" && !url.pathname.startsWith("/api/"),
+            handler: "NetworkFirst",
             options: {
-              cacheName: 'app-page',
+              cacheName: "app-page",
               networkTimeoutSeconds: 4,
               cacheableResponse: { statuses: [200] },
             },
@@ -211,10 +246,10 @@ export default defineConfig({
           // POST/DELETE would need a background-sync queue (future).
           {
             urlPattern: ({ url, request }) =>
-              request.method === 'GET' && url.pathname.startsWith('/api/'),
-            handler: 'NetworkFirst',
+              request.method === "GET" && url.pathname.startsWith("/api/"),
+            handler: "NetworkFirst",
             options: {
-              cacheName: 'api-cache',
+              cacheName: "api-cache",
               networkTimeoutSeconds: 3,
               expiration: {
                 maxEntries: 200,
@@ -229,17 +264,17 @@ export default defineConfig({
           {
             // v1.10.84 - [\w-]: chunk names can contain - and _ (qr-DgLtAz-0.js never matched).
             urlPattern: /\/assets\/(pdf|qr|index\.es)-[\w-]+\.js$/,
-            handler: 'StaleWhileRevalidate',
+            handler: "StaleWhileRevalidate",
             options: {
-              cacheName: 'lazy-chunks-cache',
+              cacheName: "lazy-chunks-cache",
               expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
           {
             urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|ico)$/i,
-            handler: 'CacheFirst',
+            handler: "CacheFirst",
             options: {
-              cacheName: 'images-cache',
+              cacheName: "images-cache",
               expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
@@ -250,9 +285,9 @@ export default defineConfig({
           // and don't change without a redeploy.
           {
             urlPattern: /\/tesseract\/.*\.(?:js|wasm|traineddata)$/i,
-            handler: 'CacheFirst',
+            handler: "CacheFirst",
             options: {
-              cacheName: 'tesseract-cache',
+              cacheName: "tesseract-cache",
               expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [0, 200] },
             },
@@ -265,7 +300,7 @@ export default defineConfig({
     // outDir + publicDir point at project-root paths because Vite's
     // `root` is src/ — without absolute resolution the output would
     // land inside src/dist/ instead of the repo's dist/.
-    outDir: path.resolve(__dirname, 'dist'),
+    outDir: path.resolve(__dirname, "dist"),
     emptyOutDir: true,
     // v1.10.2 — main+pdf chunks tripped the default 500 KB warning line
     // on every build (main 812 KB, pdf 588 KB). Bumped to 900 KB — high
@@ -278,10 +313,10 @@ export default defineConfig({
           // change invalidated the React runtime for cached clients.
           // Now: cache hit on React across releases as long as versions
           // don't move.
-          'react-vendor': ['react', 'react-dom'],
-          'pdf': ['jspdf', 'html2canvas'],
-          'icons': ['lucide-react'],
-          'qr': ['qrcode'],
+          "react-vendor": ["react", "react-dom"],
+          pdf: ["jspdf", "html2canvas"],
+          icons: ["lucide-react"],
+          qr: ["qrcode"],
         },
       },
     },
@@ -291,10 +326,10 @@ export default defineConfig({
       // v1.10.6 — audit L20: was hardcoded 47371. Now reads
       // `data/port.txt` at Vite start (see `activeExpressPort` at top
       // of file). Restart Vite if the server rebooted onto a new port.
-      '/api': {
+      "/api": {
         target: `http://localhost:${activeExpressPort}`,
         changeOrigin: true,
-      }
-    }
-  }
-})
+      },
+    },
+  },
+});

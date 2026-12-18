@@ -1,6 +1,6 @@
 # V-Bill Rename — Design Spec
 
-**Status:** Approved, in implementation
+**Status:** Implemented; docs-site folder and URL rename deferred
 **Target:** v2.0.0
 **Author:** Codegravy Infotech
 **Date:** 2026-12-16
@@ -72,6 +72,14 @@ Download hints and docs point at `https://github.com/kish10n/Bills/releases` and
 Version `2.0.0` in `package.json`, `package-lock.json` and `docs-site/site.mjs`. `package.json` name `v-bill`, author `Codegravy Infotech`, repository `https://github.com/kish10n/Bills.git`.
 
 `CHANGELOG.md` gains a top entry `## [2.0.0] - 2026-12-16` with a `### How to update` block carrying `**Current version:** 1.10.89  →  **New version:** 2.0.0`, the `V-Bill.zip` name and the fork releases URL. The existing `## [Unreleased]` section stays below it. Artifact names in release scripts follow the name map: `V-Bill.zip`, `V-Bill-v<version>.zip`, `V-Bill-Mac.dmg`, `V-Bill-Windows-Setup.exe`.
+
+## Follow-up cleanup (2026-12-17)
+
+- The visible fallback app name is `V-Bill` in the sidebar, phone top bar, iOS title, PWA short name, and Linux desktop entry (`GenericName=Billing`).
+- Direct credit lines read `Developed by Codegravy Infotech`; the `Based on Free GST Billing by DiceCodes.` attribution and `LICENSE` DiceCodes notice stay.
+- New and blank profiles default the Google Drive folder to `V-Bill Invoices`; existing saved folder values and Drive files are not migrated.
+- The docs social preview reads `V-Bill` and `GST billing software`; the docs theme storage key is `vbill-docs-theme`.
+- `docs-site/site.mjs` `folder` and `url`, `scripts/build-docs-zip.mjs`, `scripts/release-check.mjs`, and `docs/WEEKLY_RELEASES.md` keep `free-gst-software-documentation` and `https://dicecodes.com/free-gst-software-documentation/`; that rename is deferred in `todo.text` under Later.
 
 ## Verification
 

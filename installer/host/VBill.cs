@@ -965,7 +965,7 @@ class MainForm : Form
 }
 
 // The start screen, also shown over the page while the app starts again: the
-// app's icon, its name, a thin moving bar and "by Codegravy Infotech". Light or dark
+// app's icon, its name, a thin moving bar and "Developed by Codegravy Infotech". Light or dark
 // like the app's own theme (Settings; kept in the books folder's
 // data\local-prefs.json, light when not set) and the app's own background,
 // so there is no flash. The logo is read into memory (never left open), so an
@@ -1046,8 +1046,8 @@ class Splash : Control
             g.SetClip(bar);
             using (Brush b = new SolidBrush(blue)) g.FillRectangle(b, x, bar.Y, seg, barH);
             g.ResetClip();
-            SizeF bs = g.MeasureString("by Codegravy Infotech", by);
-            using (Brush b = new SolidBrush(muted)) g.DrawString("by Codegravy Infotech", by, b, cx - bs.Width / 2, Height - bs.Height - (int)(28 * s));
+            SizeF bs = g.MeasureString("Developed by Codegravy Infotech", by);
+            using (Brush b = new SolidBrush(muted)) g.DrawString("Developed by Codegravy Infotech", by, b, cx - bs.Width / 2, Height - bs.Height - (int)(28 * s));
         }
     }
 

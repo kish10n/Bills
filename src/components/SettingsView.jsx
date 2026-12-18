@@ -1916,7 +1916,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
               <div className="form-group">
                 <label className="form-label">Drive Folder Name</label>
                 <input type="text" name="googleDriveFolder" className="form-input" value={profile.googleDriveFolder} onChange={handleChange}
-                  placeholder="GST Billing Invoices" />
+                  placeholder="V-Bill Invoices" />
               </div>
               <div className="form-group">
                 <label className="form-label">Status</label>

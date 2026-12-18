@@ -11,7 +11,7 @@ export default [
   body: `
 <section id="about">
 <h2>About V-Bill</h2>
-<p>V-Bill is a free, offline GST billing app for small businesses. It is developed by <a href="${SITE.publisher.url}">Codegravy Infotech</a>. No ads, no account, no locked features, and your invoices never leave your computer.</p>
+<p>V-Bill is a free, offline GST billing app for small businesses. Developed by <a href="${SITE.publisher.url}">Codegravy Infotech</a>. No ads, no account, no locked features, and your invoices never leave your computer.</p>
 <p>Based on Free GST Billing by DiceCodes.</p>
 <p>The full source code is on <a href="${SITE.repo}">GitHub</a> under the MIT licence.</p>
 </section>

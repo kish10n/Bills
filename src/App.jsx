@@ -980,7 +980,7 @@ function App() {
         <img src="/icons/icon-192.png" alt="" width={72} height={72} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600 }}>V-Bill</h2>
         <div className="server-down-waiting"><div className="server-down-spinner" /><span>Starting again…</span></div>
-        <p style={{ position: 'absolute', bottom: 28, margin: 0, fontSize: '0.8rem', color: darkMode ? '#94a3b8' : '#64748b' }}>by Codegravy Infotech</p>
+        <p style={{ position: 'absolute', bottom: 28, margin: 0, fontSize: '0.8rem', color: darkMode ? '#94a3b8' : '#64748b' }}>Developed by Codegravy Infotech</p>
       </div>
     );
   }
@@ -995,7 +995,7 @@ function App() {
             Your data is <strong>100% safe</strong> on your computer — nothing is lost.
             The app just needs to be started once.
           </p>
-          {/* v1.10.69 - there was an "Open GST Billing" button here, linking to
+          {/* v1.10.69 - there was an "Open V-Bill" button here, linking to
               vbill://start. Only the old Install VBill.bat ever
               registered that protocol, and it stopped shipping in v1.10.44, so
               on every current install the button did nothing at all. There is
@@ -1058,7 +1058,7 @@ function App() {
           {/* v1.10.86 - a dot when something inside the menu has one. */}
           <NavDot dot={anyDot} />
         </button>
-        <span className="mobile-topbar-title">GST Billing</span>
+        <span className="mobile-topbar-title">V-Bill</span>
         <span className="mobile-topbar-business">{profile?.businessName || ''}</span>
         {searchBox}
         <LockButton />
@@ -1073,10 +1073,10 @@ function App() {
               : ownBrand ? <span className="sidebar-logo-letter">{brand.businessName.trim().charAt(0).toUpperCase()}</span>
                 : <img src="/favicon.svg" alt="" />}
           </div>
-          {/* "by Codegravy Infotech" always stays, under their name too. */}
+          {/* "Developed by Codegravy Infotech" always stays, under their name too. */}
           <div className="sidebar-brand-text">
-            <h2 className={`sidebar-title${ownBrand ? ' sidebar-title-own' : ''}`} title={ownBrand ? `${brand.businessName} - V-Bill` : undefined}>{ownBrand ? brand.businessName : 'GST Billing'}</h2>
-            <p className="sidebar-subtitle">by Codegravy Infotech</p>
+            <h2 className={`sidebar-title${ownBrand ? ' sidebar-title-own' : ''}`} title={ownBrand ? `${brand.businessName} - V-Bill` : undefined}>{ownBrand ? brand.businessName : 'V-Bill'}</h2>
+            <p className="sidebar-subtitle">Developed by Codegravy Infotech</p>
           </div>
           {/* v1.10.87 (maintainer) - collapse the menu to icons, or open it
               again (it no longer pops open on hover). Ctrl+B does the same. */}

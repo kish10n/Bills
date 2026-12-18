@@ -82,7 +82,7 @@ export default [
 <ul>
   <li><strong>It stays free, forever.</strong> There will be no paid version, no locked features, no ads and no tracking. And because the code is open source under the MIT licence, the app you have today can always be used, copied and kept by anyone, even if we stopped working on it. Nobody can take it away or start charging you for it.</li>
   <li><strong>It costs very little to keep going.</strong> The app runs on your computer, so there are no servers and no cloud bills for us to pay.</li>
-  <li><strong>How we earn.</strong> V-Bill is made by Codegravy Infotech, a small software company in India. We earn from paid work for businesses that want it (custom features, setup and moving data in, support plans). See <a href="support.html">About</a>.</li>
+  <li><strong>How we earn.</strong> V-Bill is developed by Codegravy Infotech, a small software company in India. We earn from paid work for businesses that want it (custom features, setup and moving data in, support plans). See <a href="support.html">About</a>.</li>
   <li><strong>Tracking you would gain us nothing.</strong> We do not sell ads or data, so there is nothing to collect. Collecting your data would also break the one promise the app is built on.</li>
   <li><strong>The code is public</strong>, so this can be checked, not just believed.</li>
 </ul>

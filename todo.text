@@ -12,17 +12,18 @@
 - [x] Product image on the invoice and in the item suggestion list, saved with each invoice.
 - [x] Fix `scripts/linux-packaging-test.mjs` on macOS: compare real paths so `npm run test:unit` passes locally as it does on CI.
 - [x] Refuse to issue an invoice for more stock than there is; refuse rows not linked to a saved product; keep stock on the server for bill saves.
+- [x] Rename to V-Bill and credit "Developed by Codegravy Infotech" — visible app strings, Google Drive default folder, credit lines, docs preview and docs theme key.
 
 ## Now
 - [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
 
 ## Next
-- [ ] Rename to V-Bill and credit "Developed by Codegravy Infotech" — deep rename of visible strings, app home folder, backup folder, URL scheme, installers.
 - [ ] Dispatch state on an invoice (not dispatched / ready / dispatched) and a "ready to dispatch" list.
 - [ ] Code cleanup, limited to code this backlog already touches.
 
 
 ## Later
+- [ ] Rename the docs site folder and canonical URL from `free-gst-software-documentation` (`dicecodes.com`) to V-Bill branding.
 - [ ] Staff logins and roles: owner, billing, purchase entry, dispatch; enforced on the server.
 - [ ] Dispatcher screen limited to customer name, address, quantity, product name, phone, transporter and vehicle number.
 - [ ] Changing a price on an invoice needs an owner permission (waits for roles).

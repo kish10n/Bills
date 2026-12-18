@@ -1,6 +1,6 @@
 ===========================================================
   V-BILL
-  By Codegravy Infotech - free, and yours to keep
+  Developed by Codegravy Infotech - free, and yours to keep
 ===========================================================
 
   Your invoices, clients and data stay on THIS computer.
