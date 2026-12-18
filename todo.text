@@ -13,12 +13,16 @@
 - [x] Fix `scripts/linux-packaging-test.mjs` on macOS: compare real paths so `npm run test:unit` passes locally as it does on CI.
 - [x] Refuse to issue an invoice for more stock than there is; refuse rows not linked to a saved product; keep stock on the server for bill saves.
 - [x] Rename to V-Bill and credit "Developed by Codegravy Infotech" — visible app strings, Google Drive default folder, credit lines, docs preview and docs theme key.
+- [x] Change the app logo (favicon, app icons, docs icon and desktop icon).
 
 ## Now
 - [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
+- [ ] Show "Save it to Products" again under an invoice line whose item is not in Products; the link no longer appears.
 
 ## Next
 - [ ] Dispatch state on an invoice (not dispatched / ready / dispatched) and a "ready to dispatch" list.
+- [ ] Daybook under Reports: a day starts at 6am and stays open until the user closes it; the close shows sales, purchases, expenses, cash and bank movement and confirms counted cash on hand against expected cash.
+- [ ] Per-product history: open a product to see its sales and purchase bills (date, party, bill no., qty, rate, amount) with totals.
 - [ ] Code cleanup, limited to code this backlog already touches.
 
 
@@ -29,9 +33,3 @@
 - [ ] Changing a price on an invoice needs an owner permission (waits for roles).
 - [ ] Telegram bot posting current stock to a channel.
 - [ ] Run on a spare PC as the always-on host, with the books kept locally.
-
-## New
-- per product details sells and buy history for itself
-- daybook need to be added under reports. It starts from 6am in the morning until user click on the close button, it calculates sells, purches, expenpnce, bank details and confirm with cash on hand
-- it hides the save to product from the add item from invoice if the product is not in inventory
-- app logo need to be changed
