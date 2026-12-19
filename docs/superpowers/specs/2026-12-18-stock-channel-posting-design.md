@@ -124,11 +124,11 @@ The server keeps one WhatsApp worker per process. `server.js` builds `channelCtx
 ## Schedule rules with slot examples
 
 - One shared schedule controls both destinations. `mode` is `off`, `interval` or `daily`.
-- `interval`: whole `intervalHours` at least 1 and at most 24, same-day `startTime` and `endTime` with end after start. Slots are `startTime + k * intervalHours` inside the window, inclusive of a slot at `endTime`.
+- `interval`: whole number `intervalHours` from 1 to 24 (non-number values such as `true`, `[2]` or `"2"` are rejected), same-day `startTime` and `endTime` with end after start. Slots are `startTime + k * intervalHours` inside the window, inclusive of a slot at `endTime`.
   - Example: `09:00`-`18:00`, N=2 gives `09:00, 11:00, 13:00, 15:00, 17:00`.
   - Example: `09:00`-`18:00`, N=3 gives `09:00, 12:00, 15:00, 18:00`.
 - `daily`: one or more valid, distinct `HH:MM` times, sorted.
-- All slots use the PC local clock and anchor to clock times independent of app start. Slots at or before server start or `lastSlotAt` are skipped; times missed while the app or PC was off are not caught up.
+- All slots use the PC local clock and anchor to clock times independent of app start. Slots at or before server start or `lastSlotAt` are skipped; times missed while the app or PC was off are not caught up. When a gap spans several slots, only the latest slot at or before now is due and older missed slots are skipped.
 - A scheduled cycle runs every in-stock product once. Telegram and WhatsApp are attempted independently per product. A failed product is counted and the cycle continues. If the app stops mid-cycle, remaining products wait for the next slot. No automatic retry.
 - A cycle with no in-stock product records `status.skippedEmpty: true` and sends nothing.
 - A slot that comes due while Offline mode is on advances `lastSlotAt`, records `Skipped scheduled post: Offline mode is on` in `status.lastError` and the slot in `status.skippedOfflineAt`, and sends nothing.

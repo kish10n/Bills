@@ -162,6 +162,9 @@ ok(sched({}).schedule.intervalHours === 2, 'intervalHours kept');
 ok(!!sched({ intervalHours: 0 }).error, 'intervalHours 0 rejected');
 ok(!!sched({ intervalHours: 25 }).error, 'intervalHours 25 rejected');
 ok(!!sched({ intervalHours: 1.5 }).error, 'fractional intervalHours rejected');
+ok(!!sched({ intervalHours: true }).error, 'boolean intervalHours rejected');
+ok(!!sched({ intervalHours: [2] }).error, 'array intervalHours rejected');
+ok(!!sched({ intervalHours: '2' }).error, 'string intervalHours rejected');
 ok(!!sched({ startTime: '18:00', endTime: '18:00' }).error, 'equal start/end rejected');
 ok(!!sched({ startTime: '18:00', endTime: '09:00' }).error, 'end before start rejected');
 ok(!!sched({ startTime: '9:00' }).error, 'single-digit hour rejected');
@@ -187,15 +190,6 @@ ok(!!sched({ intervalHours: 24 }).schedule, '24-hour interval accepted');
 ok(!!normaliseChannelSchedule().error, 'missing schedule rejected');
 ok(!!normaliseChannelSchedule(null).error, 'null schedule rejected');
 ok(!!normaliseChannelSchedule([]).error, 'array schedule rejected');
-// BUG: Number(true) is 1 and Number([2]) is 2, so non-number intervalHours is
-// accepted. Disabled until fixed; noted in todo.text.
-const coerced = normaliseChannelSchedule({ mode: 'interval', intervalHours: true, startTime: '09:00', endTime: '18:00' });
-const coercedArray = normaliseChannelSchedule({ mode: 'interval', intervalHours: [2], startTime: '09:00', endTime: '18:00' });
-if (!coerced.error || !coercedArray.error) {
-  console.log('  SKIP non-number intervalHours rejected (boolean/array accepted)');
-} else {
-  ok(true, 'non-number intervalHours rejected');
-}
 
 // ---- due slot -------------------------------------------------------------
 const local = (d, h, m, s = 0) => new Date(2026, 11, d, h, m, s);
@@ -260,6 +254,21 @@ eq(
   'daily slot rolls over to the next day',
 );
 eq(
+  dueChannelSlot({ schedule: daily, lastSlotAt: iso(19, 9, 0), startedAt: iso(19, 8, 0), now: local(21, 12, 0) }),
+  iso(21, 9, 0),
+  'long gap returns only the latest due slot, skipping older missed slots',
+);
+eq(
+  dueChannelSlot({ schedule: daily, lastSlotAt: iso(21, 9, 0), startedAt: iso(19, 8, 0), now: local(21, 12, 0, 30) }),
+  null,
+  'after the latest slot is recorded missed slots are not caught up',
+);
+eq(
+  dueChannelSlot({ schedule: interval2, lastSlotAt: iso(19, 9, 0), startedAt: iso(19, 8, 0), now: local(21, 16, 59) }),
+  iso(21, 15, 0),
+  'interval long gap returns only the latest due slot',
+);
+eq(
   dueChannelSlot({ schedule: daily, lastSlotAt: '', startedAt: iso(19, 10, 0), now: local(19, 12, 0) }),
   null,
   'morning slot missed before start is skipped',
@@ -321,17 +330,11 @@ eq(
   null,
   'unknown schedule mode is never due',
 );
-// BUG: dueChannelSlot returns the earliest missed slot across a long gap, so
-// slots missed while the PC slept are caught up one tick at a time. Disabled
-// until fixed; noted in todo.text.
-const missedGap = dueChannelSlot({
-  schedule: daily, lastSlotAt: iso(19, 17, 30), startedAt: iso(19, 8, 0), now: local(21, 12, 0),
-});
-if (missedGap !== iso(21, 9, 0)) {
-  console.log(`  SKIP multi-day gap returns only the latest due slot (got ${JSON.stringify(missedGap)})`);
-} else {
-  eq(missedGap, iso(21, 9, 0), 'multi-day gap returns only the latest due slot');
-}
+eq(
+  dueChannelSlot({ schedule: daily, lastSlotAt: iso(19, 17, 30), startedAt: iso(19, 8, 0), now: local(21, 12, 0) }),
+  iso(21, 9, 0),
+  'multi-day gap returns only the latest due slot',
+);
 
 console.log(`stock-channels-test: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

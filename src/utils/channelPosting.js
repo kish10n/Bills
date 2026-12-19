@@ -71,12 +71,13 @@ export const normaliseChannelSchedule = (input = {}) => {
   if (!['off', 'interval', 'daily'].includes(mode)) {
     return { error: 'Schedule mode must be off, interval or daily' };
   }
-  const hours = Number(value.intervalHours);
+  const hours = value.intervalHours;
   const startTime = String(value.startTime ?? '').trim();
   const endTime = String(value.endTime ?? '').trim();
   const rawTimes = Array.isArray(value.dailyTimes) ? value.dailyTimes : [];
 
-  const validHours = Number.isInteger(hours) && hours >= 1 && hours <= 24;
+  const validHours =
+    typeof hours === 'number' && Number.isInteger(hours) && hours >= 1 && hours <= 24;
   const validStart = timeMinutes(startTime) !== null;
   const validEnd = timeMinutes(endTime) !== null;
 
@@ -132,7 +133,12 @@ const slotsForDay = (schedule, date) => {
   } else if (schedule.mode === 'interval') {
     const start = timeMinutes(schedule.startTime);
     const end = timeMinutes(schedule.endTime);
-    const step = Number(schedule.intervalHours) * 60;
+    const step =
+      typeof schedule.intervalHours === 'number' &&
+      Number.isInteger(schedule.intervalHours) &&
+      schedule.intervalHours > 0
+        ? schedule.intervalHours * 60
+        : NaN;
     if (start === null || end === null || !(step > 0) || end < start) return slots;
     for (let mins = start; mins <= end; mins += step) {
       slots.push(new Date(y, m, d, Math.floor(mins / 60), mins % 60, 0, 0));
@@ -152,14 +158,17 @@ export const dueChannelSlot = ({ schedule, lastSlotAt = '', startedAt = '', now 
 
   const after = new Date(afterMs);
   const nowDate = new Date(nowMs);
-  const day = new Date(after.getFullYear(), after.getMonth(), after.getDate());
-  const lastDay = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
-  while (day <= lastDay) {
-    for (const slot of slotsForDay(schedule, day)) {
-      const ms = slot.getTime();
-      if (ms > afterMs && ms <= nowMs) return slot.toISOString();
+  if (!slotsForDay(schedule, nowDate).length) return null;
+  const day = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+  const firstDay = new Date(after.getFullYear(), after.getMonth(), after.getDate());
+  while (day >= firstDay) {
+    const slots = slotsForDay(schedule, day);
+    for (let i = slots.length - 1; i >= 0; i -= 1) {
+      const ms = slots[i].getTime();
+      if (ms <= nowMs && ms > afterMs) return slots[i].toISOString();
+      if (ms <= afterMs) break;
     }
-    day.setDate(day.getDate() + 1);
+    day.setDate(day.getDate() - 1);
   }
   return null;
 };
