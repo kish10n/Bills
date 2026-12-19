@@ -3,7 +3,7 @@
 // Run: node --test scripts/line-hints-test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lastBilledRate, lineStock, hsnSuggestions } from '../src/utils/lineHints.js';
+import { lastBilledRate, lineStock, hsnSuggestions, needsSaveToProducts } from '../src/utils/lineHints.js';
 import { unpaidInvoices } from '../src/utils/clientLedger.js';
 
 const bill = (id, date, items, extra = {}) => ({
@@ -61,6 +61,19 @@ test('HSN suggestions from the item name, at most 3', () => {
   assert.ok(hsnSuggestions('paper cartons boxes tea pens').length <= 3);
   assert.deepEqual(hsnSuggestions('Xyz 5kg'), []);
   assert.deepEqual(hsnSuggestions(''), []);
+});
+
+test('an item not in Products offers Save it to Products, even with an empty catalog or a deleted product id', () => {
+  const products = [{ id: 'p1', name: 'Blue Pen' }];
+  const pencil = { name: 'Pencil' };
+  assert.equal(needsSaveToProducts(pencil, products), true, 'a new name is not in Products');
+  assert.equal(needsSaveToProducts({ name: 'Blue Pen' }, products), false, 'an exact name is in Products');
+  assert.equal(needsSaveToProducts(pencil, []), true, 'empty catalog has nothing to match');
+  assert.equal(needsSaveToProducts({ name: 'Pencil', productId: 'deleted' }, products), true, 'a deleted product id is not in Products');
+  assert.equal(needsSaveToProducts({ name: 'Blue Pen', productId: 'p1' }, products), false, 'a linked current product is in Products');
+  assert.equal(needsSaveToProducts({ name: 'Pencil', isCharge: true }, products), false, 'charges are not products');
+  assert.equal(needsSaveToProducts({ name: '  ' }, products), false, 'a blank line has no item');
+  assert.equal(needsSaveToProducts({ name: '  blue   pen ' }, products), false, 'name matching ignores case and spacing');
 });
 
 test('unpaid invoices: balance left, oldest first; paid and others left out', () => {

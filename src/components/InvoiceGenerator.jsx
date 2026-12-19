@@ -62,7 +62,7 @@ import CreditLimitWarning from './CreditLimitWarning';
 import ClientDues from './ClientDues';
 import SaveLineProduct from './SaveLineProduct';
 import ProductThumb from './ProductThumb';
-import { lastBilledRate, lineStock, hsnSuggestions } from '../utils/lineHints';
+import { lastBilledRate, lineStock, hsnSuggestions, needsSaveToProducts } from '../utils/lineHints';
 import { productLineImage } from '../utils/productImages';
 import { useInvoiceCards, InvoiceCard, useLineDrag } from './InvoiceCards';
 import { placeAt } from '../utils/invoiceCards';
@@ -533,7 +533,7 @@ const LineItem = memo(function LineItem({
           />
         </div>
         {/* v1.10.85 (#183) - a name that is not one of your products: say so, and offer to save it. */}
-        {notInProducts && suggestions.length === 0 && (
+        {notInProducts && (
           <div className="not-in-products" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 2 }}>
             Not in your Products.{' '}
             <button title="Save this item to your Products list" type="button" className="link-btn" style={{ fontSize: '0.72rem', padding: 0, border: 0, background: 'none', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}
@@ -2316,12 +2316,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     setItems(prev => prev.map(item => item.id === itemId ? lineWithBatch(item, row) : item));
   }, [invoiceType]);
 
-  // v1.10.85 (#183) - a line whose name is none of the saved products (only
-  // once there are products, and never the delivery-charges line). A hint, not
-  // a block: one-off items are fine.
-  const productNames = useMemo(() => new Set(products.map((p) => String(p.name || '').trim().replace(/\s+/g, ' ').toLowerCase())), [products]);
-  const isUnknownItem = (item) => products.length > 0 && !item.isCharge && !item.productId
-    && String(item.name || '').trim().length > 1 && !productNames.has(String(item.name || '').trim().replace(/\s+/g, ' ').toLowerCase());
+  // v1.10.85 (#183) - a line whose name is none of the saved products (never
+  // the delivery-charges line). A hint, not a block: one-off items are fine.
   // (review) a SAC code (99...) saves a service, not goods; one save at a time
   // and a fresh look at Products first, so a double click makes no twin. The
   // line is not linked to it: this invoice moves no stock of a product that
@@ -5517,7 +5513,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
                 onSizeChange={handleSizeChange}
                 sizeLines={item.rft ? sizeLines : undefined}
                 onRftChange={handleRftChange}
-                notInProducts={isUnknownItem(item)}
+                notInProducts={needsSaveToProducts(item, products)}
                 onSaveAsProduct={saveLineAsProduct}
                 lineAmount={lineAmountOf(idx)}
                 lineTax={lineTaxOf(idx)}

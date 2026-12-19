@@ -47,6 +47,19 @@ export function lineStock({ item, product, products, invoiceType, applied }) {
   return { stock, need, short: TAKES_STOCK.includes(invoiceType || 'tax-invoice') && need > stock + 1e-9, perUnit: lineFactor(item) };
 }
 
+const normProductName = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+// A line whose item is not in Products: not a charge, has a name, is not
+// linked to a current product and does not match one by name. Shows the
+// Save it to Products link, including when the catalog is empty.
+export function needsSaveToProducts(item, products) {
+  const name = normProductName(item?.name);
+  if (!item || item.isCharge || name.length <= 1) return false;
+  const list = products || [];
+  if (item.productId && list.some((p) => p?.id === item.productId)) return false;
+  return !list.some((p) => normProductName(p?.name) === name);
+}
+
 // Up to `max` HSN / SAC codes whose description shares a word with the item
 // name ("Steel chair" -> 9401 Seats, chairs, sofas). A hint to click, never filled.
 const STOP = new Set(['and', 'the', 'for', 'with', 'other', 'others', 'all', 'any', 'etc', 'new', 'per', 'set', 'pack',

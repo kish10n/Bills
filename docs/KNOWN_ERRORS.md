@@ -2595,6 +2595,26 @@ Never sum `totalAmount` over all bills.
 
 ---
 
+## ERR-031 - "Save it to Products" disappeared under an unknown invoice line
+
+**Version:** broke after v1.10.89 · fixed unreleased
+**Reported by:** the maintainer (backlog)
+
+**Symptom** - an invoice line whose item was not in Products no longer showed
+the "Save it to Products" link.
+
+**Cause** - the hint was hidden whenever product suggestions were open and
+required a non-empty Products catalog and no `productId`, so a deleted product
+id, an empty catalog, or a matching suggestion suppressed it.
+
+**Rule** - decide "not in Products" from the current product list (name match
+or a live product id), independent of transient suggestions, and show the link
+for every such non-charge line.
+
+**Guard** - `scripts/line-hints-test.mjs` tests `needsSaveToProducts`.
+
+---
+
 ## ERR-030 - GST rates and the B2C Large limit were out of date
 
 **Version:** stale from Aug 2024 / Sep 2025 · fixed in v1.10.71

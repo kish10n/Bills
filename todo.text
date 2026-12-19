@@ -14,10 +14,10 @@
 - [x] Refuse to issue an invoice for more stock than there is; refuse rows not linked to a saved product; keep stock on the server for bill saves.
 - [x] Rename to V-Bill and credit "Developed by Codegravy Infotech" — visible app strings, Google Drive default folder, credit lines, docs preview and docs theme key.
 - [x] Change the app logo (favicon, app icons, docs icon and desktop icon).
+- [x] Show "Save it to Products" again under an invoice line whose item is not in Products; the link no longer appears.
 
 ## Now
 - [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
-- [ ] Show "Save it to Products" again under an invoice line whose item is not in Products; the link no longer appears.
 
 ## Next
 - [ ] Dispatch state on an invoice (not dispatched / ready / dispatched) and a "ready to dispatch" list.
