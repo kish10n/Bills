@@ -1636,7 +1636,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   }, [guideDismissed, productCount, profile, allBills.length, onNew, onOpenProducts, onOpenSettings, onOpenCashAccounts, openingStepOn, openingSkipped, openingMissing]);
 
   return (
-    <div className="dashboard-container dashboard-blocks">
+    <div className="dashboard-container dashboard-blocks" data-bills-loaded={billsLoaded ? 'true' : 'false'}>
       {/* v1.10.86 - in the top bar, on one line: the title and "Totals for"
           keep their words, Lock / Customise / CSV / IRN are icons, New Invoice
           is the main button. */}

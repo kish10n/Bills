@@ -15,7 +15,7 @@ export default [
   <tr><td>${ui("Business")}</td><td>Business type, <a href="#company-details">Business details</a> (with Region, PAN, payment accounts and branding), <a href="#business-profiles">Your businesses</a></td></tr>
   <tr><td>${ui("Invoices")}</td><td><a href="#invoice-numbers">Invoice Number Format</a> (with the prefix per document type), <a href="#new-invoice">New invoice starts with</a>, <a href="#terms">Terms</a>, <a href="#tax-rates">Your own tax rates</a>, <a href="#round-off">Round off</a></td></tr>
   <tr><td>${ui("Print &amp; PDF")}</td><td>Print and PDF settings</td></tr>
-  <tr><td>${ui("Features")}</td><td>Features, Cost centres (when turned on), Stock alerts, <a href="#reminders">Reminders</a></td></tr>
+  <tr><td>${ui("Features")}</td><td>Features, Cost centres (when turned on), Stock alerts, <a href="#reminders">Reminders</a>, <a href="#stock-channels">Stock channels</a></td></tr>
   <tr><td>${ui("Privacy &amp; Security")}</td><td>App lock (PIN), <a href="phone.html">Use on phone or tablet</a>, Privacy &amp; internet</td></tr>
   <tr><td>${ui("Data &amp; Backups")}</td><td>One <a href="#backups">Backups</a> card (daily backups, a backup ZIP, and export or import of the parts you choose), <a href="backup.html#close-books">Close the books</a> and the edit history, Google Drive</td></tr>
   <tr><td>${ui("Appearance")}</td><td><a href="#appearance">App colour, Text size, Compact lists, the menu's red dots, What's new on each screen, Dark mode and Accessibility</a></td></tr>
@@ -487,6 +487,19 @@ export default [
 <p>Untick one and it no longer shows in the bell, nor as a <a href="shortcuts.html#menu-dots">red dot</a> in the menu. Tick it again and it comes back at the next check. Point at a row to read what it does. It saves as you click, on this computer (it comes back after a browser clears its data, like your other settings).</p>
 <p>Every kind starts ticked, except three tax ones: <b>TDS / TCS deposit</b> and <b>Quarterly TDS return</b> start ticked only while TDS / TCS is on in <a href="#features">Features</a>, and <b>Advance tax dates</b> only while the Income tax screen is on. Even when ticked, a TDS reminder shows only when you actually deducted TDS (or collected TCS) in that month or quarter.</p>
 <p>To hide all the red dots but keep the bell, untick <b>Red dots in the menu</b> in <a href="#appearance">Appearance</a> instead.</p>
+</section>
+
+<section id="stock-channels">
+<h2>Stock channels</h2>
+<p>On the ${ui("Features")} tab, under Reminders. Posts your current stock to one Telegram channel and one WhatsApp Community announcement group, one message per product in stock, sorted by product name. It is one setting for the whole app because products and stock are shared by all businesses.</p>
+<p>The card holds a custom title (used as {title}; if blank the open business name is used, then "Stock update"), a message template with {title}, {date}, {name}, {stock} and {unit}, and the Telegram bot token and channel (${ui("Check Telegram")} verifies them without posting). WhatsApp needs the acknowledgement that WhatsApp may ban the linked number, then ${ui("Link WhatsApp")} shows a QR to scan once; pick the Community announcement group from the list of groups that account can post to. ${ui("Unlink WhatsApp")} removes the saved session. Each product with an image is sent as a photo with the template as caption when the text is up to 1024 characters; longer text goes as text only, and text over 4096 characters skips that product and is shown in the status and Problem log.</p>
+<p>The shared schedule has three modes: Off; Every N hours inside a start and end time (whole hours, counted from the start time); and Daily at one or more times. Times use this PC's clock and only fire while V-Bill is running; times missed while the app or PC was off are skipped. Offline mode skips scheduled posts. ${ui("Save")} saves the card; ${ui("Send test post")} sends the first in-stock product once to each configured destination.</p>
+<h3>Something wrong?</h3>
+<ul>
+  <li><b>Telegram says the chat is not a channel</b>: use the channel's @username or numeric id and make the bot an administrator with Post messages.</li>
+  <li><b>No announcement groups listed</b>: the linked WhatsApp account must be an admin of the Community's announcement group; scan the QR again if WhatsApp logged it out.</li>
+  <li><b>Nothing was posted</b>: check the schedule is not Off, the app is running, Offline mode is off, and the status line under the buttons.</li>
+</ul>
 </section>
 
 <section id="region">

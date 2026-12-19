@@ -799,6 +799,9 @@ try {
   // ---- #64 item 3: dashboard cards counted every company ------------------
   const dashboard = async () => {
     await reopenView('Dashboard');
+    // Wait for loadBills() to fill the cards: on a busy Windows runner the
+    // fixed mount wait read the initial empty cards (0 / 0).
+    await page.waitForSelector('.dashboard-container[data-bills-loaded="true"]', { timeout: 30000 });
     return { total: rupees(await cardValues('Total Invoiced')), count: money((await cardValues('Invoices'))?.[0]) };
   };
   const dash0 = await dashboard();

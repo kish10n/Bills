@@ -39,9 +39,10 @@ export default [
 <p>Click the gear at the top right of any screen, then ${ui('Offline mode: off')} and ${ui('Turn Offline mode on')}, or tick <b>Offline mode</b> in ${ui('Settings')} → <b>Privacy &amp; internet</b>. While it is on, the row in the gear menu says ${ui('Offline mode: on')}, in orange, with a line through the Wi-Fi sign. From then on the app makes no internet connection by itself:</p>
 <ul>
   <li>no automatic check for a new version;</li>
-  <li>no automatic copy of each invoice PDF to Google Drive.</li>
+  <li>no automatic copy of each invoice PDF to Google Drive;</li>
+  <li>no automatic stock post to Telegram or WhatsApp (a scheduled time that passes while it is on is skipped).</li>
 </ul>
-<p>Things you click still work when you click them: ${ui('Check for Updates')} and ${ui('Update')}, the ${ui('?')} help pages, ${ui('Report')}, WhatsApp and other links, and ${ui('Save to Drive')}. The setting is kept in the app's data folder, so the app's own server obeys it too. The same card lists everything that uses the internet, and when.</p>
+<p>Things you click still work when you click them: ${ui('Check for Updates')} and ${ui('Update')}, the ${ui('?')} help pages, ${ui('Report')}, WhatsApp and other links, ${ui('Save to Drive')} and ${ui('Send test post')} for stock channels. The setting is kept in the app's data folder, so the app's own server obeys it too. The same card lists everything that uses the internet, and when.</p>
 </section>
 
 <section id="what-it-connects-to">
@@ -51,6 +52,8 @@ export default [
 <div class="table-wrap"><table>
   <tr><th>Address</th><th>When</th><th>Why, and what is sent</th></tr>
   <tr><td><code>api.github.com</code>, <code>raw.githubusercontent.com</code> (GitHub)</td><td>About 5 seconds after the app opens, every 6 hours while it stays open, and when you click ${ui('Check for Updates')} in Settings</td><td>Asks GitHub which version is the newest, so the app can tell you an update is ready. Nothing about you or your business is sent.</td></tr>
+  <tr><td><code>api.telegram.org</code></td><td>Only when Telegram stock posting is set up: when you click ${ui('Check Telegram')} or ${ui('Send test post')}, and when a scheduled slot is due</td><td>Checks your bot token and channel, and sends the stock product messages to your own Telegram channel. Offline mode stops scheduled posts.</td></tr>
+  <tr><td><code>web.whatsapp.com</code> and WhatsApp's servers</td><td>Only after you link WhatsApp in Settings: while you link with the QR code, when you click ${ui('Send test post')}, and when a scheduled slot is due</td><td>Runs WhatsApp Web in a browser on this PC and posts the stock product messages to your own Community announcement group. Offline mode stops scheduled posts.</td></tr>
 </table></div>
 <p><a href="#offline-mode">Offline mode</a> stops this.</p>
 <h3>Only when you do something</h3>
@@ -61,10 +64,11 @@ export default [
   <tr><td><code>registry.npmjs.org</code></td><td>Only if the app's packages are missing or damaged and the launcher repairs them</td><td>Downloads the app's packages again. The release ZIP already contains them, so this normally never happens.</td></tr>
   <tr><td><code>accounts.google.com</code>, <code>www.googleapis.com</code> (Google)</td><td>Only after you set up Google Drive with your own Google key and sign in</td><td>Signs in to your Google account and saves invoice PDFs and backups to your Drive. The app can see only the files it put there itself. Offline mode stops the automatic copy of each PDF.</td></tr>
   <tr><td><code>github.com</code> (issues)</td><td>When you click ${ui('Report')} or Report a problem</td><td>Opens a problem form on GitHub. See <a href="#problem-reports">Problem reports</a>.</td></tr>
+  <tr><td><code>googlechromelabs.github.io</code>, <code>storage.googleapis.com</code> (Chrome for Testing)</td><td>Only when you link WhatsApp and this PC has no installed Chrome or Edge</td><td>Downloads a browser for the WhatsApp worker into the app's own folder. No data about you is sent.</td></tr>
   <tr><td>WhatsApp, the GST portal, NSDL and other links</td><td>When you click them</td><td>Ordinary links that open in your browser, such as sharing an invoice on WhatsApp or opening the GST portal.</td></tr>
 </table></div>
 <p>There is nothing else: no analytics service, no advertising network, no error-tracking service, and no server of ours that receives your data.</p>
-<p>For IT people: the app's Content Security Policy (in <code>src/index.html</code>) limits what the page may load or contact to the addresses above. The update check is made by the app's own server (<code>/api/check-update</code> in <code>server.js</code>); Google Drive is called from the page.</p>
+<p>For IT people: the app's Content Security Policy (in <code>src/index.html</code>) limits what the page may load or contact to the addresses above. The update check is made by the app's own server (<code>/api/check-update</code> in <code>server.js</code>); Google Drive is called from the page; stock posts to Telegram and WhatsApp are made by the app's own server and its local WhatsApp worker.</p>
 </section>
 
 <section id="no-tracking">

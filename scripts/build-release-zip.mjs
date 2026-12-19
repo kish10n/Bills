@@ -30,7 +30,7 @@
 // don't get a broken release.
 
 import { readdirSync, statSync, existsSync, mkdirSync, rmSync, copyFileSync, readFileSync } from 'fs';
-import { join, resolve, basename } from 'path';
+import { join, resolve, basename, dirname, relative } from 'path';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { markScriptsExecutable } from './zip-modes.mjs';
@@ -132,42 +132,35 @@ for (const f of includeAtSystem) {
   if (existsSync(src)) copyFileSync(src, join(SYSTEM, f));
 }
 
-// v1.10.63 — reported (#54, @ANIM35H): the shipped server could not start.
-//
-//   Error [ERR_MODULE_NOT_FOUND]: Cannot find module '_system/src/utils.js'
-//     imported from '_system/server.js'
-//
-// server.js has imported `./src/utils.js` for computeInvoiceTotals since
-// v1.10.31. The ZIP-slimming commit then dropped `src/` to halve the
-// download, without noticing the SERVER had grown a runtime dependency on
-// one file inside it. Every release since shipped a server that exits
-// before binding, which the launcher reported only as "Server did not
-// respond in 15s" — no mention of the real cause.
-//
-// src/utils.js is standalone (it imports nothing), so shipping that single
-// file is the whole fix. The rest of src/ stays out.
-mkdirSync(join(SYSTEM, 'src'), { recursive: true });
-copyFileSync(join(REPO_ROOT, 'src', 'utils.js'), join(SYSTEM, 'src', 'utils.js'));
-// v1.10.83 - the server redacts errors.log lines with the Problem log's own
-// rules (standalone too). assertServerImportsResolve() below checks it.
-mkdirSync(join(SYSTEM, 'src', 'utils'), { recursive: true });
-copyFileSync(join(REPO_ROOT, 'src', 'utils', 'errorReport.js'), join(SYSTEM, 'src', 'utils', 'errorReport.js'));
-// The cash book endpoints check entries with the form's own rules (imports
-// ../utils.js and, from v1.10.85 (#165), ./expensePayment.js).
-copyFileSync(join(REPO_ROOT, 'src', 'utils', 'cashBook.js'), join(SYSTEM, 'src', 'utils', 'cashBook.js'));
-copyFileSync(join(REPO_ROOT, 'src', 'utils', 'expensePayment.js'), join(SYSTEM, 'src', 'utils', 'expensePayment.js'));
-// Supplier payments are checked on save (#123): purchasePayments.js imports
-// purchaseOrders.js, which imports ../utils.js only.
-// v1.10.84 - the books folder (home.txt), the one-server-per-books lock, and
-// makeDir (folders one level at a time, ERR-083).
-// v1.10.85 - periodLock.js: Close the books, checked by the server;
-// installKind.js: what a .deb / AppImage / Docker / Mac app copy says on update.
-// v1.10.86 - productUpdates.js (PR #215 price-update route), termsDefaults.js
-// (seeded terms), pdfClipboard.js (WhatsApp: copy the PDF on the PC).
-// v1.10.88 - transfers.js: Cash & bank transfers, checked on save (#245).
-// invoiceGuard.js imports manufacturing.js (kits) and productImages.js.
-for (const f of ['purchasePayments.js', 'purchaseOrders.js', 'appHome.js', 'serverLock.js', 'setupDownload.js', 'makeDir.js', 'phoneAccess.js', 'selfSignedCert.js', 'pairPage.js', 'periodLock.js', 'transfers.js', 'installKind.js', 'productUpdates.js', 'termsDefaults.js', 'pdfClipboard.js', 'invoiceGuard.js', 'manufacturing.js', 'productImages.js']) {
-  copyFileSync(join(REPO_ROOT, 'src', 'utils', f), join(SYSTEM, 'src', 'utils', f));
+// v1.10.63 (#54) — a server import missing from _system/ makes the packaged
+// server exit before it binds, which users see only as "Server did not
+// respond in 15s". Copy every file reachable through server.js's relative
+// imports automatically instead of keeping a hand-written list of util files
+// (invoiceGuard.js in #54 was the latest one left out by hand). The rest of
+// src/ stays out; dist/ carries the app.
+function collectServerRuntimeFiles(entry = 'server.js') {
+  const files = new Set();
+  const visit = (rel) => {
+    const key = rel.split('\\').join('/');
+    if (files.has(key)) return;
+    const abs = join(REPO_ROOT, key);
+    if (!existsSync(abs)) {
+      console.error(`\n  x server.js imports ${key}, which does not exist in the repo.\n`);
+      process.exit(1);
+    }
+    files.add(key);
+    const text = readFileSync(abs, 'utf8');
+    for (const m of text.matchAll(/(?:^|\s)(?:import|export)[^'"]*?from\s*['"](\.[^'"]+)['"]/g)) {
+      visit(relative(REPO_ROOT, resolve(abs, '..', m[1])));
+    }
+  };
+  visit(entry);
+  return files;
+}
+for (const rel of collectServerRuntimeFiles()) {
+  const dst = join(SYSTEM, rel);
+  mkdirSync(dirname(dst), { recursive: true });
+  copyFileSync(join(REPO_ROOT, rel), dst);
 }
 
 copyDirRecursive(join(REPO_ROOT, 'dist'), join(SYSTEM, 'dist'));
@@ -301,7 +294,7 @@ function assertServerImportsResolve() {
     console.error('\n  x The packaged server has imports that do not exist in the ZIP:');
     console.error(missing.join('\n'));
     console.error('\n    Users would see only "Server did not respond in 15s".');
-    console.error('    Add the missing file(s) to the copy step above.\n');
+    console.error('    Check the import path above; server.js relative imports are copied automatically.\n');
     process.exit(1);
   }
   console.log(`  → Verified ${seen.size} server file(s) resolve inside _system/`);

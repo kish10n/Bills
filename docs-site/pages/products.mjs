@@ -40,6 +40,13 @@ export default [
 <p>Products are shared by all your businesses, so each business sees the same list and the same stock.</p>
 </section>
 
+<section id="product-history">
+<h3>Sales and purchase history</h3>
+<p>Click a product's row in the list (or its name) to open its history in place below the row: two tables, <b>Sales</b> and <b>Purchases</b>, newest first. Each row shows the date, party (customer or supplier), bill number, quantity with its unit, rate and amount. The amount is quantity times rate as entered on the bill, before any discount and GST. Credit notes and purchase returns appear in their table with negative quantity and amount, and a <b>Credit note</b> or <b>Purchase return</b> line under the bill number. Quotations, proformas, delivery challans, sales orders, purchase orders and cancelled bills are left out.</p>
+<p>The history covers bills from all your businesses, because the product list is shared. When the rows come from more than one business, a <b>Business</b> column shows which one each row belongs to; older rows with no business saved show <b>Unassigned</b>. Each table ends with a total for every currency present: the total quantity is in the product's unit, so 2 Box (24 Pcs) counts as 24.</p>
+<p>Click the row or its name again to close it; only one product's history is open at a time. The tick box, the Batches link and the row buttons keep doing their own jobs. The history is for viewing only; nothing in your bills changes.</p>
+</section>
+
 <section id="product-export">
 <h3>Printing or exporting the list</h3>
 <p>${ui('Print / PDF')}, ${ui('Excel')} and ${ui('CSV')} beside the table title save the products shown, with name, type (Goods or Service), HSN/SAC, purchase price, selling price, MRP, default discount, GST %, unit and stock. Search first to save only some. ${ui('Print / PDF')} opens the print window, where you can choose a printer or <b>Save as PDF</b>. The buttons are hidden during a bulk edit.</p>

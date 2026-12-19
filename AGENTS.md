@@ -23,7 +23,7 @@ Staff logins and the permission roles below are target design, not built yet. Cu
 ## Architecture
 
 - `server.js` is Express API (`/api/*`) and serves `dist/`. Books live in `APP_HOME`: JSON records under `data/`, with `Saved Invoices/` and `Trash/` beside it. `APP_HOME` resolves from `VBILL_HOME`, then `home.txt` next to `server.js`, then `server.js`'s folder. Use atomic `writeJSON` (tmp + rename) for writes; `data/` is gitignored.
-- `src/main.jsx` → `src/App.jsx`; client data access lives in `src/store.js` (`apiFetch`). Shared invoice, tax, numbering, and business helpers live in `src/utils.js` and `src/utils/*.js`; `server.js` imports several directly, so those files must stay Node-safe (no DOM/browser-only imports).
+- `src/main.jsx` → `src/App.jsx`; client data access lives in `src/store.js` (`apiFetch`). Shared invoice, tax, numbering, and business helpers live in `src/utils.js` and `src/utils/*.js`; `server.js` imports several directly, so those files must stay Node-safe (no DOM/browser-only imports). The release ZIP copies every relative import reachable from `server.js` automatically; keep new server imports relative under `src/` (no manual packaging list to update).
 - Vite root is `src/`, so Vite's entry is `src/index.html`; root `index.html` is the user-facing launcher. `public/` copies to `dist/`.
 - Node-only files under `src/utils/` must be added to the Node-globals override in `eslint.config.js` (it lists `appHome.js`, `phoneAccess.js`, etc.).
 - The active business is stored twice: `data/profile.json` and `data/profiles/<id>.json`. `POST /api/profile` keeps both in sync; switch businesses only through `switchBusiness` in `src/store.js`. Per-business browser settings keys are in `src/utils/bizKeys.js`.

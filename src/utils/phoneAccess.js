@@ -181,6 +181,7 @@ export function isPcOnly(req, { headless = false } = {}) {
   try { p = decodeURIComponent(String(req.path || '')); } catch { return true; }
   p = p.toLowerCase().replace(/\/+/g, '/').replace(/(.)\/$/, '$1');
   if (p.startsWith('/api/control-panel/')) return true;
+  if (p.startsWith('/api/channels')) return true;
   if (p === '/api/backup-folder' && req.method !== 'GET') return true;
   if (p === '/api/phone-access' && req.method !== 'GET') return true;
   // Changing or removing the PIN locks the PC's owner out / turns phone access

@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import { Package, Search, Plus, Edit3, Trash2, X, Save, Upload, FileUp, Table2, Factory, Barcode, SlidersHorizontal, ClipboardList, FileText } from 'lucide-react';
+import { Fragment, useState, useEffect, useMemo } from 'react';
+import { Package, Search, Plus, Edit3, Trash2, X, Save, Upload, FileUp, Table2, Factory, Barcode, SlidersHorizontal, ClipboardList, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 import { getAllProducts, saveProduct, deleteProduct, getProfile, getStockAlertSettings, getEnabledModules, activePriceLevels } from '../store';
 import { cleanLevelPrices, levelCsvHeaders, levelCsvCells, productDiscountFields, productDiscountProblem, discountCell } from '../utils/priceLevels';
 import { PriceLevelPrices } from './PriceLevelFields';
@@ -38,6 +38,7 @@ import { CategoryBrandFields, AltUnitFields, ProductFilters, StockAdjustModal } 
 import { useBatchDocs } from './useBatchStock';
 import { BatchListModal } from './BatchFields';
 import { batchMoves, productBatches, tracksBatches } from '../utils/batches';
+import ProductHistoryPanel from './ProductHistoryPanel';
 
 // v1.10.29 — reported: "here purchase price and selling price need".
 // Product now carries BOTH: `purchasePrice` (what we paid the supplier) and
@@ -103,6 +104,8 @@ export default function InventoryView({ onOpenPurchases }) {
   // v1.10.88 (#229) - stock by batch, worked out from the bills (utils/batches.js).
   const { on: batchOn, docs: batchDocs } = useBatchDocs();
   const [batchesOf, setBatchesOf] = useState(null);
+  const [historyOf, setHistoryOf] = useState(null);
+  const toggleHistory = (id) => setHistoryOf((open) => (open === id ? null : id));
   const moves = useMemo(() => (batchOn && batchDocs ? batchMoves({ ...batchDocs, products }) : null), [batchOn, batchDocs, products]);
 
   const loadProducts = async () => {
@@ -629,13 +632,19 @@ export default function InventoryView({ onOpenPurchases }) {
               </thead>
               <tbody>
                 {sortedProducts.map(product => (
-                  <tr key={product.id}>
-                    <td>
+                  <Fragment key={product.id}>
+                  <tr style={{ cursor: 'pointer' }} onClick={() => toggleHistory(product.id)}>
+                    <td onClick={(e) => e.stopPropagation()}>
                       <input type="checkbox" aria-label={`Select ${product.name}`} checked={picked.has(product.id)}
                         onChange={(e) => setPicked((prev) => { const next = new Set(prev); if (e.target.checked) next.add(product.id); else next.delete(product.id); return next; })} />
                     </td>
                     <td className="font-medium" title={product.description || ''}>
-                      {product.name}
+                      <button type="button" className="link-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                        onClick={(e) => { e.stopPropagation(); toggleHistory(product.id); }}
+                        aria-expanded={historyOf === product.id} aria-controls={`product-history-${product.id}`}
+                        title="Sales and purchase history" aria-label={`Sales and purchase history for ${product.name}`}>
+                        {product.name}{historyOf === product.id ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                      </button>
                       {(product.category || product.brand) && (
                         <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 400 }}>{[product.category, product.brand].filter(Boolean).join(' · ')}</div>
                       )}
@@ -676,11 +685,11 @@ export default function InventoryView({ onOpenPurchases }) {
                       {moves && tracksBatches(product) && (
                         <div>
                           <button type="button" className="link-btn" style={{ fontSize: '0.72rem' }} title="See this product's stock by batch, with the expiry of each"
-                            onClick={() => setBatchesOf(product)}>Batches</button>
+                            onClick={(e) => { e.stopPropagation(); setBatchesOf(product); }}>Batches</button>
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td onClick={(e) => e.stopPropagation()}>
                       <div className="table-actions">
                         <button className="icon-btn icon-btn-blue" onClick={() => openEdit(product)} title="Edit">
                           <Edit3 size={15} />
@@ -696,6 +705,12 @@ export default function InventoryView({ onOpenPurchases }) {
                       </div>
                     </td>
                   </tr>
+                  {historyOf === product.id && (
+                    <tr className="product-history-row">
+                      <td colSpan={8}><ProductHistoryPanel product={product} /></td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

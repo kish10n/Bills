@@ -181,6 +181,15 @@ export const applyStockChanges = async (changes) => {
 // still goes to the business it was made for.
 export const getMeta = async (key) => (await apiFetch(`${API}/meta/${encodeURIComponent(key)}`)).value ?? null;
 export const setMeta = (key, value) => apiFetch(`${API}/meta/${encodeURIComponent(key)}`, { method: 'POST', body: JSON.stringify({ value }) });
+
+// ---- Stock channels (Settings -> Features -> Stock channels) ----
+export const getChannelSettings = () => apiFetch(`${API}/channels`);
+export const saveChannelSettings = (payload) => apiFetch(`${API}/channels`, { method: 'POST', body: JSON.stringify(payload) });
+export const checkTelegramChannel = (payload) => apiFetch(`${API}/channels/telegram/check`, { method: 'POST', body: JSON.stringify(payload) });
+export const startWhatsAppLink = (payload) => apiFetch(`${API}/channels/whatsapp/link`, { method: 'POST', body: JSON.stringify(payload) });
+export const unlinkWhatsApp = () => apiFetch(`${API}/channels/whatsapp/unlink`, { method: 'POST', body: JSON.stringify({}) });
+export const sendChannelTestPost = () => apiFetch(`${API}/channels/test`, { method: 'POST', body: JSON.stringify({}) });
+export const getChannelStatus = () => apiFetch(`${API}/channels/status`);
 export const getInvoiceDisplayOptions = async () => {
   const biz = liveBusiness();
   return (biz && await getMeta(copyKey('invoiceDisplayOptions', biz))) || getMeta('invoiceDisplayOptions');

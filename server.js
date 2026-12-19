@@ -96,6 +96,10 @@ import {
   guidePortFor,
 } from "./src/utils/phoneAccess.js";
 import {
+  installChannelPosting,
+  startChannelScheduler,
+} from "./src/utils/channelServer.js";
+import {
   makeSelfSignedCert,
   certStillGood,
 } from "./src/utils/selfSignedCert.js";
@@ -5078,6 +5082,24 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Stock channel posting (Settings -> Features -> Stock channels). Settings and
+// the WhatsApp session live in APP_HOME outside data/, so backups skip them.
+const channelCtx = {
+  APP_HOME,
+  PROFILE_PATH,
+  readAllFromDir,
+  readJSON,
+  writeJSON,
+  logFatal,
+  offlineMode: () => readJSON(LOCAL_PREFS_PATH, {}).gst_offlineMode === "1",
+  imagePathFor: (product) => {
+    if (!isSafeProductImageName(product?.image)) return null;
+    const full = path.join(PRODUCT_IMAGES_DIR, product.image);
+    return fs.existsSync(full) ? full : null;
+  },
+};
+installChannelPosting(app, channelCtx);
+
 app.get("{*path}", (req, res) => {
   if (req.path.startsWith("/api"))
     return res.status(404).json({ error: "No such endpoint" });
@@ -5675,6 +5697,7 @@ app.post("/api/recurring/:id/generate", (req, res) => {
 
 // (--after-pid, the wait for the old copy on Restart, is at the top: before the lock.)
 startServer(STARTING_PORT);
+startChannelScheduler(channelCtx);
 // Fire once after a short delay so the listener is up first; then once a day
 // for users whose server stays up >24h.
 // v1.10.6 — audit L19: async caller. Uncaught rejections logged via

@@ -15,6 +15,7 @@
 - [x] Rename to V-Bill and credit "Developed by Codegravy Infotech" — visible app strings, Google Drive default folder, credit lines, docs preview and docs theme key.
 - [x] Change the app logo (favicon, app icons, docs icon and desktop icon).
 - [x] Show "Save it to Products" again under an invoice line whose item is not in Products; the link no longer appears.
+- [x] Per-product history: click a product's row in the Products list to see its sales and purchase bills (date, party, bill no., qty, rate, amount) with totals.
 
 ## Now
 - [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
@@ -22,7 +23,6 @@
 ## Next
 - [ ] Dispatch state on an invoice (not dispatched / ready / dispatched) and a "ready to dispatch" list.
 - [ ] Daybook under Reports: a day starts at 6am and stays open until the user closes it; the close shows sales, purchases, expenses, cash and bank movement and confirms counted cash on hand against expected cash.
-- [ ] Per-product history: open a product to see its sales and purchase bills (date, party, bill no., qty, rate, amount) with totals.
 - [ ] Code cleanup, limited to code this backlog already touches.
 
 
@@ -33,3 +33,8 @@
 - [ ] Changing a price on an invoice needs an owner permission (waits for roles).
 - [ ] Telegram bot posting current stock to a channel. And Whatsapp community chennel update. 
 - [ ] Run on a spare PC as the always-on host, with the books kept locally.
+
+
+## New
+more tests, cover the edge cases, negative testing,etc.
+data are curcial thus data storage is also curcial
