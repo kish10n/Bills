@@ -42,6 +42,10 @@
           it was an invoice with no CSS.
           v1.10.77: http://127.0.0.1:* as well, for the app opened by that
           address (the PDF lost its stylesheet there).
+          img-src names both origins for the same reason: the app logo and
+          product pictures are <img> elements inside the cloned page, and
+          Firefox resolved 'self' against about:blank's null origin, blocking
+          /favicon.svg and any product picture.
         - frame-src 'self' blob: → Print and Save-as-PDF render the
           generated PDF into a hidden iframe via createObjectURL (see
           printViaIframe in InvoiceGenerator.jsx and the same pattern in
@@ -56,7 +60,7 @@
       worker-src  'self' blob:;
       style-src   'self' 'unsafe-inline' http://localhost:* http://127.0.0.1:*;
       font-src    'self' http://localhost:* http://127.0.0.1:* data:;
-      img-src     'self' data: blob: https://*.googleusercontent.com;
+      img-src     'self' data: blob: http://localhost:* http://127.0.0.1:* https://*.googleusercontent.com;
       connect-src 'self' http://localhost:* https://accounts.google.com https://www.googleapis.com https://raw.githubusercontent.com;
       frame-src   'self' blob: https://accounts.google.com;
       object-src  'none';
