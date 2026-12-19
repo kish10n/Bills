@@ -27,7 +27,7 @@ import PrivacyInternet from './PrivacyInternet';
 import AppearanceSettings from './AppearanceSettings';
 import ReminderSettings from './ReminderSettings';
 import StockChannelsSettings from './StockChannelsSettings';
-import PhoneAccessSettings from './PhoneAccessSettings';
+import DeviceAccessSettings from './DeviceAccessSettings';
 import CostCentreSettings from './CostCentreSettings';
 import { BusinessTypePanel, FeaturesPanel, useFeatureDraft } from './FeatureSettings';
 import { BUSINESS_SETTINGS_EVENT, takeSettingsOf } from '../utils/businessSwitch';
@@ -59,7 +59,7 @@ const SETTINGS_TAB_DOCS = {
   'section-company': 'settings#company-details', 'section-profiles': 'settings#business-profiles',
   'section-invnumber': 'settings#invoice-numbers', 'section-taxrates': 'settings#tax-rates', 'section-roundoff': 'settings#round-off',
   'section-terms': 'settings#terms', 'section-newinvoice': 'settings#new-invoice', 'section-print': 'print-settings', 'section-modules': 'settings#features',
-  'section-stock': 'settings#stock', 'section-region': 'settings#region', 'section-lock': 'settings#lock', 'section-phone': 'phone', 'section-privacy': 'security#offline-mode',
+  'section-stock': 'settings#stock', 'section-region': 'settings#region', 'section-lock': 'settings#lock', 'section-phone': 'devices', 'section-privacy': 'security#offline-mode',
   'section-backups': 'backup#automatic-backups', 'section-books': 'backup#close-books', 'section-cloud': 'settings#google-drive', 'section-data': 'backup#export-import',
   'section-updates': 'settings#updates', 'section-app': 'settings#restart', 'section-backupzip': 'backup#backup-zip', 'section-appearance': 'settings#appearance',
   'section-reminders': 'settings#reminders', 'section-channels': 'settings#stock-channels',
@@ -1239,9 +1239,9 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       <div id="section-lock" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
         <AppLockSettings />
       </div>
-      {/* v1.10.85 - use on a phone or tablet on the same Wi-Fi (needs the PIN above). */}
+      {/* v1.10.85 - use on another device on the same Wi-Fi or network (needs the PIN above). */}
       <div id="section-phone" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
-        <PhoneAccessSettings />
+        <DeviceAccessSettings />
       </div>
       <div id="section-privacy" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
         <PrivacyInternet />

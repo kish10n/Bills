@@ -1,13 +1,13 @@
-// v1.10.85 - Settings -> Privacy & Security -> Use on phone or tablet. The
-// server does the checking (server.js PHONE / TABLET ACCESS, src/utils/
-// phoneAccess.js); this card switches it, shows the pairing QR code and lists
+// v1.10.85 - Settings -> Privacy & Security -> Use on another device. The
+// server does the checking (server.js DEVICE ACCESS, src/utils/
+// deviceAccess.js); this card switches it, shows the pairing QR code and lists
 // the paired devices. Every sentence here matches docs-site security.mjs
-// (page "phone"); change them together.
+// (page "devices"); change them together.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Smartphone, Trash2, QrCode } from 'lucide-react';
 import HelpButton from './HelpButton';
 import { toast } from './Toast';
-import { getPhoneAccess, setPhoneAccess, newPairingCode, removePairedDevice } from '../store';
+import { getDeviceAccess, setDeviceAccess, newDevicePairingCode, removePairedDevice } from '../store';
 import { LOCK_CHANGED_EVENT } from '../utils/appLock';
 
 const when = (ts) => (ts ? new Date(ts).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
@@ -20,7 +20,7 @@ const openPinCard = () => {
   card?.querySelector('button.btn')?.click();
 };
 
-// v1.10.86 - also shown by the phone button at the top (PhonePairButton.jsx).
+// v1.10.86 - also shown by the pair button at the top (DevicePairButton.jsx).
 // The QR code opens the guide page (plain HTTP, it explains the browser's
 // warning, then goes on to HTTPS); the HTTPS address is shown as the fallback.
 // Docker has no guide page: there the QR code is the HTTPS address.
@@ -39,7 +39,7 @@ function usePairedWatch(pair, devices, onPaired) {
     const until = pair.expiresAt + 60000;
     const timer = setInterval(() => {
       if (Date.now() > until) { clearInterval(timer); return; }
-      getPhoneAccess().then((s) => {
+      getDeviceAccess().then((s) => {
         const fresh = s.devices.filter((d) => !known.current.has(d.id));
         if (!fresh.length) return;
         fresh.forEach((d) => { known.current.add(d.id); toast(`Paired: ${d.name}`, 'success', 8000); });
@@ -68,6 +68,15 @@ export function PairPanel({ pair, onNew, devices, onPaired, showDevices = false 
   }, [url]);
   if (!url) return <p className="notice notice-warn">This PC has no Wi-Fi or network address right now. Connect it to your Wi-Fi, then click Show a new QR code.</p>;
   const address = addressOf(url);
+  const copyLink = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
+      await navigator.clipboard.writeText(url);
+      toast('Pairing link copied', 'success');
+    } catch {
+      toast('Could not copy. Select the address and copy it.', 'error');
+    }
+  };
   return (
     // v1.10.88 (maintainer: "why so much blank space") - the code and what
     // belongs to it (valid until, a new code, which address) in one column,
@@ -78,7 +87,10 @@ export function PairPanel({ pair, onNew, devices, onPaired, showDevices = false 
           {qr ? <img src={qr} width={200} height={200} alt={`QR code for ${address}`} /> : <div style={{ width: 200, height: 200 }} />}
         </div>
         <p className="phone-pair-expiry">Works once, until <b>{new Date(pair.expiresAt).toLocaleTimeString('en-IN', { timeStyle: 'short' })}</b> (10 minutes)</p>
-        <button title="Make a fresh QR code for pairing" type="button" className="btn btn-secondary btn-sm" onClick={onNew}>Show a new QR code</button>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <button title="Make a fresh QR code for pairing" type="button" className="btn btn-secondary btn-sm" onClick={onNew}>Show a new QR code</button>
+          <button title="Copy the one-time pairing link" type="button" className="btn btn-secondary btn-sm" onClick={copyLink}>Copy pairing link</button>
+        </div>
         {pair.urls.length > 1 && (
           <label className="phone-pair-addr">Address for the code
             <select className="form-input" value={i} onChange={(e) => setI(Number(e.target.value))}>
@@ -89,30 +101,30 @@ export function PairPanel({ pair, onNew, devices, onPaired, showDevices = false 
       </div>
       <div className="phone-pair-steps">
         <ol>
-          <li>Connect the phone or tablet to <b>the same Wi-Fi</b> as this PC, open its camera and scan the code. Or type this address in its browser: <code className="phone-address" style={{ overflowWrap: 'anywhere' }}>{address}</code>
+          <li>On a phone or tablet: connect to the same Wi-Fi as this PC, open the camera and scan the code. On a computer: open the copied link, or type this address in its browser: <code className="phone-address" style={{ overflowWrap: 'anywhere' }}>{address}</code>
             {guideUrl && httpsUrl && <span className="phone-pair-alt">The page does not open? Type this instead: <code className="phone-https-address" style={{ overflowWrap: 'anywhere' }}>{addressOf(httpsUrl)}</code></span>}
           </li>
-          <li>{guideUrl ? <>The phone shows a page that says where to tap. Then its browser warns <i>Your connection is not private</i>.</> : <>The browser warns <i>Your connection is not private</i>.</>} That is expected: the app uses this PC&apos;s own certificate, which the browser does not know. Tap <b>Advanced</b> and <b>Proceed</b> (Chrome), or <b>Show Details</b> and <b>visit this website</b> (Safari). This is asked once per phone.</li>
-          <li>Type the app&apos;s PIN on the phone. The app opens.</li>
+          <li>The browser may say <i>Your connection is not private</i>. That is expected: the app uses this PC&apos;s own certificate, which the browser does not know. On a phone tap <b>Advanced</b> and <b>Proceed</b> (Chrome), or <b>Show Details</b> and <b>visit this website</b> (Safari); on a computer click <b>Advanced</b>, then <b>Proceed</b>. This is asked once per device.</li>
+          <li>Type the app&apos;s PIN. The app opens.</li>
         </ol>
         <dl className="phone-pair-codes">
-          <div><dt>Security code the phone must show</dt><dd className="phone-fingerprint" style={mono}>{pair.shortFingerprint}</dd></div>
+          <div><dt>Security code the device must show</dt><dd className="phone-fingerprint" style={mono}>{pair.shortFingerprint}</dd></div>
           <div><dt>Pairing code, if it asks</dt><dd style={mono}>{pair.code.slice(0, 4)} {pair.code.slice(4)}</dd></div>
         </dl>
         {showDevices && paired.length > 0 && <p className="phone-paired-now" style={{ margin: 0, fontSize: '0.85rem' }}><b>Paired devices:</b> {paired.map((d) => d.name).join(', ')}</p>}
       </div>
-      <p className="phone-pair-note">After pairing, check that <b>Paired devices</b> shows only your own devices. If the phone said the code was not valid any more after you typed the PIN, remove any device you do not know and change the PIN.</p>
+      <p className="phone-pair-note">After pairing, check that <b>Paired devices</b> shows only your own devices. If the device said the code was not valid any more after you typed the PIN, remove any device you do not know and change the PIN.</p>
     </div>
   );
 }
 
-export default function PhoneAccessSettings() {
+export default function DeviceAccessSettings() {
   const [status, setStatus] = useState(null);
   const [refused, setRefused] = useState(false);
   const [pair, setPair] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => getPhoneAccess().then((s) => { setStatus(s); setRefused(false); })
+  const load = useCallback(() => getDeviceAccess().then((s) => { setStatus(s); setRefused(false); })
     .catch((err) => { if (err.status === 403) setRefused(true); }), []);
   useEffect(() => {
     load();
@@ -123,26 +135,26 @@ export default function PhoneAccessSettings() {
   const toggle = async (enabled) => {
     setBusy(true);
     try {
-      await setPhoneAccess(enabled);
+      await setDeviceAccess(enabled);
       setPair(null);
       // The network listener opens a moment after the answer.
       setTimeout(load, 800);
       await load();
-      toast(enabled ? 'Phone and tablet access is on' : 'Phone and tablet access is off. Nothing on the network can reach the app now.', 'success');
+      toast(enabled ? 'Device access is on' : 'Device access is off. Nothing on the network can reach the app now.', 'success');
     } catch (err) {
       toast(err.body?.code === 'pin-needed' ? 'Set a PIN first (App lock, above)' : 'Could not change it', 'error');
     } finally { setBusy(false); }
   };
   const showCode = async () => {
-    try { setPair(await newPairingCode()); } catch { toast('Could not make a pairing code. Is phone access on?', 'error'); }
+    try { setPair(await newDevicePairingCode()); } catch { toast('Could not make a pairing code. Is device access on?', 'error'); }
   };
   const remove = async (d) => {
     if (!window.confirm(`Remove ${d.name}? It stops working at once; to use it again, pair it again.`)) return;
     try { await removePairedDevice(d.id); toast(`${d.name} removed`, 'success'); load(); } catch { toast('Could not remove it', 'error'); }
   };
 
-  const title = <h3 className="section-title" style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}><Smartphone size={18} /> Use on phone or tablet <HelpButton title="Use on a phone or tablet" doc="phone" size={16} /></h3>;
-  if (refused) return <div>{title}<p style={muted}>You are using the app on a paired phone or tablet. Phone access is turned on or off, and devices removed, on the PC itself.</p></div>;
+  const title = <h3 className="section-title" style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: 8 }}><Smartphone size={18} /> Use on another device <HelpButton title="Use on another device" doc="devices" size={16} /></h3>;
+  if (refused) return <div>{title}<p style={muted}>You are using the app on a paired device. Device access is turned on or off, and devices removed, on the PC itself.</p></div>;
   if (!status) return null;
   const on = status.enabled;
 
@@ -153,20 +165,41 @@ export default function PhoneAccessSettings() {
       {title}
       <p className="save-note">Saves as you change it.</p>
       <div className="phone-access-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      {!status.headless && (
+        <ol className="device-setup-steps">
+          <li className={status.pinSet ? 'is-done' : ''} data-done={status.pinSet ? 'true' : 'false'}>
+            <span className="device-setup-step-title">Set the app PIN</span>
+            {status.pinSet ? <span className="device-setup-done">Done</span> : <button title="Go to the app lock to set a PIN" type="button" className="btn btn-secondary btn-sm" onClick={openPinCard}>Set a PIN</button>}
+          </li>
+          <li className={on ? 'is-done' : ''} data-done={on ? 'true' : 'false'}>
+            <span className="device-setup-step-title">Turn on device access</span>
+            {on && <span className="device-setup-done">Done</span>}
+          </li>
+          <li className={pair ? 'is-done' : ''} data-done={pair ? 'true' : 'false'}>
+            <span className="device-setup-step-title">Show or copy the pairing link</span>
+            {pair ? <span className="device-setup-done">Done</span> : status.listening && <button title="Show a QR code and pairing link" type="button" className="btn btn-secondary btn-sm" onClick={showCode}>Show pairing code</button>}
+          </li>
+          <li className={status.devices.length > 0 ? 'is-done' : ''} data-done={status.devices.length > 0 ? 'true' : 'false'}>
+            <span className="device-setup-step-title">Pair a device</span>
+            {status.devices.length > 0 && <span className="device-setup-done">Done</span>}
+            <span className="device-setup-step-text">On a phone, scan the QR code with the camera. On a computer, open the copied link in its browser (same Wi-Fi or network), accept the certificate warning once, compare the security code and type the PIN. Each pairing code works once, for 10 minutes.</span>
+          </li>
+        </ol>
+      )}
       <p style={{ ...muted, margin: 0 }}>
-        Open the app on a phone or tablet on <b>the same Wi-Fi</b> as this PC: make invoices, look up clients and stock. Your books stay on this PC. The connection is encrypted (HTTPS), each device is paired once with a QR code and the app&apos;s PIN, and you can remove any device here. Off: nothing on the network can reach the app.
+        Open the app on a phone, tablet or computer on the same Wi-Fi or network as this PC: make invoices, look up clients and stock. Your books stay on this PC. The connection is encrypted (HTTPS), each device is paired once with a QR code or pairing link and the app&apos;s PIN, and you can remove any device here. Off: nothing on the network can reach the app.
       </p>
       {status.headless ? (
-        <p className="notice notice-info" style={{ fontSize: '0.85rem' }}>This server has no screen, so phone access is always on here (VBILL_PHONE_ACCESS=1). Only paired devices get in.</p>
+        <p className="notice notice-info" style={{ fontSize: '0.85rem' }}>This server has no screen, so device access is always on here (VBILL_DEVICE_ACCESS=1). Only paired devices get in.</p>
       ) : (
         <label className="notice notice-info" style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', cursor: status.pinSet || on ? 'pointer' : 'not-allowed' }}>
           <input type="checkbox" id="phone-access-switch" checked={on} disabled={busy || (!status.pinSet && !on)} onChange={(e) => toggle(e.target.checked)} style={{ marginTop: 4, width: 18, height: 18, flexShrink: 0 }} />
-          <span><strong>Use on phone or tablet</strong><br /><span style={{ fontSize: '0.85rem' }}>{on ? 'On. Untick it and every phone is cut off at once.' : 'Off.'}</span></span>
+          <span><strong>Use on another device</strong><br /><span style={{ fontSize: '0.85rem' }}>{on ? 'On. Untick it and every device is cut off at once.' : 'Off.'}</span></span>
         </label>
       )}
       {!status.pinSet && (
         <div className="notice notice-warn" style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', fontSize: '0.85rem' }}>
-          <span>Set a PIN first: a phone must type the app&apos;s PIN to pair.</span>
+          <span>Set a PIN first: a device must type the app&apos;s PIN to pair.</span>
           <button title="Go to the app lock to set a PIN" type="button" className="btn btn-secondary btn-sm" onClick={openPinCard}>Set a PIN</button>
         </div>
       )}
@@ -175,10 +208,10 @@ export default function PhoneAccessSettings() {
         <>
           {/* .notice is a flex row: one span keeps the sentence as text. */}
           <p className="notice notice-note" style={{ fontSize: '0.85rem' }}><span>
-            <b>Windows may ask</b> whether to allow <i>Node.js JavaScript Runtime</i> on networks. Tick <b>Private networks</b> (your home or shop Wi-Fi), leave <b>Public networks</b> unticked, and click <b>Allow</b>. If you clicked Cancel, phones cannot connect: see the ? for how to fix it.
+            <b>Windows may ask</b> whether to allow <i>Node.js JavaScript Runtime</i> on networks. Tick <b>Private networks</b> (your home or shop Wi-Fi), leave <b>Public networks</b> unticked, and click <b>Allow</b>. If you clicked Cancel, devices cannot connect: see the ? for how to fix it.
           </span></p>
           {pair ? <PairPanel key={pair.code} pair={pair} onNew={showCode} devices={status.devices} onPaired={setStatus} /> : (
-            <button title="Show a QR code to scan with the phone or tablet" type="button" className="btn btn-primary" onClick={showCode} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}><QrCode size={16} /> Pair a phone or tablet</button>
+            <button title="Show a QR code and pairing link for a phone, tablet or computer" type="button" className="btn btn-primary" onClick={showCode} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}><QrCode size={16} /> Pair a device</button>
           )}
           <p style={{ ...muted, margin: 0 }}>Security code of this PC: <b style={mono}>{status.shortFingerprint}</b></p>
         </>

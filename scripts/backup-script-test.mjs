@@ -53,6 +53,7 @@ test('the ZIP holds the books only, says where it is, and restores', { skip }, (
     put('backups/2026-12-01/profile.json', 'daily');
     put('backups/last-zip.json', 'mine');
     put('phone-access/key.pem', 'PRIVATE');
+    put('device-access/key.pem', 'PRIVATE');
     put('port.txt', '47000');
     put('server.lock', '{}');
 
@@ -74,14 +75,15 @@ test('the ZIP holds the books only, says where it is, and restores', { skip }, (
     assert.deepEqual(fs.readdirSync(path.join(data, 'bills')), ['INV [1].json']);
     assert.ok(fs.existsSync(path.join(data, 'clients')), 'an empty folder comes back too');
     assert.equal(read('backups/2026-12-01/profile.json'), 'daily', 'the daily copies stay');
-    assert.equal(read('phone-access/key.pem'), 'PRIVATE', 'the paired phones stay');
+    assert.equal(read('phone-access/key.pem'), 'PRIVATE', 'the paired devices and old folder stay');
+    assert.equal(read('device-access/key.pem'), 'PRIVATE', 'the paired devices and certificate stay');
     assert.equal(read('port.txt'), '47000');
 
     // A ZIP from before v1.10.90: its daily copies come in, its other files do not.
     const old = path.join(root, 'old.zip');
     fs.writeFileSync(old, zipSync({
       'profile.json': strToU8('{"name":"OLD ZIP"}'), 'backups/2026-11-01/profile.json': strToU8('older'),
-      'backups/2026-12-01/profile.json': strToU8('not this'), 'backups/last-zip.json': strToU8('planted'), 'phone-access/key.pem': strToU8('planted'),
+      'backups/2026-12-01/profile.json': strToU8('not this'), 'backups/last-zip.json': strToU8('planted'), 'phone-access/key.pem': strToU8('planted'), 'device-access/key.pem': strToU8('planted'),
     }));
     const o = run('restore-windows.ps1', { VBILL_HOME: home, VBILL_RESTORE_ZIP: old });
     assert.equal(o.status, 0, o.stdout + o.stderr);
@@ -90,5 +92,6 @@ test('the ZIP holds the books only, says where it is, and restores', { skip }, (
     assert.equal(read('backups/2026-12-01/profile.json'), 'daily');
     assert.equal(read('backups/last-zip.json'), 'mine');
     assert.equal(read('phone-access/key.pem'), 'PRIVATE');
+    assert.equal(read('device-access/key.pem'), 'PRIVATE');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

@@ -96,7 +96,7 @@ function useActions(status) {
 }
 
 const PcOnly = () => (
-  <p className="page-subtitle" style={{ margin: 0 }}>Do this on the computer the app runs on: these buttons are not on a phone or tablet.</p>
+  <p className="page-subtitle" style={{ margin: 0 }}>Do this on the computer the app runs on: these buttons are not on a paired device.</p>
 );
 
 // ---------------------------------------------------------------------------

@@ -34,7 +34,7 @@ fs.mkdirSync(path.join(BOOKS, 'data'), { recursive: true });
 fs.writeFileSync(path.join(BOOKS, 'data', 'port.txt'), String(PORT));
 
 const child = spawn(process.execPath, [path.join(APP, 'server.js')], {
-  cwd: APP, env: { ...process.env, VBILL_HOME: BOOKS, VBILL_PHONE_ACCESS: '', VBILL_PIN: '' }, stdio: ['ignore', 'pipe', 'pipe'],
+  cwd: APP, env: { ...process.env, VBILL_HOME: BOOKS, VBILL_DEVICE_ACCESS: '', VBILL_PHONE_ACCESS: '', VBILL_PIN: '' }, stdio: ['ignore', 'pipe', 'pipe'],
 });
 let out = '';
 child.stdout.on('data', (d) => { out += d; });

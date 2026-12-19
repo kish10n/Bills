@@ -12,8 +12,8 @@
 # open anything; the connection is encrypted (HTTPS, with a certificate the
 # app makes for itself); only addresses on your local network are answered.
 # NEVER forward port 47443 on your router: the app is for your own network.
-# More devices: on a paired one, Settings -> Privacy & Security -> Use on phone
-# or tablet -> Pair a phone or tablet. Remove a device there too.
+# More devices: on a paired one, Settings -> Privacy & Security -> Use on
+# another device -> Pair a device. Remove a device there too.
 #
 # The first time, the browser says "Your connection is not private": the
 # certificate is the app's own, not from a company browsers know. The sure
@@ -30,16 +30,16 @@ services:
     restart: unless-stopped
     init: true
     environment:
-      # Phone / tablet / other-PC access with pairing. Always on in Docker:
+      # Use on another device (phone, tablet or PC) with pairing. Always on in Docker:
       # it is the only way in. Every device must pair first.
-      VBILL_PHONE_ACCESS: "1"
+      VBILL_DEVICE_ACCESS: "1"
       # The app's PIN, used only when the books have none yet. After the first
       # start you can delete this line: the PIN is kept with the books (change
       # it in Settings -> Privacy & Security -> App lock).
       VBILL_PIN: "CHANGE-ME"
       # Your NAS's address or name as you type it in the browser (for the
       # pairing link in the log, and the certificate). Example: 192.168.1.50
-      VBILL_PHONE_HOSTS: ""
+      VBILL_DEVICE_HOSTS: ""
       TZ: Asia/Kolkata
     # Only the HTTPS port. (On a PC the QR code first opens a help page on
     # 47444; in Docker there is none: the link in the log goes straight here.)

@@ -34,7 +34,7 @@ export default [
 <p>Click the gear (it says <b>More</b> when you point at it) for the rest of the buttons, with their names. From top to bottom:</p>
 <ul>
   <li><b>This screen's other buttons</b>, for example ${ui('Customise Dashboard')}, ${ui('Import / export CSV')} and ${ui('Import IRN')} on the Dashboard, ${ui('Import CSV')} and ${ui('Bulk edit')} on Products, ${ui('GST Portal')} on GST Returns.</li>
-  <li><b>The app's buttons</b>: ${ui('User guide')} (opens this guide in your browser; it needs internet), ${ui('Keyboard shortcuts')} (see <a href="#keyboard">Keyboard shortcuts</a>), ${ui('Pair a phone or tablet')} (see <a href="phone.html">Use on a phone or tablet</a>), ${ui('Offline mode: on')} or ${ui('Offline mode: off')} (see <a href="security.html#offline-mode">Offline mode</a>), ${ui('Dark mode')} or ${ui('Light mode')} (see <a href="#dark-mode">Dark mode</a>) and ${ui('All settings')}.</li>
+  <li><b>The app's buttons</b>: ${ui('User guide')} (opens this guide in your browser; it needs internet), ${ui('Keyboard shortcuts')} (see <a href="#keyboard">Keyboard shortcuts</a>), ${ui('Pair a device')} (see <a href="devices.html">Use on another device</a>), ${ui('Offline mode: on')} or ${ui('Offline mode: off')} (see <a href="security.html#offline-mode">Offline mode</a>), ${ui('Dark mode')} or ${ui('Light mode')} (see <a href="#dark-mode">Dark mode</a>) and ${ui('All settings')}.</li>
   <li><b>Accessibility</b>: four tick switches, ${ui('High contrast')}, ${ui('Bigger buttons and spacing')}, ${ui('Reduce motion')} and ${ui('Always show keyboard focus')}. Ticking one keeps the menu open, so you can tick several. They are also in <a href="settings.html#appearance">Settings → Appearance</a>. Invoices, PDFs and prints never change with them.</li>
 </ul>
 <p><kbd>Esc</kbd> or a click elsewhere closes the menu. You can hide the bell and the app's buttons, or change their order, in <a href="settings.html#features-menu">Settings → Features</a>.</p>
@@ -334,9 +334,9 @@ export default [
     </ul></li>
   <li><b>Make an empty file named RESET-PIN there.</b> On Windows: right-click an empty space, ${ui('New')} → ${ui('Text Document')}, name it <code>RESET-PIN</code> and press Enter; if Windows asks about changing the file name extension, click ${ui('Yes')} (<code>RESET-PIN.txt</code> also works). On a Mac or Linux the lock screen shows a Terminal line with ${ui('Copy the line')}: paste it in Terminal and press Return.</li>
   <li><b>Back to the app.</b> Click ${ui('I made the file: open the app')} (or reload the page). The PIN is removed and the file deleted by itself. Your invoices are not touched.</li>
-  <li><b>A new PIN.</b> Set one in <a href="settings.html#lock">Settings</a> if you want. Phone and tablet access stays off until a PIN is set again.</li>
+  <li><b>A new PIN.</b> Set one in <a href="settings.html#lock">Settings</a> if you want. Device access stays off until a PIN is set again.</li>
 </ol>
-<p>On a paired phone or tablet these steps are not shown: do them on the computer.</p>
+<p>On a paired device these steps are not shown: do them on the host computer.</p>
 </section>
 
 <section id="updating">
@@ -716,9 +716,10 @@ export default [
 </section>
 
 <section id="other-devices">
-<h3>Can I use it on my phone or another computer?</h3>
-<p>Yes, a phone or tablet on the same Wi-Fi as the computer: turn on <b>Use on phone or tablet</b> in <a href="settings.html#lock">Settings → Privacy &amp; Security</a> (a PIN must be set first), scan the QR code with the phone and type the PIN. The connection is encrypted, and only devices you paired can open it; never anyone on the internet. Step by step: <a href="phone.html">Use on a phone or tablet</a>.</p>
+<h3>Can I use it on my phone, tablet or another computer?</h3>
+<p>Yes, a phone, tablet or computer on the same Wi-Fi or network as the computer: turn on <b>Use on another device</b> in <a href="settings.html#lock">Settings → Privacy &amp; Security</a> (a PIN must be set first). On a phone or tablet, scan the QR code with the camera and type the PIN. On a computer, open the copied pairing link in its browser (or type the <code>https://</code> address), accept the certificate warning once, compare the security code and type the PIN. The connection is encrypted, and only devices you paired can open it; never anyone on the internet. Step by step: <a href="devices.html">Use on another device</a>.</p>
 <p>The books stay on the computer the app is installed on. To work on another computer instead, <a href="backup.html#move-pc">move your data</a> there.</p>
+<p>Run it on a spare PC as the always-on host? See <a href="install.html#host">Run on a spare PC as the host</a>.</p>
 </section>
 
 <section id="internet">
@@ -772,7 +773,7 @@ export default [
 
 <section id="multi-user">
 <h2>Several people, or several computers</h2>
-<p>There are no user accounts or roles (an optional <a href="settings.html#lock">PIN</a> can lock the screen). Phones and tablets on the same Wi-Fi can be paired to use the app (<a href="phone.html">Use on a phone or tablet</a>), but not other computers. One computer holds the books; see <a href="backup.html#move-pc">moving to a new computer</a>. Hosting it online (Railway, Render, a server) is not supported yet; see <a href="security.html#host-online">why</a>.</p>
+<p>There are no user accounts or roles (an optional <a href="settings.html#lock">PIN</a> can lock the screen). Phones, tablets and other computers on the same Wi-Fi or network can be paired to use the app (<a href="devices.html">Use on another device</a>). One computer holds the books; see <a href="backup.html#move-pc">moving to a new computer</a>. Hosting it online (Railway, Render, a server) is not supported yet; see <a href="security.html#host-online">why</a>.</p>
 </section>
 
 <section id="income-tax-limits">

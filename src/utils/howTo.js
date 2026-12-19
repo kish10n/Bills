@@ -29,7 +29,7 @@ export const SECTION_LABELS = {
   'section-invnumber': 'Invoice number format', 'section-newinvoice': 'New invoice starts with',
   'section-taxrates': 'Your own tax rates', 'section-roundoff': 'Round off',
   'section-modules': 'Features', 'section-costcentres': 'Cost centres', 'section-stock': 'Low-stock alerts', 'section-reminders': 'Reminders',
-  'section-lock': 'App lock (PIN)', 'section-phone': 'Phone access', 'section-privacy': 'Privacy & internet',
+  'section-lock': 'App lock (PIN)', 'section-phone': 'Device access', 'section-privacy': 'Privacy & internet',
   'section-backups': 'Backups', 'section-books': 'Close the books', 'section-cloud': 'Google Drive backup',
   'section-data': 'Choose what to export or import', 'section-appearance': 'Appearance', 'section-updates': 'App & updates',
   // v1.10.86 - the Control Panel's cards, now in Settings.
@@ -143,7 +143,7 @@ export const HOW_TO = [
   { q: 'How do I move to a new computer?', k: 'new pc computer laptop move transfer shift', go: S('section-backupzip'), doc: 'backup#move-pc' },
   { q: 'How do I set a PIN lock?', k: 'pin password lock security', go: S('section-lock'), doc: 'settings#lock' },
   { q: 'How do I reset my PIN?', k: 'forgot pin reset password remove lock bhool gaya', go: S('section-lock'), doc: 'troubleshooting#pin-forgotten' },
-  { q: 'How do I pair my phone?', k: 'phone mobile tablet pair qr wifi android iphone', go: S('section-phone', 'Pair a phone or tablet'), doc: 'phone#pair', pop: true },
+  { q: 'How do I pair another device?', k: 'phone mobile tablet computer pc pair qr wifi link android iphone', go: S('section-phone', 'Pair a device'), doc: 'devices#pair', pop: true },
   { q: 'How do I keep the app offline?', k: 'offline mode internet privacy no internet', go: S('section-privacy'), doc: 'security#offline-mode' },
   { q: 'How do I update the app?', k: 'update upgrade new version latest', go: S('section-updates'), doc: 'update#in-app' },
   { q: 'How do I report a problem?', k: 'problem error bug issue report help support', go: { view: 'support' }, doc: 'troubleshooting#report-problem' },

@@ -38,7 +38,7 @@ If this app helps you, please ⭐ [star the repo](https://github.com/kish10n/Bil
 - **Stock and purchases:** products with stock, a second unit (Box = 12 Pcs), categories, brands, barcodes, serial numbers; purchase bills, purchase orders and returns to the supplier.
 - **Reports:** profit and loss, outstanding and aging, client statements, stock value, product performance, TDS / TCS, income tax.
 - **Your way:** 5 invoice layouts and 8 colour designs, labels in English, Hindi, Tamil, Marathi or Bengali, thermal receipts (58 / 80 mm), dark mode, several businesses with separate books, 23 countries and 20 currencies.
-- **Safe and yours:** works offline, a backup every day, a trash bin for deleted invoices, an app PIN, and use on your phone or tablet on the same Wi-Fi only if you turn it on.
+- **Safe and yours:** works offline, a backup every day, a trash bin for deleted invoices, an app PIN, and use on another device (phone, tablet or computer) on the same Wi-Fi or network only if you turn it on.
 
 <details>
 <summary><b>See every feature</b></summary>
@@ -84,7 +84,7 @@ If this app helps you, please ⭐ [star the repo](https://github.com/kish10n/Bil
 - Your books are files on your computer; a backup every day and a trash bin.
 - Offline mode: the app never goes online by itself.
 - App PIN; hide a business behind its own PIN; an edit history of every change.
-- Use on a phone or tablet on the same Wi-Fi: off until you turn it on, and only devices you pair with a QR code and your PIN.
+- Use on another device (phone, tablet or computer) on the same Wi-Fi or network: off until you turn it on, and only devices you pair with a one-time QR code or pairing link and your PIN. See [Run on a spare PC as the host](https://github.com/kish10n/Bills/install.html#host).
 
 </details>
 
@@ -137,7 +137,7 @@ Both keep your books in `~/.local/share/v-bill-data`. To update, install or use 
 
 1. Download **`docker-compose.yml`** from the [latest release](https://github.com/kish10n/Bills/releases/latest). It uses the image `ghcr.io/iamramgarhia/v-bill`.
 2. Put your own 6 or 8 digit PIN in `VBILL_PIN`, then run `docker compose up -d`.
-3. Open the pairing link that `docker logs v-bill` shows, on your phone or PC. On Docker Desktop (Windows or Mac), start it with `docker compose up -d`, not the Run button, and open `https://127.0.0.1:47443/pair` on that PC.
+3. Open the pairing link that `docker logs v-bill` shows, on your phone, tablet or computer. On Docker Desktop (Windows or Mac), start it with `docker compose up -d`, not the Run button, and open `https://127.0.0.1:47443/pair` on that PC.
 
 Every device is paired with a one-time code and the PIN, over HTTPS; nothing gets in without pairing. Never forward its port on your router. **To update:** put the new version in the `image:` line, then `docker compose pull` and `docker compose up -d`; the books stay in the volume. Step by step: [On a NAS: Docker](https://github.com/kish10n/Bills/install-linux.html#nas-docker).
 
@@ -182,7 +182,7 @@ Every install puts a **V-Bill** icon on your computer (the dark **CG** mark). Cl
 - **Your data never leaves your computer.** Invoices, clients and settings are plain files on your computer. No cloud server of ours, nothing to leak.
 - **No account, no login, no ads, no tracking.** No analytics, and none of your business data is ever sent to us.
 - **Other computers cannot open it.** The app answers only this computer (`127.0.0.1`).
-- **Phones only if you say so, and only yours.** *Use on phone or tablet* (Settings → Privacy & Security) is off until you turn it on. On, it answers your own Wi-Fi only, encrypted, and only devices you paired with a QR code **and** your PIN. [How it is kept safe](https://github.com/kish10n/Bills/phone.html#how-safe)
+- **Other devices only if you say so, and only yours.** *Use on another device* (Settings → Privacy & Security) is off until you turn it on. On, it answers your own Wi-Fi only, encrypted, and only devices you paired with a QR code or pairing link **and** your PIN. [How it is kept safe](https://github.com/kish10n/Bills/devices.html#how-safe)
 - **Open source — check every line.** The full code is here under the MIT licence.
 - **No admin rights needed**, and a backup of your books every day.
 
@@ -199,7 +199,7 @@ Every install puts a **V-Bill** icon on your computer (the dark **CG** mark). Cl
 | Your own Google Drive | Only if you set it up | Automatic copies **stopped** |
 | Installing and updating | When you click Install / Update | Only when you click |
 | Help pages, Report a problem, WhatsApp, GST portal links | When you click them | Only when you click |
-| Phone / tablet access: **your own Wi-Fi only, never the internet** | Only if you turn it on | Not affected |
+| Device access (phone, tablet or computer): **your own Wi-Fi only, never the internet** | Only if you turn it on | Not affected |
 
 **That is the complete list.** [Every address the app connects to](https://github.com/kish10n/Bills/security.html)
 
@@ -382,7 +382,7 @@ Updates replace only the app's own files. Your invoices, clients, products, sett
 <details>
 <summary><b>Is there a mobile app?</b></summary>
 
-Not as a separate app. Since v1.10.85 you can use the app from a phone or tablet on the same Wi-Fi as your computer: [Use on a phone or tablet](https://github.com/kish10n/Bills/phone.html).
+Not as a separate app. Since v1.10.85 you can use the app from another device on the same Wi-Fi or network as your computer: [Use on another device](https://github.com/kish10n/Bills/devices.html). See [Run on a spare PC as the host](https://github.com/kish10n/Bills/install.html#host).
 
 </details>
 

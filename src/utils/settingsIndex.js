@@ -63,7 +63,7 @@ export const SETTINGS_ITEMS = [
   { label: 'Reminders', id: 'section-reminders', k: 'reminders notifications bell alerts red dots switch off quotation challan credit limit bank tds advance tax backup' },
   { label: 'Stock channels', id: 'section-channels', k: 'telegram whatsapp community channel stock post schedule template' },
   { label: 'App lock / PIN', id: 'section-lock', k: 'pin password lock security' },
-  { label: 'Phone or tablet', id: 'section-phone', k: 'phone mobile tablet pair qr wifi' },
+  { label: 'Another device', id: 'section-phone', k: 'phone mobile tablet computer pc pair qr wifi link' },
   { label: 'Privacy & internet', id: 'section-privacy', k: 'offline mode internet privacy' },
   { label: 'Daily backups', id: 'section-backups', k: 'backup now restore daily automatic snapshot folder' },
   { label: 'Backup file (ZIP)', id: 'section-backupzip', k: 'zip backup restore move another pc new computer pen drive' },

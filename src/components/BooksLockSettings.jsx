@@ -121,7 +121,7 @@ export default function BooksLockSettings() {
                 <tbody>
                   {shown.map((h, i) => (
                     <tr key={`${h.at}-${i}`}>
-                      <td>{when(h.at)}{h.from === 'phone' ? ' (phone)' : ''}</td>
+                      <td>{when(h.at)}{h.from === 'phone' ? ' (device)' : ''}</td>
                       <td>{ACTION_NAMES[h.action] || h.action} {h.kind === 'books' ? '' : (KIND_NAMES[h.kind] || h.kind).toLowerCase()}</td>
                       <td>{h.number}</td>
                       <td>{h.dateBefore && h.dateBefore !== h.date ? `${h.dateBefore} -> ${h.date}` : h.date}</td>

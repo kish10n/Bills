@@ -2173,7 +2173,7 @@ try {
       JSON.stringify({ locked, unlocked, metaRefused, off }));
     await dismissFirstRun(page);
 
-    // v1.10.85 - Settings -> Privacy & Security -> Use on phone or tablet.
+    // v1.10.85 - Settings -> Privacy & Security -> Use on another device.
     // Off by default, and it cannot be switched on without a PIN.
     {
       const phoneCard = async () => {
@@ -2183,36 +2183,39 @@ try {
         return page.evaluate(() => {
           const card = document.getElementById('section-phone');
           const sw = document.getElementById('phone-access-switch');
-          return { shown: !!card && getComputedStyle(card).display !== 'none', title: /Use on phone or tablet/.test(card?.innerText || ''),
-            sw: !!sw, checked: !!sw?.checked, disabled: !!sw?.disabled, needsPin: /Set a PIN first/.test(card?.innerText || '') };
+          return { shown: !!card && getComputedStyle(card).display !== 'none', title: /Use on another device/.test(card?.innerText || ''),
+            sw: !!sw, checked: !!sw?.checked, disabled: !!sw?.disabled, needsPin: /Set a PIN first/.test(card?.innerText || ''),
+            steps: Array.from(card?.querySelectorAll('.device-setup-steps > li') || []).map((li) => li.dataset.done === 'true') };
         });
       };
-      const before = (await get77('/api/phone-access')).json || {};
+      const before = (await get77('/api/device-access')).json || {};
       const noPin = await phoneCard();
-      check('v85 Privacy & Security has "Use on phone or tablet": off, and without a PIN it says to set one and cannot be switched on',
-        before.enabled === false && noPin.shown && noPin.title && noPin.sw && !noPin.checked && noPin.disabled && noPin.needsPin, JSON.stringify({ before: before.enabled, noPin }));
+      check('v85 Privacy & Security has "Use on another device": off, and without a PIN it says to set one and cannot be switched on',
+        before.enabled === false && noPin.shown && noPin.title && noPin.sw && !noPin.checked && noPin.disabled && noPin.needsPin && noPin.steps.length === 4 && noPin.steps.every((d) => !d), JSON.stringify({ before: before.enabled, noPin }));
       await post77('/api/lock/set', { pin: '13572468' });
       await page.evaluate(() => sessionStorage.setItem('gst_unlocked', '1'));
       await page.reload({ waitUntil: 'networkidle' });
       await sleep(2000);
       await dismissFirstRun(page);
       const withPin = await phoneCard();
-      check('v85 with a PIN the switch can be turned on', withPin.sw && !withPin.disabled && !withPin.needsPin && !withPin.checked, JSON.stringify(withPin));
-      // v1.10.86 - the boxes in the phone card have a gap between them.
+      check('v85 with a PIN the switch can be turned on', withPin.sw && !withPin.disabled && !withPin.needsPin && !withPin.checked && withPin.steps.join() === 'true,false,false,false', JSON.stringify(withPin));
+      // v1.10.86 - the boxes in the device card have a gap between them.
       const phoneGap = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#section-phone .phone-access-body') || document.body).rowGap) || 0);
-      check('v86 the phone card keeps a gap between its boxes', phoneGap >= 12, String(phoneGap));
+      check('v86 the device card keeps a gap between its boxes', phoneGap >= 12, String(phoneGap));
       // Turning it on opens a port on the network (and Windows asks about the
       // firewall), so only against a server started for that:
-      // VBILL_PHONE_LISTEN=127.0.0.1 VBILL_PHONE_PORT=<test port> + SMOKE_PHONE=1.
+      // VBILL_DEVICE_LISTEN=127.0.0.1 VBILL_DEVICE_PORT=<test port> + SMOKE_PHONE=1.
       if (process.env.SMOKE_PHONE === '1') {
         // The switch follows the server's answer, so click and wait for it.
         await page.locator('#phone-access-switch').click();
         await sleep(2000);
-        await page.locator('#section-phone').getByRole('button', { name: /Pair a phone or tablet/ }).click({ timeout: 15000 });
+        await page.locator('#section-phone').getByRole('button', { name: /Pair a device/ }).click({ timeout: 15000 });
         await sleep(1500);
-        const pc = await page.evaluate(() => ({ qr: !!document.querySelector('.phone-pair img[src^="data:image/png"]'), fp: document.querySelector('.phone-fingerprint')?.innerText.trim() || '' }));
-        const st = (await get77('/api/phone-access')).json;
-        // v1.10.86 - the phone button at the top shows the same QR code; the
+        const pc = await page.evaluate(() => ({ qr: !!document.querySelector('.phone-pair img[src^="data:image/png"]'), fp: document.querySelector('.phone-fingerprint')?.innerText.trim() || '',
+          steps: Array.from(document.querySelectorAll('#section-phone .device-setup-steps > li')).map((li) => li.dataset.done === 'true') }));
+        const st = (await get77('/api/device-access')).json;
+        check('v85 the host checklist marks the PIN, access and pairing link done before a device pairs', pc.steps.join() === 'true,true,true,false', JSON.stringify(pc.steps));
+        // v1.10.86 - the pair button at the top shows the same QR code; the
         // address it shows is the guide page (port + 1), HTTPS as the fallback.
         // v1.10.88 - it is a row in the gear menu now.
         await page.getByRole('button', { name: 'More options' }).click();
@@ -2225,7 +2228,7 @@ try {
         check('v86 the phone button at the top shows the pairing QR code, the guide page address and the HTTPS one',
           top.qr && top.address === `http://127.0.0.1:${st.port + 1}` && top.https === `https://127.0.0.1:${st.port}`, JSON.stringify(top));
         await page.locator('[aria-labelledby="phone-pair-title"]').getByRole('button', { name: 'Close' }).click();
-        const code = (await post77('/api/phone-access/pairing-code', {})).json.code;
+        const code = (await post77('/api/device-access/pairing-code', {})).json.code;
         const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, ignoreHTTPSErrors: true });
         const ph = await phoneCtx.newPage();
         const phoneCsp = [];
@@ -2263,17 +2266,24 @@ try {
         const askedAgain = await ph2.evaluate(() => /Enter your PIN/.test(document.body.innerText));
         await ph2.close();
         check('v86 after pairing the app opens without asking the PIN again; a new tab asks for it', pinOnce && askedAgain, JSON.stringify({ pinOnce, askedAgain }));
-        const devices = (await get77('/api/phone-access')).json.devices || [];
+        const devices = (await get77('/api/device-access')).json.devices || [];
+        const pairedSteps = await page.waitForFunction(() => {
+          const steps = Array.from(document.querySelectorAll('#section-phone .device-setup-steps > li'));
+          return steps.length === 4 && steps.every((li) => li.dataset.done === 'true');
+        }, { timeout: 15000 }).then(() => true).catch(() => false);
+        check('v85 the host checklist marks Pair a device done after a device pairs', pairedSteps, '');
+        const legacyPcOnly = await ph.evaluate(() => fetch('/api/phone-access').then(async (r) => ({ status: r.status, code: (await r.json().catch(() => ({}))).code })));
+        check('v85 a paired device is still refused the old /api/phone-access route', legacyPcOnly.status === 403 && legacyPcOnly.code === 'pc-only', JSON.stringify(legacyPcOnly));
         check('v85 pairing screen: QR code and the security code on the PC; the phone is sent to the pairing page, sees the same code, a wrong PIN is refused, the right one opens the app',
           pc.qr && pc.fp && pc.fp === st.shortFingerprint && sentToPair && phoneFp === pc.fp && /Wrong PIN/.test(wrongMsg) && appOnPhone && devices.length === 1,
           JSON.stringify({ pc, sentToPair, phoneFp, wrongMsg, appOnPhone, devices: devices.length }));
         check('v85 the app on the phone loads with no CSP errors', phoneCsp.length === 0, phoneCsp.slice(0, 2).join(' | '));
-        for (const d of devices) await page.evaluate((id) => fetch(`/api/phone-access/devices/${id}`, { method: 'DELETE' }), d.id);
-        await post77('/api/phone-access', { enabled: false });
+        for (const d of devices) await page.evaluate((id) => fetch(`/api/device-access/devices/${id}`, { method: 'DELETE' }), d.id);
+        await post77('/api/device-access', { enabled: false });
         await phoneCtx.close();
       }
       await post77('/api/lock/set', { pin: null, currentPin: '13572468' });
-      check('v85 phone access is off again after the test', (await get77('/api/phone-access')).json?.enabled === false);
+      check('v85 device access is off again after the test', (await get77('/api/device-access')).json?.enabled === false);
     }
 
     // #84 settings are kept in the data folder too, so a browser that loses

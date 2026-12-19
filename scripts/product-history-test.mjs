@@ -203,3 +203,117 @@ test('same-date rows sort by bill number numerically, newest number first', () =
   const { sales } = productHistory(pen, { bills: [mk('a', 'INV-2'), mk('b', 'INV-10')] });
   assert.deepEqual(sales.rows.map((r) => r.billNo), ['INV-10', 'INV-2']);
 });
+
+test('rows round to paise and totals add the rounded row amounts', () => {
+  const { sales } = productHistory(pen, {
+    bills: [bill({
+      data: { profile: { businessName: 'Codegravy Infotech' }, client: { name: 'Ravi Stores' },
+        items: [{ name: 'Pen', productId: 'p1', quantity: 1, rate: 1.004 }, { name: 'Pen', productId: 'p1', quantity: 1, rate: 1.004 }] },
+    })],
+  });
+  assert.deepEqual(sales.rows.map((r) => r.amount), [1, 1]);
+  assert.equal(sales.rows[0].rate, 1.004);
+  assert.deepEqual(sales.totals, [{ currency: 'INR', quantity: 2, amount: 2 }]);
+});
+
+test('two lines of the same product in one bill keep distinct keys and both totals', () => {
+  const { sales } = productHistory(pen, {
+    bills: [bill({
+      data: { profile: { businessName: 'Codegravy Infotech' }, client: { name: 'Ravi Stores' },
+        items: [{ name: 'Pen', productId: 'p1', quantity: 2, rate: 10, unit: 'Nos' }, { name: 'Pen', productId: 'p1', quantity: 3, rate: 20 }] },
+    })],
+  });
+  assert.deepEqual(sales.rows.map((r) => r.key), ['sale:b1:0', 'sale:b1:1']);
+  assert.deepEqual(sales.totals, [{ currency: 'INR', quantity: 5, amount: 80 }]);
+});
+
+test('a credit note in USD stays USD and a missing currency defaults to INR', () => {
+  const { sales } = productHistory(pen, {
+    bills: [
+      bill({ id: 'cn', invoiceNumber: 'CN-1', invoiceDate: '2026-11-12', invoiceType: 'credit-note', currency: 'USD',
+        data: { profile: { businessName: 'Codegravy Infotech' }, client: { name: 'Ravi Stores' },
+          items: [{ name: 'Pen', productId: 'p1', quantity: 1, rate: 10 }] } }),
+      bill({ id: 'in', invoiceNumber: 'INV-1', invoiceDate: '2026-11-05',
+        data: { profile: { businessName: 'Codegravy Infotech' }, client: { name: 'Ravi Stores' },
+          items: [{ name: 'Pen', productId: 'p1', quantity: 1, rate: 10 }] } }),
+    ],
+  });
+  assert.equal(sales.rows.find((r) => r.key === 'sale:cn:0').currency, 'USD');
+  assert.equal(sales.rows.find((r) => r.key === 'sale:in:0').currency, 'INR');
+  assert.deepEqual(sales.totals, [
+    { currency: 'USD', quantity: -1, amount: -10 },
+    { currency: 'INR', quantity: 1, amount: 10 },
+  ]);
+});
+
+test('a debit note without an id still gets a stable key from its DN number', () => {
+  const { purchases } = productHistory(pen, {
+    debitNotes: [{ dnNumber: 'DN/26-27/0007', billNumber: 'SUP-5', date: '2026-11-09', supplierName: 'Paper Hub',
+      ownerName: 'Codegravy Infotech', items: [{ name: 'Pen', productId: 'p1', quantity: 2, rate: 60 }] }],
+  });
+  assert.equal(purchases.rows[0].key, 'debit:DN/26-27/0007:0');
+  assert.equal(purchases.rows[0].quantity, -2);
+  assert.equal(purchases.rows[0].amount, -120);
+});
+
+test('a return fully offsetting its sale leaves both rows and a zero total', () => {
+  const { sales } = productHistory(pen, {
+    bills: [
+      bill({ id: 's', invoiceNumber: 'INV-1', invoiceDate: '2026-11-05' }),
+      bill({ id: 'cn', invoiceNumber: 'CN-1', invoiceDate: '2026-11-06', invoiceType: 'credit-note',
+        data: { profile: { businessName: 'Codegravy Infotech' }, client: { name: 'Ravi Stores' },
+          items: [{ name: 'Pen', productId: 'p1', quantity: 2, rate: 100, unit: 'Nos' }] } }),
+    ],
+  });
+  assert.equal(sales.rows.length, 2);
+  assert.deepEqual(sales.totals, [{ currency: 'INR', quantity: 0, amount: 0 }]);
+});
+
+test('equal date and bill number sort by key; missing party and dates are safe', () => {
+  const mk = (id, over = {}) => bill({ id, invoiceNumber: 'INV-1', invoiceDate: '2026-11-05',
+    data: { profile: {}, client: {}, items: [{ name: 'Pen', productId: 'p1', quantity: 1, rate: 10 }] }, ...over });
+  const { sales } = productHistory(pen, { bills: [mk('b'), mk('a', { invoiceDate: '' }), mk('c', { clientName: '' })] });
+  assert.deepEqual(sales.rows.map((r) => r.key), ['sale:b:0', 'sale:c:0', 'sale:a:0']);
+  assert.equal(sales.rows[0].party, '');
+  assert.equal(sales.rows[0].business, 'Unassigned');
+  assert.equal(sales.rows[2].date, '');
+  assert.equal(sales.rows[2].party, '');
+});
+
+test('malformed records without data/items or numeric quantities do not crash', () => {
+  const none = productHistory(pen, {
+    bills: [{ id: 'nodata', invoiceDate: '2026-11-05', invoiceType: 'tax-invoice' }],
+    purchases: [{ id: 'noitems' }],
+    debitNotes: [{ id: 'dn' }],
+  });
+  assert.deepEqual(none.sales, { rows: [], totals: [] });
+  assert.deepEqual(none.purchases, { rows: [], totals: [] });
+
+  const zero = productHistory(pen, {
+    bills: [bill({
+      data: { profile: {}, client: { name: '' }, items: [{ name: 'Pen', productId: 'p1', quantity: 'abc', rate: 'xyz' }] },
+    })],
+  });
+  assert.equal(zero.sales.rows[0].quantity, 0);
+  assert.equal(zero.sales.rows[0].rate, 0);
+  assert.equal(zero.sales.rows[0].amount, 0);
+  assert.equal(zero.sales.rows[0].party, '');
+});
+
+test('name matching ignores extra spaces and case, but an empty name never matches', () => {
+  const wide = productHistory({ id: 'p9', name: 'Blue   Pen', unit: 'Nos' }, {
+    bills: [bill({
+      data: { profile: {}, client: {},
+        items: [{ name: '  blue pen ', quantity: 1, rate: 10 }] },
+    })],
+  });
+  assert.equal(wide.sales.rows.length, 1);
+
+  const empty = productHistory({ id: 'p0', name: '', unit: 'Nos' }, {
+    bills: [bill({
+      data: { profile: {}, client: {},
+        items: [{ name: '', quantity: 1, rate: 10 }, { name: 'Pen', quantity: 1, rate: 10 }] },
+    })],
+  });
+  assert.equal(empty.sales.rows.length, 0);
+});

@@ -17,9 +17,9 @@ OUT="$BACKUPS_HOME/backup-$STAMP.zip"
 echo ""
 echo "  Saving to: $BACKUPS_HOME"
 # v1.10.90 (ERR-121) - only the books: the daily copies in data/backups made the
-# ZIP up to 30 times bigger, and phone-access holds this computer's private key.
+# ZIP up to 30 times bigger, and device-access (or old phone-access) holds this computer's private key.
 # The same list as server.js NOT_BACKED_UP.
-( cd "$DATA_DIR" && zip -qr "$OUT" . -x 'backups/*' 'phone-access/*' errors.log port.txt server.lock )
+( cd "$DATA_DIR" && zip -qr "$OUT" . -x 'backups/*' 'phone-access/*' 'device-access/*' errors.log port.txt server.lock )
 
 SIZE=$(du -h "$OUT" | cut -f1)
 echo ""

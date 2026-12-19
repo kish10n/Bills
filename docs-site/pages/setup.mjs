@@ -16,7 +16,7 @@ export default [
   <tr><td>${ui("Invoices")}</td><td><a href="#invoice-numbers">Invoice Number Format</a> (with the prefix per document type), <a href="#new-invoice">New invoice starts with</a>, <a href="#terms">Terms</a>, <a href="#tax-rates">Your own tax rates</a>, <a href="#round-off">Round off</a></td></tr>
   <tr><td>${ui("Print &amp; PDF")}</td><td>Print and PDF settings</td></tr>
   <tr><td>${ui("Features")}</td><td>Features, Cost centres (when turned on), Stock alerts, <a href="#reminders">Reminders</a>, <a href="#stock-channels">Stock channels</a></td></tr>
-  <tr><td>${ui("Privacy &amp; Security")}</td><td>App lock (PIN), <a href="phone.html">Use on phone or tablet</a>, Privacy &amp; internet</td></tr>
+  <tr><td>${ui("Privacy &amp; Security")}</td><td>App lock (PIN), <a href="devices.html">Use on another device</a>, Privacy &amp; internet</td></tr>
   <tr><td>${ui("Data &amp; Backups")}</td><td>One <a href="#backups">Backups</a> card (daily backups, a backup ZIP, and export or import of the parts you choose), <a href="backup.html#close-books">Close the books</a> and the edit history, Google Drive</td></tr>
   <tr><td>${ui("Appearance")}</td><td><a href="#appearance">App colour, Text size, Compact lists, the menu's red dots, What's new on each screen, Dark mode and Accessibility</a></td></tr>
   <tr><td>${ui("App &amp; updates")}</td><td><a href="#updates">This copy of the app and its updates</a>, <a href="#app-buttons">Restart, stop or remove the app</a> (the Control Panel's buttons, moved here in version 1.10.86)</td></tr>
@@ -38,7 +38,7 @@ export default [
 <p>Every card says it under its title, in a small grey line: <i>Saves as you change it</i>, <i>Click Save all changes at the bottom</i>, or the name of its own button.</p>
 <div class="table-wrap"><table>
   <tr><th>Saves the moment you change it</th><th>Waits for ${ui("Save all changes")} (or its own button)</th></tr>
-  <tr><td>Region, payment accounts (add, edit, delete, default, order, on or off), Your businesses (Switch, Hide, Delete, Save as another business), the prefix per document type, New invoice starts with, quick-start Terms templates, Your own tax rates, Round off, Print &amp; PDF, Cost centres, Use on phone or tablet, Privacy &amp; internet, Appearance, Customise menu</td><td>Business details, GSTR filing details, PAN, logo, signature, stamp and the Google Drive boxes (own button: ${ui("Save business details")}); Invoice Number Format (${ui("Save number format")}); Low-stock alerts (${ui("Save")}); a Terms template you are writing (${ui("Save template")}); Business type and Features (no button of their own)</td></tr>
+  <tr><td>Region, payment accounts (add, edit, delete, default, order, on or off), Your businesses (Switch, Hide, Delete, Save as another business), the prefix per document type, New invoice starts with, quick-start Terms templates, Your own tax rates, Round off, Print &amp; PDF, Cost centres, Use on another device, Privacy &amp; internet, Appearance, Customise menu</td><td>Business details, GSTR filing details, PAN, logo, signature, stamp and the Google Drive boxes (own button: ${ui("Save business details")}); Invoice Number Format (${ui("Save number format")}); Low-stock alerts (${ui("Save")}); a Terms template you are writing (${ui("Save template")}); Business type and Features (no button of their own)</td></tr>
   <tr><td colspan="2">Cards with buttons only, such as Backups, Close the books and App &amp; updates, do their job when you click; the App lock saves with its own ${ui("Save PIN")}.</td></tr>
 </table></div>
 <h3>Something wrong?</h3>
@@ -423,7 +423,7 @@ export default [
 
 <section id="features-menu">
 <h3>Menu: show, hide and reorder</h3>
-<p>The <b>Menu</b> part lists every item of the sidebar in two boxes, <b>Top of the menu</b> (in its groups: Sales, Stock &amp; buying, Money &amp; reports) and <b>Bottom of the menu</b>, in the order they appear, and a third box, <b>The bell and the gear menu (top right)</b>: <b>Notifications</b> is the 🔔 bell, and <b>User guide</b> (User guide and Keyboard shortcuts), <b>Pair a phone</b>, <b>Offline mode</b> and <b>Dark mode</b> are rows in the <a href="shortcuts.html#gear-menu">gear menu</a>. The gear itself, with <b>All settings</b> and Accessibility, is always there.</p>
+<p>The <b>Menu</b> part lists every item of the sidebar in two boxes, <b>Top of the menu</b> (in its groups: Sales, Stock &amp; buying, Money &amp; reports) and <b>Bottom of the menu</b>, in the order they appear, and a third box, <b>The bell and the gear menu (top right)</b>: <b>Notifications</b> is the 🔔 bell, and <b>User guide</b> (User guide and Keyboard shortcuts), <b>Pair a device</b>, <b>Offline mode</b> and <b>Dark mode</b> are rows in the <a href="shortcuts.html#gear-menu">gear menu</a>. The gear itself, with <b>All settings</b> and Accessibility, is always there.</p>
 <ul>
   <li>The tick box shows or hides the item.</li>
   <li>The ${ui("▲")} and ${ui("▼")} arrows on the left move the item up or down. In the top box an item at the top or bottom of a group moves on into the next group, and the arrows beside a group's name move the whole group. ${ui("Reset menu")}, shown once you have moved something, puts back the usual groups and order.</li>
@@ -537,7 +537,7 @@ export default [
   <li>After five wrong tries in a row, wait 30 seconds before the next.</li>
 </ul>
 <p>It locks the screen only; it does not encrypt your files. Keep your backups safe as before. Backup files never contain the PIN, and restoring a backup keeps the PIN you have now.</p>
-<p>The PIN is also what a phone or tablet must type to pair with the app (<a href="phone.html">Use on phone or tablet</a>). Turning the PIN off turns phone access off too.</p>
+<p>The PIN is also what another device must type to pair with the app (<a href="devices.html">Use on another device</a>). Turning the PIN off turns device access off too.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>"The two PINs do not match"</b> or <b>"The PIN must be 6 digits"</b>: type the same PIN, of the length you chose, in both boxes.</li>
@@ -623,7 +623,7 @@ export default [
   <tr><td>${ui("Always show keyboard focus")}</td><td>A thick outline on whatever the <kbd>Tab</kbd> key is on, and underlined links.</td></tr>
 </table></div>
 <p>${ui("Back to the default look")} (shown once something was changed) puts back blue, Normal and the usual row height.</p>
-<p>These are kept for this browser, and a copy goes in the app's data folder, so they come back if the browser clears its data or you move to the Windows Setup's window. A phone or tablet starts with the computer's choices and can change its own.</p>
+<p>These are kept for this browser, and a copy goes in the app's data folder, so they come back if the browser clears its data or you move to the Windows Setup's window. Another device starts with the computer's choices and can change its own.</p>
 <h3>Something wrong?</h3>
 <ul>
   <li><b>Text is too big and things wrap</b>: choose ${ui("Larger")} instead of ${ui("Largest")}, or use the browser's own zoom (<kbd>Ctrl</kbd> + <kbd>-</kbd>).</li>
@@ -660,7 +660,7 @@ export default [
   <tr><td><a href="#stop">Stop Server</a></td><td>${ui("Stop Server")}</td><td>Stops the app. Open it again from its icon or launcher. Not in the Windows Setup's app: use Quit on its icon near the clock.</td></tr>
   <tr><td><a href="#remove">Remove the App</a></td><td>${ui("Remove…")}</td><td>Uninstalls the app. You tick whether your data, PDFs and backups are deleted too. Where it cannot remove itself, the button reads ${ui("How to remove it")} and opens the steps.</td></tr>
 </table></div>
-<p>These buttons, and the <a href="backup.html#backup-zip">backup ZIP</a> buttons, act on the computer the app runs on. On a paired phone or tablet the cards say to do it on the computer.</p>
+<p>These buttons, and the <a href="backup.html#backup-zip">backup ZIP</a> buttons, act on the computer the app runs on. On a paired device the cards say to do it on the computer.</p>
 </section>
 
 <section id="restart">
@@ -796,7 +796,7 @@ export default [
   <li>Copy that ZIP to a pen drive or cloud storage so it survives if this computer breaks. ${ui("Open Backups Folder")}, on the same card, opens the folder.</li>
 </ol>
 <p><b>Where is it?</b> Normally in <code>Documents\\V-Bill Backups</code>. If Windows does not let the app write there (Windows Security, <b>Controlled folder access</b>), the ZIP goes into a <code>backups</code> folder next to your books, and the app says so.</p>
-<p><b>What is in it?</b> Your bills, clients, products, purchases and settings. The 30 daily copies and the list of paired phones stay on this computer, and a restore leaves them as they are. On a new computer, pair your phone again.</p>
+<p><b>What is in it?</b> Your bills, clients, products, purchases and settings. The 30 daily copies and the list of paired devices stay on this computer, and a restore leaves them as they are. On a new computer, pair your devices again.</p>
 <p><b>Is it safe?</b> Yes. It only reads your data and writes a new file. Old backups are never replaced.</p>
 <p><b>Something wrong?</b> If it says "No data folder found - nothing to back up", or fails with a disk or permission message, see <a href="troubleshooting.html#restore-failed">a backup or restore failed</a>, <a href="troubleshooting.html#disk-full">the disk is full</a> and <a href="troubleshooting.html#no-permission">the app is not allowed to write</a>. More ways to back up: <a href="backup.html">Backups and updates</a>.</p>
 </section>
@@ -921,16 +921,16 @@ export default [
 <ul>
   <li>Invoices, purchase bills, expenses, debit notes, stock adjustments and cash book entries dated on or before that day can no longer be <b>added</b>, <b>deleted</b>, or <b>changed</b> in their date, number, items, amounts, GST (including SEZ, export and reverse charge) or cancellation. The message says why, for example <i>the books are closed up to 2026-10-31</i>.</li>
   <li>What does not change the accounts still works: recording a <b>payment</b> or a <b>receipt</b> against an old invoice or purchase bill, printing, sharing and notes.</li>
-  <li>With the <a href="#lock">App lock</a> on, closing or opening the books asks for its PIN. It is done on the PC itself, not from a paired phone.</li>
+  <li>With the <a href="#lock">App lock</a> on, closing or opening the books asks for its PIN. It is done on the PC itself, not from a paired device.</li>
   <li>A deleted invoice dated in a closed month cannot be restored from the Trash until the books are opened.</li>
   <li>To correct a filed month, ${ui("Open the books")}, make the change (your GST return may need an amendment: ask your CA), and close them again. Closing and opening are written in the edit history.</li>
-  <li>The server checks every save, so a phone or tablet cannot change a closed month either. A restore from a backup or an import keeps the books closed (or open) as they are now, and keeps this PC's edit history; the restore itself is written in it.</li>
+  <li>The server checks every save, so a paired device cannot change a closed month either. A restore from a backup or an import keeps the books closed (or open) as they are now, and keeps this PC's edit history; the restore itself is written in it.</li>
 </ul>
 </section>
 
 <section id="edit-history">
 <h2>Edit history</h2>
-<p>Under <b>Close the books</b>, ${ui("Show the edit history")} lists the latest changes, newest first: when, what (an invoice added, a purchase bill changed, an expense deleted...), its number, its date, and the amount (before and after when it changed). A change made from a phone says <i>(phone)</i>. Pick one kind in the list to see only those. The history starts with this version: earlier changes are not in it. It is kept in your books folder (<code>data/edit-history</code>, one file a month) and copied with the automatic backups.</p>
+<p>Under <b>Close the books</b>, ${ui("Show the edit history")} lists the latest changes, newest first: when, what (an invoice added, a purchase bill changed, an expense deleted...), its number, its date, and the amount (before and after when it changed). A change made from another device says <i>(device)</i>. Pick one kind in the list to see only those. The history starts with this version: earlier changes are not in it. It is kept in your books folder (<code>data/edit-history</code>, one file a month) and copied with the automatic backups.</p>
 </section>
 
 <section id="move-pc">
@@ -941,6 +941,7 @@ export default [
   <li><strong>Bring your data in</strong>In the new copy, open Settings → Data &amp; Backups, click ${ui("Choose Backup ZIP")} under <b>Restore Backup</b> and pick the file.</li>
 </ol>
 <p>You can use an exported backup file instead: <a href="#export-backup">export</a> on the old computer, and <a href="#restore-from-backup">import</a> it in Settings on the new one.</p>
+<p>Keeping the app on a spare PC instead? See <a href="install.html#host">Run on a spare PC as the host</a>.</p>
 <div class="note warn"><strong>One computer at a time</strong>
 <p>Do not run the same data on two computers at once, for example through a shared OneDrive or Dropbox folder. Two copies writing the same files can damage them.</p></div>
 </section>

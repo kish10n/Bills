@@ -32,7 +32,7 @@ test('product images are stored, served, preserved, backed up and deleted', asyn
   await new Promise(resolve => probe.close(resolve));
   fs.writeFileSync(path.join(books, 'data/port.txt'), String(port));
   const child = spawn(process.execPath, [path.join(app, 'server.js')], {
-    cwd: app, env: { ...process.env, VBILL_HOME: books, VBILL_PHONE_ACCESS: '', VBILL_PIN: '' },
+    cwd: app, env: { ...process.env, VBILL_HOME: books, VBILL_DEVICE_ACCESS: '', VBILL_PHONE_ACCESS: '', VBILL_PIN: '' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';

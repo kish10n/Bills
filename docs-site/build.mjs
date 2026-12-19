@@ -35,6 +35,9 @@ const OUT = join(HERE, "out", SITE.folder);
 const IMG_SRC = join(HERE, "assets", "img");
 const TODAY = new Date().toISOString().slice(0, 10);
 const BRAND = "V-Bill";
+// Old page slugs whose readers still follow links or bookmarks: a small
+// redirect page keeps their hash, and they stay out of navigation and search.
+const REDIRECTS = { phone: 'devices' };
 
 const esc = (s) =>
   String(s)
@@ -499,6 +502,12 @@ mkdirSync(join(OUT, "assets", "img"), { recursive: true });
 await buildImages();
 
 for (const p of PAGES) writeFileSync(join(OUT, `${p.slug}.html`), page(p));
+for (const [from, to] of Object.entries(REDIRECTS)) {
+  writeFileSync(
+    join(OUT, `${from}.html`),
+    `<!DOCTYPE html>\n<html lang="en"><head>\n<meta charset="utf-8">\n<meta http-equiv="refresh" content="0; url=${to}.html">\n<link rel="canonical" href="${SITE.url}${to}.html">\n<title>Use on another device</title>\n<script>location.replace("${to}.html"+location.hash);</script>\n</head><body><p><a href="${to}.html">Use on another device</a></p></body></html>\n`,
+  );
+}
 
 const index = [];
 for (const p of PAGES) {

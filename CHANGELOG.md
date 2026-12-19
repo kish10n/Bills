@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+- Use on another device: phones, tablets and computers on the same Wi-Fi or local network pair over HTTPS with a QR code or copyable one-time pairing link; the Settings card shows a numbered host setup checklist.
+- New guide for running V-Bill on a spare Windows PC as the always-on host, with the books kept locally.
+- Device access: renamed from phone access; existing paired devices, certificates, Docker configs and links keep working.
+
 ## [2.0.0] - 2026-12-16
 
 ### Changed

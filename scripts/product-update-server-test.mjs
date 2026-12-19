@@ -34,7 +34,7 @@ test('product update route uses the real server guards and preserves invoices', 
   const invoice = JSON.stringify({ id: 'old', invoiceDate: '2026-01-01', items: [{ name: 'Paint', rate: 118 }] });
   fs.writeFileSync(invoiceFile, invoice);
   const child = spawn(process.execPath, [path.join(app, 'server.js')], {
-    cwd: app, env: { ...process.env, VBILL_HOME: books, VBILL_PHONE_ACCESS: '', VBILL_PIN: '' },
+    cwd: app, env: { ...process.env, VBILL_HOME: books, VBILL_DEVICE_ACCESS: '', VBILL_PHONE_ACCESS: '', VBILL_PIN: '' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';

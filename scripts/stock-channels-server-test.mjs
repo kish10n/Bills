@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { telegramApi, checkTelegramChannel, sendTelegramProduct } from '../src/utils/telegramClient.js';
 import { createWhatsAppWorker } from '../src/utils/whatsappWorker.js';
-import { startChannelScheduler } from '../src/utils/channelServer.js';
+import { installChannelPosting, startChannelScheduler } from '../src/utils/channelServer.js';
 
 const withFetch = async (stub, fn) => {
   const real = globalThis.fetch;
@@ -165,6 +165,7 @@ export class Client extends EventEmitter {
     globalThis.__wa.clients.push(this);
   }
   async initialize() {
+    if (globalThis.__wa.config.initError) throw new Error(globalThis.__wa.config.initError);
     await new Promise((r) => setTimeout(r, 5));
     this.emit('qr', 'RAW_QR_STRING');
     await new Promise((r) => setTimeout(r, globalThis.__wa.config.readyDelayMs ?? 20));
@@ -231,6 +232,7 @@ test('whatsapp link starts once, shows QR, lists admin announcement groups, and 
   assert.equal(globalThis.__wa.clients.length, 1, 'second startLink does not start another client');
   assert.equal(globalThis.__wa.localAuth[0].dataPath, path.join(appHome, 'whatsapp-profile'));
   assert.equal(globalThis.__wa.localAuth[0].clientId, 'v-bill');
+  assert.equal(process.env.PUPPETEER_CACHE_DIR, path.join(appHome, 'whatsapp-browser'));
   const opts = globalThis.__wa.options[0];
   assert.equal(opts.puppeteer.headless, true);
   assert.ok(opts.puppeteer.args.includes('--no-sandbox'));
@@ -365,7 +367,7 @@ globalThis.fetch = async (input, init) => {
     env: {
       ...process.env,
       VBILL_HOME: books,
-      VBILL_PHONE_ACCESS: '',
+      VBILL_DEVICE_ACCESS: '', VBILL_PHONE_ACCESS: '',
       VBILL_PIN: '',
       VBILL_CHANNEL_GAP_MS: '1',
       VBILL_WHATSAPP_MODULE: FAKE_MODULE,
@@ -457,7 +459,7 @@ globalThis.fetch = async (input, init) => {
   assert.equal(r.status, 200);
   assert.equal(readConfig().telegramToken, 'TOKEN_ABC');
 
-  const { isPcOnly } = await import('../src/utils/phoneAccess.js');
+  const { isPcOnly } = await import('../src/utils/deviceAccess.js');
   assert.equal(isPcOnly({ path: '/api/channels', method: 'POST' }), true);
   assert.equal(isPcOnly({ path: '/api/channels/status', method: 'GET' }), true);
 
@@ -533,6 +535,22 @@ globalThis.fetch = async (input, init) => {
   r = await api('POST', '/api/channels/test');
   assert.equal(r.status, 400);
   assert.equal(r.json.error, 'Nothing in stock to post');
+
+  // The Telegram token never leaves channels.json: not in exports or routes.
+  const exported = await api('GET', '/api/export');
+  assert.equal(exported.status, 200);
+  assert.ok(!JSON.stringify(exported.json).includes('TOKEN_ABC'));
+  const statusRes = await api('GET', '/api/channels/status');
+  assert.equal(statusRes.status, 200);
+  assert.ok(!('telegramToken' in statusRes.json));
+  const cleared = await api('POST', '/api/channels', { clearTelegramToken: true });
+  assert.equal(cleared.status, 200);
+  assert.equal(cleared.json.telegramTokenSet, false);
+  assert.ok(!('telegramToken' in cleared.json));
+  assert.equal(readConfig().telegramToken, '');
+  r = await api('POST', '/api/channels/test');
+  assert.equal(r.status, 400);
+  assert.equal(r.json.error, 'No destination configured');
 });
 
 test('shared scheduler posts a schedule cycle, continues past failures, skips long products, offline and missed slots', async () => {
@@ -727,5 +745,562 @@ test('shared scheduler posts a schedule cycle, continues past failures, skips lo
     if (previousGap === undefined) delete process.env.VBILL_CHANNEL_GAP_MS;
     else process.env.VBILL_CHANNEL_GAP_MS = previousGap;
     fs.rmSync(appHome, { recursive: true, force: true });
+  }
+});
+
+// ---- extra Telegram client edge cases --------------------------------------
+test('telegram errors map timeout, network and non-JSON, and scrub token in descriptions', async () => {
+  const token = 'SECRET_EDGE_TOKEN';
+  await withFetch(async () => {
+    const err = new Error('timed out');
+    err.name = 'TimeoutError';
+    throw err;
+  }, async () => {
+    await assert.rejects(telegramApi(token, 'getMe', {}), /Telegram request failed: timed out/);
+  });
+  await withFetch(async () => { throw new Error('socket closed'); }, async () => {
+    await assert.rejects(telegramApi(token, 'getMe', {}), /Telegram request failed: network error/);
+  });
+  await withFetch(async () => new Response('bad gateway', { status: 502 }), async () => {
+    await assert.rejects(telegramApi(token, 'getMe', {}), (err) => err.message === 'Telegram error 502');
+  });
+  await withFetch(async () => jsonResponse({ ok: false, description: `Unauthorized ${token} again ${token}` }), async () => {
+    await assert.rejects(telegramApi(token, 'getMe', {}), (err) => {
+      assert.equal(err.message, 'Unauthorized [token] again [token]');
+      assert.ok(!err.message.includes(token));
+      return true;
+    });
+  });
+});
+
+test('telegram check stops when getMe fails and tolerates missing channel fields', async () => {
+  let calls = 0;
+  await withFetch(async () => {
+    calls += 1;
+    return jsonResponse({ ok: false, description: 'Unauthorized' });
+  }, async () => {
+    await assert.rejects(checkTelegramChannel({ token: 'T', chatId: '@c' }), /Unauthorized/);
+  });
+  assert.equal(calls, 1, 'getChat is not called after getMe fails');
+
+  await withFetch(async (url) => {
+    if (url.endsWith('/getMe')) return jsonResponse({ ok: true, result: {} });
+    return jsonResponse({ ok: true, result: { type: 'channel' } });
+  }, async () => {
+    assert.deepEqual(await checkTelegramChannel({ token: 'T', chatId: '@c' }), { title: '', username: '' });
+  });
+});
+
+test('telegram photo mode without an image falls back to sendMessage', async () => {
+  let seen = null;
+  await withFetch(async (url, init) => {
+    seen = { url, init };
+    return jsonResponse({ ok: true, result: { message_id: 1 } });
+  }, async () => {
+    await sendTelegramProduct({
+      token: 'TOKEN', chatId: '-1001', post: { mode: 'photo', text: 'caption only' }, imagePath: '',
+    });
+  });
+  assert.equal(seen.url, 'https://api.telegram.org/botTOKEN/sendMessage');
+  assert.deepEqual(JSON.parse(seen.init.body), { chat_id: '-1001', text: 'caption only' });
+});
+
+// ---- extra WhatsApp worker edge cases --------------------------------------
+test('whatsapp link failures set error state and destroy the browser', async () => {
+  const wantDestroyed = async (config, pattern) => {
+    const appHome = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-wa-edge-'));
+    resetFake(config);
+    const worker = createWhatsAppWorker({ appHome });
+    worker.startLink();
+    assert.ok(await waitFor(() => worker.getState().linkState === 'error'));
+    assert.match(worker.getState().error, pattern);
+    assert.equal(worker.getState().qr, '');
+    assert.equal(globalThis.__wa.destroyed, 1);
+    await worker.destroy();
+    fs.rmSync(appHome, { recursive: true, force: true });
+  };
+  await wantDestroyed({ authFail: true }, /Logged out/);
+  await wantDestroyed({ initError: 'initialize exploded' }, /initialize exploded/);
+  await wantDestroyed({ chatsError: 'chats unavailable' }, /chats unavailable/);
+});
+
+test('whatsapp sendProduct cleans up on send or initialize errors and maps missing session errors', async () => {
+  const appHome = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-wa-edge-'));
+  fs.mkdirSync(path.join(appHome, 'whatsapp-profile'), { recursive: true });
+  const worker = createWhatsAppWorker({ appHome });
+  try {
+    resetFake({ sendError: 'send failed' });
+    await assert.rejects(worker.sendProduct({ targetId: 'g', post: { mode: 'text', text: 'hi' } }), /send failed/);
+    assert.equal(globalThis.__wa.destroyed, 1, 'browser destroyed after send failure');
+
+    resetFake({ initError: 'session logged out' });
+    await assert.rejects(
+      worker.sendProduct({ targetId: 'g', post: { mode: 'text', text: 'hi' } }),
+      (err) => err.message === 'WhatsApp session is not linked. Link WhatsApp again in Settings.',
+    );
+    assert.equal(globalThis.__wa.destroyed, 1, 'browser destroyed after initialize rejection');
+
+    resetFake({ initError: 'unexpected boom' });
+    await assert.rejects(worker.sendProduct({ targetId: 'g', post: { mode: 'text', text: 'hi' } }), /unexpected boom/);
+
+    resetFake({});
+    await worker.sendProduct({ targetId: 'g', post: { mode: 'photo', text: 'no image' } });
+    assert.deepEqual(globalThis.__wa.sends[0], ['g', 'no image']);
+  } finally {
+    await worker.destroy();
+    fs.rmSync(appHome, { recursive: true, force: true });
+  }
+});
+
+test('whatsapp link handles null/empty chat lists, unlink without profile and copies state', async () => {
+  const appHome = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-wa-edge-'));
+  resetFake({ chats: [null, {}, { isGroup: true, groupMetadata: { announce: true } }] });
+  const worker = createWhatsAppWorker({ appHome });
+  try {
+    worker.startLink();
+    assert.ok(await waitFor(() => worker.getState().linkState === 'done'));
+    assert.deepEqual(worker.getState().targets, []);
+
+    resetFake({ chats: CHATS });
+    worker.startLink();
+    assert.ok(await waitFor(() => worker.getState().targets.length === 2));
+    const copy = worker.getState();
+    copy.targets[0].name = 'MUTATED';
+    copy.targets.push({ id: 'extra', name: 'Extra' });
+    assert.equal(worker.getState().targets[0].name, 'Community Announcements');
+    assert.equal(worker.getState().targets.length, 2);
+
+    await worker.unlink();
+    assert.equal(worker.getState().linkState, 'idle');
+    await worker.unlink();
+  } finally {
+    await worker.destroy();
+    fs.rmSync(appHome, { recursive: true, force: true });
+  }
+});
+
+// ---- route and scheduler unit tests with an in-memory handler app ----------
+const makeChannelRouteApp = () => {
+  const routes = new Map();
+  return {
+    routes,
+    get: (url, fn) => routes.set(`GET ${url}`, fn),
+    post: (url, fn) => routes.set(`POST ${url}`, fn),
+  };
+};
+
+const callChannelRoute = async (app, method, url, { body, params, query } = {}) => {
+  let status = 200;
+  let payload;
+  const res = {
+    status(code) { status = code; return res; },
+    json(data) { payload = data; return res; },
+  };
+  const handler = app.routes.get(`${method} ${url}`);
+  assert.ok(handler, `route ${method} ${url} exists`);
+  await handler({ body, params: params || {}, query: query || {}, socket: { encrypted: false }, headers: {} }, res);
+  return { status, body: payload };
+};
+
+const makeChannelRouteCtx = (home, { products = [], profile = { businessName: 'Acme Traders' }, offline = false, errors = [] } = {}) => {
+  const dataDir = path.join(home, 'data');
+  const prodDir = path.join(dataDir, 'products');
+  const imgDir = path.join(dataDir, 'product-images');
+  fs.mkdirSync(prodDir, { recursive: true });
+  fs.mkdirSync(imgDir, { recursive: true });
+  fs.writeFileSync(path.join(dataDir, 'profile.json'), JSON.stringify(profile));
+  for (const product of products) {
+    fs.writeFileSync(path.join(prodDir, `${product.id}.json`), JSON.stringify(product));
+  }
+  const ctx = {
+    APP_HOME: home,
+    PROFILE_PATH: path.join(dataDir, 'profile.json'),
+    PRODUCT_IMAGES_DIR: imgDir,
+    readAllFromDir: (dir) => {
+      const full = path.join(dataDir, dir);
+      if (!fs.existsSync(full)) return [];
+      return fs.readdirSync(full).filter((n) => n.endsWith('.json'))
+        .map((n) => JSON.parse(fs.readFileSync(path.join(full, n), 'utf8')));
+    },
+    readJSON: (file, fallback = null) => {
+      try { return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : fallback; }
+      catch { return fallback; }
+    },
+    writeJSON: (file, data) => {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(data, null, 2));
+    },
+    logFatal: (err) => { errors.push(err?.message || String(err)); },
+    offlineMode: () => offline,
+    imagePathFor: (p) => (p?.image && fs.existsSync(path.join(imgDir, p.image)) ? path.join(imgDir, p.image) : null),
+  };
+  return { ctx, errors, dataDir, prodDir };
+};
+
+const waitChannelFile = async (file, pred, ms = 3000) => {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (pred(parsed)) return parsed;
+    } catch { /* not written yet */ }
+    await new Promise((r) => setTimeout(r, 15));
+  }
+  return null;
+};
+
+test('channel config routes hide tokens, clear/keep correctly and reject invalid saves atomically', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-chan-route-'));
+  try {
+    const file = path.join(home, 'channels.json');
+    fs.writeFileSync(file, '{not valid json');
+    const { ctx } = makeChannelRouteCtx(home);
+    const app = makeChannelRouteApp();
+    installChannelPosting(app, ctx);
+
+    let r = await callChannelRoute(app, 'GET', '/api/channels');
+    assert.equal(r.status, 200);
+    assert.equal(r.body.config.telegramTokenSet, false);
+    assert.equal('telegramToken' in r.body.config, false);
+    assert.equal(r.body.config.schedule.mode, 'off');
+    assert.deepEqual(r.body.config.whatsappTargets, []);
+
+    fs.rmSync(file);
+    r = await callChannelRoute(app, 'POST', '/api/channels', {
+      body: {
+        title: 'Must Not Save',
+        schedule: { mode: 'interval', intervalHours: 0, startTime: '09:00', endTime: '18:00' },
+      },
+    });
+    assert.equal(r.status, 400);
+    assert.ok(r.body.error);
+    assert.equal(fs.existsSync(file), false, 'invalid save writes nothing');
+
+    r = await callChannelRoute(app, 'POST', '/api/channels', { body: { telegramToken: '  TOKEN_ONE  ', title: 'First' } });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.telegramTokenSet, true);
+    assert.ok(!('telegramToken' in r.body));
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).telegramToken, 'TOKEN_ONE');
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).title, 'First');
+
+    r = await callChannelRoute(app, 'POST', '/api/channels', { body: { telegramToken: '   ', title: 'Second' } });
+    assert.equal(r.status, 200);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).telegramToken, 'TOKEN_ONE');
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).title, 'Second');
+
+    r = await callChannelRoute(app, 'POST', '/api/channels', { body: { telegramToken: 123, title: 'Third' } });
+    assert.equal(r.status, 200);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).telegramToken, 'TOKEN_ONE');
+
+    r = await callChannelRoute(app, 'POST', '/api/channels', { body: { template: '   ' } });
+    assert.equal(r.status, 200);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).template, '{title}\n{date}\n\n{name} — {stock} {unit}');
+
+    r = await callChannelRoute(app, 'POST', '/api/channels', { body: { clearTelegramToken: true } });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.telegramTokenSet, false);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).telegramToken, '');
+    assert.ok(!('telegramToken' in r.body));
+
+    const saved = JSON.parse(fs.readFileSync(file, 'utf8'));
+    saved.whatsappLinked = true;
+    saved.whatsappTargets = [{ id: 'g1', name: 'Group One' }];
+    fs.writeFileSync(file, JSON.stringify(saved));
+    r = await callChannelRoute(app, 'POST', '/api/channels', { body: { whatsappTarget: 'g1' } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.whatsappTarget, { id: 'g1', name: 'Group One' });
+    r = await callChannelRoute(app, 'POST', '/api/channels', { body: { whatsappTarget: 'missing' } });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.whatsappTarget, { id: 'missing', name: '' });
+    r = await callChannelRoute(app, 'POST', '/api/channels', { body: { whatsappTarget: null } });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.whatsappTarget, null);
+
+    const status = await callChannelRoute(app, 'GET', '/api/channels/status');
+    assert.equal(status.status, 200);
+    assert.ok(!('telegramToken' in status.body));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('stale running status resets on startup and wrong-shape channels files use defaults', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-chan-stale-'));
+  try {
+    const { ctx } = makeChannelRouteCtx(home);
+    fs.writeFileSync(path.join(home, 'channels.json'), JSON.stringify({ status: { running: true }, schedule: { mode: 'off' } }));
+    const app = makeChannelRouteApp();
+    installChannelPosting(app, ctx);
+    const r = await callChannelRoute(app, 'GET', '/api/channels');
+    assert.equal(r.status, 200);
+    assert.equal(r.body.status.running, false);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(home, 'channels.json'), 'utf8')).status.running, false);
+
+    const home2 = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-chan-shape-'));
+    try {
+      const { ctx: ctx2 } = makeChannelRouteCtx(home2);
+      fs.writeFileSync(path.join(home2, 'channels.json'), '["wrong"]');
+      const app2 = makeChannelRouteApp();
+      installChannelPosting(app2, ctx2);
+      const r2 = await callChannelRoute(app2, 'GET', '/api/channels');
+      assert.equal(r2.status, 200);
+      assert.equal(r2.body.config.version, 1);
+      assert.equal(r2.body.config.template, '{title}\n{date}\n\n{name} — {stock} {unit}');
+    } finally {
+      fs.rmSync(home2, { recursive: true, force: true });
+    }
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('telegram check route validates fields, does not persist body tokens and classifies errors without leaking', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-chan-tgcheck-'));
+  try {
+    const file = path.join(home, 'channels.json');
+    const { ctx } = makeChannelRouteCtx(home);
+    const app = makeChannelRouteApp();
+    installChannelPosting(app, ctx);
+
+    let r = await callChannelRoute(app, 'POST', '/api/channels/telegram/check', { body: {} });
+    assert.equal(r.status, 400);
+    assert.deepEqual(r.body, { ok: false, error: 'Telegram bot token is missing' });
+
+    fs.writeFileSync(file, JSON.stringify({ telegramToken: 'SAVED_TOKEN' }));
+    r = await callChannelRoute(app, 'POST', '/api/channels/telegram/check', { body: {} });
+    assert.equal(r.status, 400);
+    assert.deepEqual(r.body, { ok: false, error: 'Telegram channel is missing' });
+
+    const seen = [];
+    await withFetch(async (url, init) => {
+      seen.push({ url, body: JSON.parse(init.body || '{}') });
+      if (url.endsWith('/getMe')) return jsonResponse({ ok: true, result: { id: 1 } });
+      return jsonResponse({ ok: true, result: { type: 'channel', title: 'Other', username: 'other' } });
+    }, async () => {
+      r = await callChannelRoute(app, 'POST', '/api/channels/telegram/check', { body: { token: ' BODY_TOKEN ', chatId: '@other' } });
+    });
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body, { ok: true, title: 'Other', username: 'other' });
+    assert.ok(seen.some((x) => x.url.includes('/botBODY_TOKEN/getChat')));
+    assert.equal(seen.find((x) => x.url.endsWith('/getChat')).body.chat_id, '@other');
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).telegramToken, 'SAVED_TOKEN');
+
+    await withFetch(async () => {
+      const err = new Error('timeout');
+      err.name = 'TimeoutError';
+      throw err;
+    }, async () => {
+      r = await callChannelRoute(app, 'POST', '/api/channels/telegram/check', { body: { chatId: '@c' } });
+    });
+    assert.equal(r.status, 502);
+    assert.equal(r.body.ok, false);
+    assert.match(r.body.error, /timed out/);
+    assert.ok(!r.body.error.includes('SAVED_TOKEN'));
+    assert.ok(!r.body.error.includes('api.telegram.org'));
+
+    await withFetch(async () => jsonResponse({ ok: false, description: 'Unauthorized SAVED_TOKEN' }, 401), async () => {
+      r = await callChannelRoute(app, 'POST', '/api/channels/telegram/check', { body: { chatId: '@c' } });
+    });
+    assert.equal(r.status, 400);
+    assert.equal(r.body.ok, false);
+    assert.equal(r.body.error, 'Unauthorized [token]');
+    assert.ok(!r.body.error.includes('SAVED_TOKEN'));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('whatsapp link accepts saved acknowledgement, syncs targets and unlink keeps public config', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-chan-linkack-'));
+  try {
+    const file = path.join(home, 'channels.json');
+    fs.writeFileSync(file, JSON.stringify({ whatsappRiskAccepted: true }));
+    const { ctx } = makeChannelRouteCtx(home);
+    const app = makeChannelRouteApp();
+    installChannelPosting(app, ctx);
+    resetFake({ chats: [] });
+    let r = await callChannelRoute(app, 'POST', '/api/channels/whatsapp/link', { body: {} });
+    assert.equal(r.status, 202);
+    let done = null;
+    for (let i = 0; i < 100 && !done; i += 1) {
+      const st = await callChannelRoute(app, 'GET', '/api/channels/status');
+      if (st.body.whatsapp?.linkState === 'done') done = st.body;
+      else await new Promise((res) => setTimeout(res, 10));
+    }
+    assert.ok(done, 'link finished');
+    assert.deepEqual(done.whatsapp.targets, []);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).whatsappRiskAccepted, true);
+
+    r = await callChannelRoute(app, 'POST', '/api/channels/whatsapp/unlink', { body: {} });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.whatsappLinked, false);
+    assert.equal(r.body.whatsappTarget, null);
+    assert.ok(!('telegramToken' in r.body));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('send test validates destinations and concurrency and works offline without moving lastSlotAt', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-chan-testpost-'));
+  try {
+    const file = path.join(home, 'channels.json');
+    fs.writeFileSync(file, JSON.stringify({
+      telegramToken: 'TOKEN', telegramChannelId: '@chan', telegramEnabled: true, lastSlotAt: 'keep-me',
+    }));
+    const { ctx } = makeChannelRouteCtx(home, {
+      products: [{ id: 'apple', name: 'Apple', stock: 5, unit: 'box' }], offline: true,
+    });
+    const app = makeChannelRouteApp();
+    installChannelPosting(app, ctx);
+    resetFake({});
+
+    let startedResolve;
+    const started = new Promise((resolve) => { startedResolve = resolve; });
+    let releaseFetch;
+    let sendCalls = 0;
+    await withFetch((url) => {
+      if (url.includes('/sendMessage')) { sendCalls += 1; startedResolve(); }
+      return new Promise((resolve) => {
+        releaseFetch = () => resolve(jsonResponse({ ok: true, result: { message_id: 1 } }));
+      });
+    }, async () => {
+      let r = await callChannelRoute(app, 'POST', '/api/channels/test', { body: {} });
+      assert.equal(r.status, 202);
+      assert.deepEqual(r.body, { started: true });
+      await started;
+      r = await callChannelRoute(app, 'POST', '/api/channels/test', { body: {} });
+      assert.equal(r.status, 409);
+      assert.equal(r.body.error, 'A post cycle is already running');
+      releaseFetch();
+      const done = await waitChannelFile(file, (cfg) => cfg.status && cfg.status.running === false && cfg.status.finishedAt);
+      assert.ok(done, 'cycle finished');
+    });
+    assert.equal(sendCalls, 1);
+    const cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(cfg.status.trigger, 'test');
+    assert.equal(cfg.status.sent.telegram, 1);
+    assert.equal(cfg.status.failed.telegram, 0);
+    assert.equal(cfg.status.lastError, '');
+    assert.equal(cfg.lastSlotAt, 'keep-me');
+
+    const home2 = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-chan-testpost2-'));
+    try {
+      const { ctx: emptyCtx } = makeChannelRouteCtx(home2, { products: [] });
+      const emptyApp = makeChannelRouteApp();
+      installChannelPosting(emptyApp, emptyCtx);
+      let r = await callChannelRoute(emptyApp, 'POST', '/api/channels/test', { body: {} });
+      assert.equal(r.status, 400);
+      assert.equal(r.body.error, 'No destination configured');
+
+      fs.writeFileSync(path.join(home2, 'channels.json'), JSON.stringify({
+        telegramToken: 'TG_TOKEN', telegramChannelId: '@c', telegramEnabled: true,
+      }));
+      r = await callChannelRoute(emptyApp, 'POST', '/api/channels/test', { body: {} });
+      assert.equal(r.status, 400);
+      assert.equal(r.body.error, 'Nothing in stock to post');
+    } finally {
+      fs.rmSync(home2, { recursive: true, force: true });
+    }
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a failing destination is counted independently and the other still sends once', async () => {
+  const makeHome = () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-chan-indep-'));
+    fs.mkdirSync(path.join(home, 'whatsapp-profile'), { recursive: true });
+    fs.writeFileSync(path.join(home, 'channels.json'), JSON.stringify({
+      telegramToken: 'TG_TOKEN', telegramChannelId: '@c', telegramEnabled: true,
+      whatsappEnabled: true, whatsappLinked: true, whatsappTarget: { id: 'g1', name: 'Group One' },
+      whatsappRiskAccepted: true,
+    }));
+    const { ctx } = makeChannelRouteCtx(home, {
+      products: [{ id: 'apple', name: 'Apple', stock: 5, unit: 'box' }],
+    });
+    return { home, ctx };
+  };
+
+  const first = makeHome();
+  try {
+    const app = makeChannelRouteApp();
+    installChannelPosting(app, first.ctx);
+    resetFake({ sendError: 'WhatsApp down' });
+    let tgCalls = 0;
+    await withFetch(async () => { tgCalls += 1; return jsonResponse({ ok: true, result: { message_id: 1 } }); }, async () => {
+      const r = await callChannelRoute(app, 'POST', '/api/channels/test', { body: {} });
+      assert.equal(r.status, 202);
+      const done = await waitChannelFile(path.join(first.home, 'channels.json'), (cfg) => cfg.status?.running === false && cfg.status?.finishedAt);
+      assert.ok(done);
+    });
+    const cfg = JSON.parse(fs.readFileSync(path.join(first.home, 'channels.json'), 'utf8'));
+    assert.equal(cfg.status.sent.telegram, 1);
+    assert.equal(cfg.status.failed.whatsapp, 1);
+    assert.equal(cfg.status.lastError, 'WhatsApp down');
+    assert.equal(tgCalls, 1);
+    assert.equal(globalThis.__wa.destroyed, 1);
+  } finally {
+    fs.rmSync(first.home, { recursive: true, force: true });
+  }
+
+  const second = makeHome();
+  try {
+    const app = makeChannelRouteApp();
+    installChannelPosting(app, second.ctx);
+    resetFake({});
+    let tgCalls = 0;
+    await withFetch(async () => {
+      tgCalls += 1;
+      return jsonResponse({ ok: false, description: 'Telegram down' });
+    }, async () => {
+      const r = await callChannelRoute(app, 'POST', '/api/channels/test', { body: {} });
+      assert.equal(r.status, 202);
+      const done = await waitChannelFile(path.join(second.home, 'channels.json'), (cfg) => cfg.status?.running === false && cfg.status?.finishedAt);
+      assert.ok(done);
+    });
+    const cfg = JSON.parse(fs.readFileSync(path.join(second.home, 'channels.json'), 'utf8'));
+    assert.equal(cfg.status.sent.whatsapp, 1);
+    assert.equal(cfg.status.failed.telegram, 1);
+    assert.equal(cfg.status.lastError, 'Telegram down');
+    assert.equal(tgCalls, 1, 'no automatic retry');
+    assert.equal(globalThis.__wa.sends.length, 1, 'WhatsApp attempted once');
+  } finally {
+    fs.rmSync(second.home, { recursive: true, force: true });
+  }
+});
+
+test('an over-long product is skipped without attempting either destination', async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-chan-skipall-'));
+  try {
+    fs.mkdirSync(path.join(home, 'whatsapp-profile'), { recursive: true });
+    fs.writeFileSync(path.join(home, 'channels.json'), JSON.stringify({
+      telegramToken: 'TG_TOKEN', telegramChannelId: '@c', telegramEnabled: true,
+      whatsappEnabled: true, whatsappLinked: true, whatsappTarget: { id: 'g1', name: 'Group One' },
+      whatsappRiskAccepted: true,
+    }));
+    const { ctx, errors } = makeChannelRouteCtx(home, {
+      products: [{ id: 'long', name: 'Long', stock: 1, unit: 'u'.repeat(4100) }],
+    });
+    const app = makeChannelRouteApp();
+    installChannelPosting(app, ctx);
+    resetFake({});
+    let tgCalls = 0;
+    await withFetch(async () => { tgCalls += 1; return jsonResponse({ ok: true, result: {} }); }, async () => {
+      const r = await callChannelRoute(app, 'POST', '/api/channels/test', { body: {} });
+      assert.equal(r.status, 202);
+      const done = await waitChannelFile(path.join(home, 'channels.json'), (cfg) => cfg.status?.running === false && cfg.status?.finishedAt);
+      assert.ok(done);
+    });
+    const cfg = JSON.parse(fs.readFileSync(path.join(home, 'channels.json'), 'utf8'));
+    assert.deepEqual(cfg.status.skipped, ['Long']);
+    assert.equal(cfg.status.sent.telegram, 0);
+    assert.equal(cfg.status.sent.whatsapp, 0);
+    assert.equal(tgCalls, 0);
+    assert.equal(globalThis.__wa.sends.length, 0);
+    assert.equal(globalThis.__wa.destroyed, 0);
+    assert.ok(errors.some((e) => /Skipped product "Long"/.test(e)));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
   }
 });

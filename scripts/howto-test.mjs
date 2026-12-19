@@ -45,7 +45,7 @@ const first = (q) => matchHowTo(q)[0]?.q;
 const expect = [
   ['credit note', 'How do I make a credit note?'],
   ['how do i add my logo', 'How do I add my logo?'],
-  ['pair phone', 'How do I pair my phone?'],
+  ['pair phone', 'How do I pair another device?'],
   ['change invoice number', 'How do I change the invoice number?'],
   ['gstr1', 'How do I file GSTR-1?'],
   ['part payment', 'How do I record a part payment?'],

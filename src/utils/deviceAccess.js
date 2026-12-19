@@ -1,4 +1,4 @@
-// v1.10.85 - use the app from a phone or tablet on the same Wi-Fi.
+// v1.10.85 - use the app from another device (phone, tablet or computer) on the same Wi-Fi or local network.
 //
 // Off by default. When it is on, the server ALSO listens on the local network
 // over HTTPS (its own self-signed certificate, selfSignedCert.js), and every
@@ -10,13 +10,13 @@
 //
 // Standalone on purpose (Node built-ins only): server.js imports it and the
 // release ZIP ships it (build-release-zip.mjs). Unit tests:
-// scripts/phone-access-test.mjs; with real servers: phone-access-server-test.mjs.
+// scripts/device-access-test.mjs; with real servers: device-access-server-test.mjs.
 import crypto from 'crypto';
 import os from 'os';
 
 // __Host-: the browser accepts it only over HTTPS, for this exact address, path /.
 export const DEVICE_COOKIE = '__Host-vbill_device';
-export const DEFAULT_PHONE_PORT = 47443;
+export const DEFAULT_DEVICE_PORT = 47443;
 export const PAIR_CODE_TTL_MS = 10 * 60 * 1000;
 // Chrome keeps a cookie at most 400 days; a device that is used is seen again
 // long before that (the cookie is not renewed: Remove on the PC is the way out).
@@ -111,13 +111,13 @@ export function deviceLabel(ua) {
   return browser ? `${what} - ${browser}` : what;
 }
 
-// A name typed on the phone: plain text, one line, 60 characters.
+// A name typed on the device: plain text, one line, 60 characters.
 // eslint-disable-next-line no-control-regex -- stripping control characters is the point
 export const cleanDeviceName = (name, ua) => String(name || '').replace(/[\x00-\x1f\x7f<>]/g, '').trim().slice(0, 60) || deviceLabel(ua);
 
 // ---- wrong tries --------------------------------------------------------------
 // Five wrong PINs in a row -> wait 30 seconds before the next try (the PC's
-// lock screen and pairing share one counter, so a phone cannot get more tries).
+// lock screen and pairing share one counter, so a device cannot get more tries).
 // v1.10.85 (review) - each lockout in a row waits twice as long as the one
 // before (30 s, 1 min, 2 min ... at most 15 min), so guessing a 6-digit PIN
 // cannot go on at ten tries a minute. A right PIN starts again from 30 s.
@@ -169,11 +169,11 @@ export function createPairing({ ttlMs = PAIR_CODE_TTL_MS, maxWrong = 5, now = Da
   };
 }
 
-// ---- what a paired phone may not do ------------------------------------------
+// ---- what a paired device may not do -----------------------------------------
 // Things that act on the PC itself (open folders, run the update / move /
 // remove scripts, restart it, choose a backup folder on its disks) and turning
-// phone access itself on or off: only on the PC. On a server with no screen
-// (Docker, VBILL_PHONE_ACCESS=1) a paired device manages the paired devices.
+// device access itself on or off: only on the PC. On a server with no screen
+// (Docker, VBILL_DEVICE_ACCESS=1) a paired device manages the paired devices.
 export function isPcOnly(req, { headless = false } = {}) {
   // Express matches routes ignoring case and a trailing slash (and the path
   // may be %-encoded), so compare the same way: /API/Control-Panel/x/ is PC-only too.
@@ -184,7 +184,8 @@ export function isPcOnly(req, { headless = false } = {}) {
   if (p.startsWith('/api/channels')) return true;
   if (p === '/api/backup-folder' && req.method !== 'GET') return true;
   if (p === '/api/phone-access' && req.method !== 'GET') return true;
-  // Changing or removing the PIN locks the PC's owner out / turns phone access
+  if (p === '/api/device-access' && req.method !== 'GET') return true;
+  // Changing or removing the PIN locks the PC's owner out / turns device access
   // off: on the PC (on a server with no screen, the only way is a paired device).
   if (p === '/api/lock/set') return !headless;
   // v1.10.85 (review) - whole-books actions stay on the PC: a backup out or in,
@@ -195,6 +196,7 @@ export function isPcOnly(req, { headless = false } = {}) {
   if (p === '/api/period-lock' && req.method !== 'GET') return !headless;
   if (/^\/api\/profiles\/[^/]+\/hide-pin$/.test(p)) return !headless;
   if (p.startsWith('/api/phone-access')) return !headless;
+  if (p.startsWith('/api/device-access')) return !headless;
   return false;
 }
 
@@ -212,8 +214,8 @@ const refuse = (res, status, code, error) => {
 // The first middleware of the app. Requests on the 127.0.0.1 listener (plain
 // HTTP) go on unchanged; requests on the network listener (HTTPS) pass only
 // with every check above. deviceFor(token) returns the paired device or null.
-export function createPhoneGate({ isOn, deviceFor, names = () => [], headless = false }) {
-  return function phoneGate(req, res, next) {
+export function createDeviceGate({ isOn, deviceFor, names = () => [], headless = false }) {
+  return function deviceGate(req, res, next) {
     const socket = req.socket || {};
     if (!socket.encrypted) {
       // The PC's own listener is bound to 127.0.0.1; anything else is a mistake.
@@ -221,7 +223,7 @@ export function createPhoneGate({ isOn, deviceFor, names = () => [], headless = 
       req.fromPc = true;
       return next();
     }
-    if (!isOn()) return refuse(res, 403, 'phone-access-off', 'Phone access is turned off on the PC');
+    if (!isOn()) return refuse(res, 403, 'device-access-off', 'Device access is turned off on the PC');
     const ip = socket.remoteAddress;
     if (!isPrivateIp(ip) && !isLoopbackIp(ip)) return refuse(res, 403, 'not-local-network', 'Only devices on the same Wi-Fi can open the app');
     if (!hostAllowed(req.headers.host, names())) return refuse(res, 403, 'bad-host', 'Open the app with the address shown on the PC');
@@ -249,16 +251,16 @@ export function createPhoneGate({ isOn, deviceFor, names = () => [], headless = 
   };
 }
 
-// v1.10.86 - the guide page's port: the phone port + 1, or 0 (no guide page,
+// v1.10.86 - the guide page's port: the device port + 1, or 0 (no guide page,
 // the QR code goes straight to HTTPS) when that would take the app's own port
 // or a port of its start-up range (47371-47420: it moves up when one is busy).
 export const APP_PORT_RANGE = [47371, 47420];
-export function guidePortFor(phonePort, appPort, ranges = [APP_PORT_RANGE]) {
-  const p = phonePort < 65535 ? phonePort + 1 : phonePort - 1;
+export function guidePortFor(devicePort, appPort, ranges = [APP_PORT_RANGE]) {
+  const p = devicePort < 65535 ? devicePort + 1 : devicePort - 1;
   if (p === appPort || ranges.some(([lo, hi]) => p >= lo && p <= hi)) return 0;
   return p;
 }
 
 // The short form of the certificate's SHA-256 fingerprint shown on the PC and
-// on the phone: the first 8 bytes, as phone browsers print them.
+// on the device: the first 8 bytes, as device browsers print them.
 export const shortFingerprint = (fingerprint256) => String(fingerprint256 || '').split(':').slice(0, 8).join(' ');

@@ -1,6 +1,7 @@
-// v1.10.85 - phone / tablet access with real servers: a copy of server.js in
+// v1.10.85 - another-device access with real servers: a copy of server.js in
 // a throw-away folder, its books in another (VBILL_HOME), on test ports
-// 47466-47469, called over HTTPS at this PC's own LAN address like a phone.
+// 47466-47469, called over HTTPS at this PC's own LAN address like a phone,
+// tablet or computer.
 //   1. off by default: nothing on the network port; switching on needs a PIN;
 //   2. on: HTTPS with the PC's certificate; unpaired = refused (401 / pairing
 //      page); wrong Host or Origin refused;
@@ -8,10 +9,12 @@
 //      the code works once; the token works; the PC-only parts stay PC-only;
 //   4. Remove revokes at once; switch off = connection refused;
 //   5. the key and devices never go into a backup; only the token's hash is kept;
-//   6. a server with no screen (Docker: VBILL_PHONE_ACCESS=1 + VBILL_PIN) prints
-//      a pairing code in its log, and VBILL_ALLOW_UNSAFE_LAN opens nothing.
+//   6. a server with no screen (Docker: VBILL_DEVICE_ACCESS=1 + VBILL_PIN)
+//      prints a pairing code in its log, and VBILL_ALLOW_UNSAFE_LAN opens nothing;
+//   7. old VBILL_PHONE_* env vars and /api/phone-access routes still work, and
+//      data/phone-access moves to data/device-access on start.
 //
-// Run: `node scripts/phone-access-server-test.mjs`
+// Run: `node scripts/device-access-server-test.mjs`
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -20,7 +23,7 @@ import http from 'http';
 import net from 'net';
 import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
-import { lanAddresses } from '../src/utils/phoneAccess.js';
+import { lanAddresses } from '../src/utils/deviceAccess.js';
 
 const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
 const PORT = 47466, PHONE = 47467, NAS_PORT = 47468, NAS_PHONE = 47469;
@@ -34,7 +37,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const LAN = lanAddresses()[0];
 if (!LAN) {
   // A machine with no network card (some CI runners): the unit tests still ran.
-  console.log('phone-access-server: SKIPPED - this machine has no local network address to test with');
+  console.log('device-access-server: SKIPPED - this machine has no local network address to test with');
   process.exit(0);
 }
 
@@ -51,7 +54,7 @@ function start(books, port, env = {}) {
   fs.mkdirSync(path.join(books, 'data'), { recursive: true });
   fs.writeFileSync(path.join(books, 'data', 'port.txt'), String(port));
   const child = spawn(process.execPath, [path.join(APP, 'server.js')], {
-    cwd: APP, env: { ...process.env, VBILL_HOME: books, VBILL_PHONE_ACCESS: '', VBILL_PIN: '', VBILL_ALLOW_UNSAFE_LAN: '', ...env }, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: APP, env: { ...process.env, VBILL_HOME: books, VBILL_DEVICE_ACCESS: '', VBILL_PHONE_ACCESS: '', VBILL_DEVICE_PORT: '', VBILL_PHONE_PORT: '', VBILL_DEVICE_LISTEN: '', VBILL_PHONE_LISTEN: '', VBILL_DEVICE_HOSTS: '', VBILL_PHONE_HOSTS: '', VBILL_PIN: '', VBILL_ALLOW_UNSAFE_LAN: '', ...env }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.out = '';
   child.stdout.on('data', (d) => { child.out += d; });
@@ -110,21 +113,23 @@ function guideReq(port, method, url, { host } = {}) {
 try {
   // ---- 1. off by default ----
   const BOOKS = path.join(T, 'books');
-  const a = start(BOOKS, PORT, { VBILL_PHONE_PORT: String(PHONE) });
+  const a = start(BOOKS, PORT, { VBILL_DEVICE_PORT: String(PHONE), VBILL_DEVICE_LISTEN: '0.0.0.0' });
   ok(await until(async () => (await pc(PORT, 'GET', '/api/version').catch(() => ({}))).status === 200, 45000), 'server starts on the test books', 'exit=' + a.exitCode + ' ' + a.out);
-  let st = (await pc(PORT, 'GET', '/api/phone-access')).json;
+  let st = (await pc(PORT, 'GET', '/api/device-access')).json;
   ok(st && st.enabled === false && st.listening === false && st.pinSet === false && st.devices.length === 0, 'off by default, no PIN, no devices', JSON.stringify(st));
   ok((await phoneReq(PHONE, 'GET', '/api/bills')).error === 'ECONNREFUSED', 'off: nothing answers on the network port');
   ok((await phoneReq(PORT, 'GET', '/api/bills')).error === 'ECONNREFUSED', 'the PC port is not reachable from the network either');
   ok((await guideReq(GUIDE, 'GET', '/')).error === 'ECONNREFUSED', 'off: no guide page either');
-  const noPin = await pc(PORT, 'POST', '/api/phone-access', { enabled: true });
+  const noPin = await pc(PORT, 'POST', '/api/device-access', { enabled: true });
   ok(noPin.status === 409 && noPin.json?.code === 'pin-needed', 'cannot switch on without a PIN', JSON.stringify(noPin));
 
   // ---- 2. on ----
   ok((await pc(PORT, 'POST', '/api/lock/set', { pin: PIN })).status === 200, 'PIN set');
-  await pc(PORT, 'POST', '/api/phone-access', { enabled: true });
-  ok(await until(async () => (await pc(PORT, 'GET', '/api/phone-access')).json?.listening, 10000), 'switched on: listening', a.out);
-  st = (await pc(PORT, 'GET', '/api/phone-access')).json;
+  await pc(PORT, 'POST', '/api/device-access', { enabled: true });
+  ok(await until(async () => (await pc(PORT, 'GET', '/api/device-access')).json?.listening, 10000), 'switched on: listening', a.out);
+  st = (await pc(PORT, 'GET', '/api/device-access')).json;
+  const legacySt = (await pc(PORT, 'GET', '/api/phone-access')).json;
+  ok(JSON.stringify(legacySt) === JSON.stringify(st), 'legacy GET /api/phone-access returns the same status as the new route');
   ok(st.urls.includes(`https://${LAN}:${PHONE}`) && /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(st.fingerprint), 'status lists this PC\'s address and the certificate fingerprint', JSON.stringify(st));
   const home = `https://${LAN}:${PHONE}`;
   const unpaired = await phoneReq(PHONE, 'GET', '/api/bills');
@@ -172,7 +177,9 @@ try {
   // ---- 3. pairing ----
   const noCode = await phoneReq(PHONE, 'POST', '/api/pair', { origin: home, body: { code: 'AAAAAAAA', pin: PIN } });
   ok(noCode.status === 403 && noCode.json?.code === 'pairing-code', 'right PIN but no valid code: refused', JSON.stringify(noCode));
-  const codeRes = (await pc(PORT, 'POST', '/api/phone-access/pairing-code')).json;
+  const legacyCode = (await pc(PORT, 'POST', '/api/phone-access/pairing-code')).json;
+  ok(/^[A-Z2-9]{8}$/.test(legacyCode?.code || '') && legacyCode.urls.includes(`${home}/pair#code=${legacyCode.code}`), 'legacy POST /api/phone-access/pairing-code works like the new route', JSON.stringify(legacyCode));
+  const codeRes = (await pc(PORT, 'POST', '/api/device-access/pairing-code')).json;
   ok(/^[A-Z2-9]{8}$/.test(codeRes?.code) && codeRes.urls.includes(`${home}/pair#code=${codeRes.code}`) && codeRes.guideUrls.includes(`http://${LAN}:${GUIDE}/#code=${codeRes.code}`) && codeRes.expiresAt - Date.now() > 9 * 60000, 'PC shows a one-time code (10 minutes) in the QR link, after # (guide page first, HTTPS as the fallback)', JSON.stringify(codeRes));
   const crossSite = await phoneReq(PHONE, 'POST', '/api/pair', { origin: 'https://evil.example', body: { code: codeRes.code, pin: PIN } });
   ok(crossSite.status === 403 && crossSite.json?.code === 'cross-origin', 'pairing from another site refused');
@@ -198,37 +205,37 @@ try {
   ok(!('books' in ((await phoneReq(PHONE, 'GET', '/api/version', { cookie })).json || { books: 1 })), 'the books folder path is not told to a phone');
   ok((await phoneReq(PHONE, 'POST', '/api/clients', { cookie, body: { id: 'phonetest-x', name: 'x' } })).json?.code === 'cross-origin', 'paired, but a change without Origin: refused');
   ok((await phoneReq(PHONE, 'GET', '/api/control-panel/status', { cookie })).json?.code === 'pc-only', 'Control Panel stays PC-only');
-  ok((await phoneReq(PHONE, 'POST', '/api/phone-access', { cookie, origin: home, body: { enabled: false } })).json?.code === 'pc-only', 'a phone cannot switch phone access');
-  ok((await phoneReq(PHONE, 'POST', '/api/phone-access/pairing-code', { cookie, origin: home })).json?.code === 'pc-only', 'a phone cannot make pairing codes');
+  ok((await phoneReq(PHONE, 'POST', '/api/device-access', { cookie, origin: home, body: { enabled: false } })).json?.code === 'pc-only', 'a phone cannot switch device access');
+  ok((await phoneReq(PHONE, 'POST', '/api/device-access/pairing-code', { cookie, origin: home })).json?.code === 'pc-only', 'a phone cannot make pairing codes');
   ok((await phoneReq(PHONE, 'GET', '/api/pair/info', { cookie })).json?.paired === true, 'pairing page knows the phone is paired (goes to the app)');
 
   // ---- 5. on disk ----
   const dataDir = path.join(BOOKS, 'data');
-  const settings = JSON.parse(fs.readFileSync(path.join(dataDir, 'phone-access', 'settings.json'), 'utf8'));
+  const settings = JSON.parse(fs.readFileSync(path.join(dataDir, 'device-access', 'settings.json'), 'utf8'));
   const everything = fs.readdirSync(dataDir, { recursive: true }).filter((f) => fs.statSync(path.join(dataDir, String(f))).isFile())
     .map((f) => fs.readFileSync(path.join(dataDir, String(f)), 'utf8')).join('\n');
   ok(settings.devices.length === 1 && settings.devices[0].name === 'Test phone' && /^[0-9a-f]{64}$/.test(settings.devices[0].hash) && !everything.includes(token), 'only the token\'s hash is stored, nowhere the token');
-  ok(fs.existsSync(path.join(dataDir, 'phone-access', 'key.pem')), 'the private key is in data/phone-access');
+  ok(fs.existsSync(path.join(dataDir, 'device-access', 'key.pem')), 'the private key is in data/device-access');
   ok(await until(() => fs.existsSync(path.join(dataDir, 'backups')) && fs.readdirSync(path.join(dataDir, 'backups')).length > 0, 15000), 'daily backup made');
   const backupDir = path.join(dataDir, 'backups', fs.readdirSync(path.join(dataDir, 'backups')).find((n) => /^\d{4}-\d{2}-\d{2}$/.test(n)) || 'none');
-  ok(fs.existsSync(path.join(backupDir, 'clients')) && !fs.existsSync(path.join(backupDir, 'phone-access')), 'the backup has the books but not the key or the devices');
+  ok(fs.existsSync(path.join(backupDir, 'clients')) && !fs.existsSync(path.join(backupDir, 'device-access')) && !fs.existsSync(path.join(backupDir, 'phone-access')), 'the backup has the books but not the key or the devices');
   const exported = (await pc(PORT, 'GET', '/api/export')).json;
   ok(!JSON.stringify(exported).includes('BEGIN PRIVATE KEY') && !JSON.stringify(exported).includes(settings.devices[0].hash), 'Export has neither the key nor the devices');
 
   // ---- 4. Remove, then off ----
-  st = (await pc(PORT, 'GET', '/api/phone-access')).json;
+  st = (await pc(PORT, 'GET', '/api/device-access')).json;
   ok(st.devices.length === 1 && st.devices[0].name === 'Test phone' && !('hash' in st.devices[0]), 'PC lists the paired device (without its hash)');
   const keep = await phoneReq(PHONE, 'GET', '/api/bills', { cookie, keepAlive: true });
   ok(keep.status === 200, 'phone on a kept-open connection');
-  ok((await pc(PORT, 'DELETE', `/api/phone-access/devices/${st.devices[0].id}`)).status === 200, 'Remove on the PC');
+  ok((await pc(PORT, 'DELETE', `/api/device-access/devices/${st.devices[0].id}`)).status === 200, 'Remove on the PC');
   const revoked = await phoneReq(PHONE, 'GET', '/api/bills', { cookie, keepAlive: true });
   ok(revoked.status === 401, 'removed: the same phone is refused at once, even on its open connection', JSON.stringify(revoked));
 
-  const code2 = (await pc(PORT, 'POST', '/api/phone-access/pairing-code')).json.code;
+  const code2 = (await pc(PORT, 'POST', '/api/device-access/pairing-code')).json.code;
   const again = await phoneReq(PHONE, 'POST', '/api/pair', { origin: home, body: { code: code2, pin: PIN } });
   const cookie2 = String(again.headers?.['set-cookie'] || '').split(';')[0];
   ok(again.status === 200 && (await phoneReq(PHONE, 'GET', '/api/bills', { cookie: cookie2, keepAlive: true })).status === 200, 'paired again');
-  await pc(PORT, 'POST', '/api/phone-access', { enabled: false });
+  await pc(PORT, 'POST', '/api/device-access', { enabled: false });
   const afterOff = await phoneReq(PHONE, 'GET', '/api/bills', { cookie: cookie2, keepAlive: true });
   ok(afterOff.error && afterOff.status === undefined, 'switch off: the open connection is cut', JSON.stringify(afterOff));
   ok((await phoneReq(PHONE, 'GET', '/api/bills', { cookie: cookie2 })).error === 'ECONNREFUSED', 'switch off: connection refused');
@@ -236,10 +243,10 @@ try {
   ok((await pc(PORT, 'GET', '/api/bills')).status === 200, 'the PC itself works as before');
 
   // Removing the PIN turns phone access off too.
-  await pc(PORT, 'POST', '/api/phone-access', { enabled: true });
-  await until(async () => (await pc(PORT, 'GET', '/api/phone-access')).json?.listening, 10000);
+  await pc(PORT, 'POST', '/api/device-access', { enabled: true });
+  await until(async () => (await pc(PORT, 'GET', '/api/device-access')).json?.listening, 10000);
   await pc(PORT, 'POST', '/api/lock/set', { pin: null, currentPin: PIN });
-  st = (await pc(PORT, 'GET', '/api/phone-access')).json;
+  st = (await pc(PORT, 'GET', '/api/device-access')).json;
   ok(st.enabled === false && st.listening === false && (await phoneReq(PHONE, 'GET', '/pair')).error === 'ECONNREFUSED', 'removing the PIN turns phone access off', JSON.stringify(st));
   a.kill();
   await a.exited;
@@ -257,16 +264,34 @@ try {
   const nasPair = await phoneReq(NAS_PHONE, 'POST', '/api/pair', { origin: nasHome, body: { code: nasCode, pin: '24681357' } });
   const nasCookie = String(nasPair.headers?.['set-cookie'] || '').split(';')[0];
   ok(nasPair.status === 200 && nasCookie, 'NAS: paired with the code from the log and VBILL_PIN', JSON.stringify(nasPair));
-  ok((await phoneReq(NAS_PHONE, 'GET', '/api/phone-access', { cookie: nasCookie })).json?.devices?.[0]?.thisDevice === true, 'NAS: a paired device sees the device list');
-  ok((await phoneReq(NAS_PHONE, 'POST', '/api/phone-access', { cookie: nasCookie, origin: nasHome, body: { enabled: false } })).json?.code === 'pc-only', 'NAS: it cannot switch access off');
-  ok((await phoneReq(NAS_PHONE, 'POST', '/api/phone-access/pairing-code', { cookie: nasCookie, origin: nasHome })).json?.code?.length === 8, 'NAS: a paired device shows codes for more devices');
-  ok((await phoneReq(NAS_PHONE, 'GET', '/', { cookie: nasCookie, host: 'my-nas:8443' })).status !== 403, 'NAS: its name from VBILL_PHONE_HOSTS is accepted as Host');
+  ok((await phoneReq(NAS_PHONE, 'GET', '/api/device-access', { cookie: nasCookie })).json?.devices?.[0]?.thisDevice === true, 'NAS: a paired device sees the device list');
+  ok((await phoneReq(NAS_PHONE, 'POST', '/api/device-access', { cookie: nasCookie, origin: nasHome, body: { enabled: false } })).json?.code === 'pc-only', 'NAS: it cannot switch access off');
+  ok((await phoneReq(NAS_PHONE, 'POST', '/api/device-access/pairing-code', { cookie: nasCookie, origin: nasHome })).json?.code?.length === 8, 'NAS: a paired device shows codes for more devices');
+  ok((await phoneReq(NAS_PHONE, 'GET', '/', { cookie: nasCookie, host: 'my-nas:8443' })).status !== 403, 'NAS: its name from legacy VBILL_PHONE_HOSTS is accepted as Host');
   for (let i = 0; i < 5; i++) await phoneReq(NAS_PHONE, 'POST', '/api/lock/verify', { cookie: nasCookie, origin: nasHome, body: { pin: '99998888' } });
   const phoneWait = await phoneReq(NAS_PHONE, 'POST', '/api/lock/verify', { cookie: nasCookie, origin: nasHome, body: { pin: '24681357' } });
   const pcStill = await pc(NAS_PORT, 'POST', '/api/lock/verify', { pin: '24681357' });
   ok(phoneWait.status === 429 && pcStill.status === 200, 'five wrong PINs on a phone make the phones wait, not the PC itself', JSON.stringify({ phone: phoneWait.status, pc: pcStill.status }));
   n.kill();
   await n.exited;
+
+  // ---- 7. migration of the old data folder ----
+  const MIGRATE = path.join(T, 'migrate');
+  const oldDir = path.join(MIGRATE, 'data', 'phone-access');
+  fs.mkdirSync(oldDir, { recursive: true });
+  fs.writeFileSync(path.join(oldDir, 'settings.json'), JSON.stringify({ enabled: false, devices: [] }, null, 2));
+  fs.writeFileSync(path.join(oldDir, 'key.pem'), 'KEY');
+  fs.writeFileSync(path.join(oldDir, 'cert.pem'), 'CERT');
+  const m = start(MIGRATE, PORT, { VBILL_DEVICE_ACCESS: '0', VBILL_PHONE_ACCESS: '1', VBILL_DEVICE_PORT: String(PHONE), VBILL_PHONE_PORT: '47499', VBILL_DEVICE_LISTEN: '0.0.0.0' });
+  ok(await until(async () => (await pc(PORT, 'GET', '/api/version').catch(() => ({}))).status === 200, 45000), 'migration server starts', 'exit=' + m.exitCode + ' ' + m.out);
+  const newDir = path.join(MIGRATE, 'data', 'device-access');
+  const migratedFile = path.join(newDir, 'settings.json');
+  ok(fs.existsSync(migratedFile) && JSON.stringify(JSON.parse(fs.readFileSync(migratedFile, 'utf8'))) === JSON.stringify({ enabled: false, devices: [] }) && !fs.existsSync(oldDir), 'startup moves data/phone-access to data/device-access keeping its settings');
+  ok(fs.existsSync(path.join(newDir, 'key.pem')) && fs.existsSync(path.join(newDir, 'cert.pem')) && fs.readFileSync(path.join(newDir, 'key.pem'), 'utf8') === 'KEY' && fs.readFileSync(path.join(newDir, 'cert.pem'), 'utf8') === 'CERT', 'migration keeps the private key and certificate');
+  const mSt = (await pc(PORT, 'GET', '/api/device-access')).json;
+  ok(mSt?.headless === false && mSt?.port === PHONE, 'new VBILL_DEVICE_* env names win over legacy VBILL_PHONE_* when both are set', JSON.stringify({ headless: mSt?.headless, port: mSt?.port }));
+  m.kill();
+  await m.exited;
 } finally {
   for (const c of children) { try { c.kill(); } catch { /* gone */ } }
   agent.destroy();
@@ -274,5 +299,5 @@ try {
   fs.rmSync(T, { recursive: true, force: true });
 }
 
-console.log(`phone-access-server: ${passed} passed, ${failed} failed`);
+console.log(`device-access-server: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

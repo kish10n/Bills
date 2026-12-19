@@ -40,7 +40,7 @@ test('bill stock is checked and written atomically with the bill', async (t) => 
   fs.writeFileSync(path.join(books, 'data/port.txt'), String(PORT));
 
   const child = spawn(process.execPath, [path.join(app, 'server.js')], {
-    cwd: app, env: { ...process.env, VBILL_HOME: books, VBILL_PHONE_ACCESS: '', VBILL_PIN: '' },
+    cwd: app, env: { ...process.env, VBILL_HOME: books, VBILL_DEVICE_ACCESS: '', VBILL_PHONE_ACCESS: '', VBILL_PIN: '' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let output = '';

@@ -15,6 +15,7 @@
 - [x] Rename to V-Bill and credit "Developed by Codegravy Infotech" — visible app strings, Google Drive default folder, credit lines, docs preview and docs theme key.
 - [x] Change the app logo (favicon, app icons, docs icon and desktop icon).
 - [x] Show "Save it to Products" again under an invoice line whose item is not in Products; the link no longer appears.
+- [x] Run on a spare PC as the always-on host, with the books kept locally — "Use on another device" over HTTPS, a host setup checklist, and a host guide.
 - [x] Per-product history: click a product's row in the Products list to see its sales and purchase bills (date, party, bill no., qty, rate, amount) with totals.
 
 ## Now
@@ -32,9 +33,14 @@
 - [ ] Dispatcher screen limited to customer name, address, quantity, product name, phone, transporter and vehicle number.
 - [ ] Changing a price on an invoice needs an owner permission (waits for roles).
 - [ ] Telegram bot posting current stock to a channel. And Whatsapp community chennel update. 
-- [ ] Run on a spare PC as the always-on host, with the books kept locally.
 
 
 ## New
 more tests, cover the edge cases, negative testing,etc.
 data are curcial thus data storage is also curcial
+- [ ] Bug: stock channel schedule validation accepts non-number `intervalHours` such as `true` or `[2]` because it uses `Number()` coercion; these should be rejected as not whole numbers.
+- [ ] Bug: stock channel due-slot math returns the oldest missed slot across a long gap, so slots missed while the PC slept are caught up one tick at a time instead of skipped.
+- [ ] Bug: `getBillOverpayment` crashes on a null payment entry (`p.mode`), so one damaged payment in saved data breaks client credit on the invoice screen.
+- [ ] Bug: `restorePrefs` skips a business's own per-key copy when the plain key is absent from `local-prefs.json`, so copy-only business settings are lost after browser storage is cleared or restored.
+- [ ] Bug: `uploadPDF` assumes every Drive error response is JSON, so a non-JSON gateway error throws a `SyntaxError` instead of the readable `Upload failed` message.
+- [ ] Bug: backup delete/restore date validation only checks month/day ranges, so impossible calendar dates like `2026-02-31` pass and a planted folder with that name can be deleted or restored.

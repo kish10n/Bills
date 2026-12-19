@@ -8,7 +8,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { sanitizePdfName, isPdfBytes, cleanShareTmp, clipboardCommand, PDF_CLIP_MAX } from '../src/utils/pdfClipboard.js';
-import { isPcOnly } from '../src/utils/phoneAccess.js';
+import { isPcOnly } from '../src/utils/deviceAccess.js';
 import { sendPdfOnWhatsApp } from '../src/utils/share.js';
 
 let passed = 0, failed = 0;

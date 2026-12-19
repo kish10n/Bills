@@ -8,4 +8,4 @@ An earlier version of this page described hosting the app on Railway, Render, Fl
 
 The full answer, with what to do instead, is in the guide: [Can I put it online?](https://github.com/kish10n/Bills/security.html#host-online)
 
-**Planned:** using the app from a phone or tablet on the **same Wi-Fi** as your computer, with a PIN that the app's server checks (update on Saturday 7 November 2026). Online use may come later, only after the app has a proper login of its own. This page will say so when it does.
+**Planned:** using the app from another device (phone, tablet or computer) on the **same Wi-Fi** as your computer, with a PIN that the app's server checks (update on Saturday 7 November 2026). Online use may come later, only after the app has a proper login of its own. This page will say so when it does.

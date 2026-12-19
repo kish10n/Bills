@@ -174,6 +174,22 @@ ${which}
 <p>The one line can also be pasted into an open PowerShell window. To install into another folder, set it first: <code>$env:VBILL_DIR = 'D:\\Apps\\V-Bill'</code>. If that folder already has the app, it is updated in place.</p>
 </section>
 
+<section id="host">
+<h2>Run on a spare PC as the always-on host</h2>
+<p>A spare Windows 10 or 11 PC can stay on as the V-Bill host with the books kept locally on it. Phones, tablets and other computers on the same Wi-Fi or shop network open the app over HTTPS; the host PC runs the app and its server and stays on while you use the app from other devices.</p>
+<ol class="steps">
+  <li><strong>Move your books (or start fresh)</strong>On the old PC, click ${ui('Create Backup')} under ${ui('Settings')} → ${ui('Data &amp; Backups')} → ${ui('Backups')} → <b>Backup file (ZIP)</b>. Install V-Bill on the host, open ${ui('Settings')} → ${ui('Data &amp; Backups')}, click ${ui('Choose Backup ZIP')} under <b>Restore Backup</b> and pick the file (<a href="backup.html#move-pc">moving to a new computer</a>). If this is a brand-new shop, skip the restore and start fresh.</li>
+  <li><strong>Install and let it start with Windows</strong>Run the Setup program on the host and tick <b>Open V-Bill when Windows starts</b> so the app returns after a power cut once someone signs in to Windows. There is no auto sign-in: sign in on the host PC with its Windows password after a power cut, and V-Bill starts again.</li>
+  <li><strong>Connect the network</strong>Connect the host and the other devices to the same Wi-Fi or shop network. On the first run, answer the Windows Firewall question with <b>Private networks</b>. Optionally ask whoever manages your router to reserve a fixed address for the host; if its address changes, pair the devices again (<a href="devices.html#cannot-connect">cannot connect</a>).</li>
+  <li><strong>Turn on access on the host</strong>In ${ui('Settings')} → ${ui('Privacy &amp; Security')}, set a PIN in <b>App lock</b>, then open <b>Use on another device</b> and follow the numbered steps: <b>Set a PIN</b>, <b>Turn on device access</b>, <b>Show pairing code</b> or <b>Copy pairing link</b>, then <b>Pair a device</b>. Each pairing code works once for 10 minutes; pair each device separately; <b>Remove</b> cuts one device off at once.</li>
+  <li><strong>Use it from another computer</strong>On a computer, open the copied pairing link in that computer's browser, or type <code>https://&lt;host-address&gt;:47443</code>, accept the certificate warning once, compare the security code and type the PIN. On a phone or tablet, scan the QR code instead. The whole app works, except App &amp; updates, backup ZIPs, choosing a backup folder and device access itself: those are done on the host.</li>
+  <li><strong>Take care of the host</strong>Set Windows power settings so the host never sleeps while plugged in, protect it with a Windows password and the app PIN, and update it from the host (in-app <b>Update</b> or the Setup program; your books and pairings stay). Keep off-host backups: use ${ui('Create Backup')} to a pen drive or a Google Drive folder and set the backup folder in ${ui('Settings')} (<a href="backup.html#backup-zip">backup file (ZIP)</a> and <a href="backup.html#move-pc">moving to a new computer</a>). If the host dies, restore the backup on a new PC and pair your devices again.</li>
+  <li><strong>Keep it on your own network</strong>Device access answers your own network only. Never forward port 47443 on the router and never expose the app to the internet. The pairing, PIN and HTTPS rules are the same as on any other PC.</li>
+  <li><strong>Use the same steps on Ubuntu or a NAS</strong>The Ubuntu host uses the same steps with <a href="install-linux.html">the Linux install</a> and the <b>Use on another device</b> card. For Docker on a NAS or home server, see <a href="install-linux.html#nas-docker">Docker</a> and start the container with <code>VBILL_DEVICE_ACCESS=1</code>.</li>
+</ol>
+<p>These host-care steps are guidance only: the app does not check sleep, Windows updates or backup age for you.</p>
+</section>
+
 <section id="uninstall">
 <h2>Removing the app</h2>
 <p><strong>Back up your data first</strong> if you may want it again. See <a href="backup.html#export-import">Export everything to one file</a>.</p>
@@ -342,14 +358,14 @@ ${which}
 <section id="nas-docker">
 <h2>On a NAS or home server: Docker</h2>
 <p>For a Synology, QNAP, TrueNAS or any machine with Docker. The app runs in a container; your books are kept in a Docker volume.</p>
-<p>A NAS has no screen, so you open the app from your phones, tablets and PCs on the same network, the same safe way as <a href="phone.html">using it on a phone</a>: every device is <b>paired once</b> with a one-time code and the app's PIN, and the connection is encrypted (HTTPS). Nobody on your network gets in without pairing.</p>
+<p>A NAS has no screen, so you open the app from your phones, tablets and PCs on the same network, the same safe way as <a href="devices.html">using it on another device</a>: every device is <b>paired once</b> with a one-time code and the app's PIN, and the connection is encrypted (HTTPS). Nobody on your network gets in without pairing.</p>
 <ol class="steps">
   <li><strong>Get docker-compose.yml</strong>Download it from the <a href="${RELEASES}">latest release</a> into a folder on the NAS.</li>
-  <li><strong>Choose your PIN</strong>Open the file and replace <code>CHANGE-ME</code> in <code>VBILL_PIN: "CHANGE-ME"</code> with a PIN of 6 or 8 digits. In <code>VBILL_PHONE_HOSTS</code>, put the NAS's address as you will type it, for example <code>"192.168.1.50"</code>.</li>
+  <li><strong>Choose your PIN</strong>Open the file and replace <code>CHANGE-ME</code> in <code>VBILL_PIN: "CHANGE-ME"</code> with a PIN of 6 or 8 digits. In <code>VBILL_DEVICE_HOSTS</code>, put the NAS's address as you will type it, for example <code>"192.168.1.50"</code>.</li>
   <li><strong>Start it</strong>In that folder: <code>docker compose up -d</code></li>
-  <li><strong>Get the pairing link</strong><code>docker logs v-bill</code> shows a line <i>Pair your first phone, tablet or PC: open https://192.168.1.50:47443/pair#code=...</i>. The code works for 10 minutes; a new one is printed after that, until the first device is paired.</li>
-  <li><strong>Pair the first device</strong>Open that link on the phone or PC. The browser warns <i>Your connection is not private</i> once: see <a href="phone.html#certificate-warning">why, and how to check it</a>. Type the PIN and tap ${ui('Pair this device')}.</li>
-  <li><strong>More devices</strong>On a paired device: ${ui('Settings')} → ${ui('Privacy &amp; Security')} → <b>Use on phone or tablet</b> → ${ui('Pair a phone or tablet')}, and scan the QR code. Remove a device there too.</li>
+  <li><strong>Get the pairing link</strong><code>docker logs v-bill</code> shows a line <i>Pair your first device: open https://192.168.1.50:47443/pair#code=...</i>. The code works for 10 minutes; a new one is printed after that, until the first device is paired.</li>
+  <li><strong>Pair the first device</strong>Open that link on the phone or PC. The browser warns <i>Your connection is not private</i> once: see <a href="devices.html#certificate-warning">why, and how to check it</a>. Type the PIN and tap ${ui('Pair this device')}.</li>
+  <li><strong>More devices</strong>On a paired device: ${ui('Settings')} → ${ui('Privacy &amp; Security')} → <b>Use on another device</b> → ${ui('Pair a device')}, and scan the QR code. Remove a device there too.</li>
 </ol>
 <p><b>Docker Desktop on a Windows or Mac PC:</b> the same steps work. Start it with <code>docker compose up -d</code> in the folder with <code>docker-compose.yml</code>, <b>not</b> with Docker Desktop's Run button (that skips the port and the PIN, so the app cannot be opened). Then open <code>https://127.0.0.1:47443/pair</code> on that PC: <b>https</b>, not http, and not <code>http://localhost:47371</code> (that address works only inside the container). <code>docker logs v-bill</code> says what is missing if it does not open.</p>
 <p>After the first start you can delete the <code>VBILL_PIN</code> line: the PIN is kept with the books (change it in ${ui('App lock')}). <b>Never forward port 47443 on your router</b>: the app is for your own network, not the internet. To update: put the new version number in the <code>image:</code> line and run <code>docker compose up -d</code> again; the books stay in the volume, and paired devices stay paired. The container runs as an ordinary user, never as root.</p>
@@ -419,7 +435,7 @@ ${which}
 cd V-Bill
 bash "_system/start-unix.sh"</code></pre>
 <p>The ZIP carries the app's packages, so there is no <code>npm install</code>; any Node.js 18 or newer runs it.</p>
-<p>The app listens on <code>127.0.0.1:47371</code> only. For phones and other PCs, turn on <a href="phone.html">phone and tablet access</a> (pairing, PIN and HTTPS on port 47443); on a server with no screen, start it with <code>VBILL_PHONE_ACCESS=1</code> and <code>VBILL_PIN=&lt;6 or 8 digits&gt;</code> and pair the first device with the code it prints, as in <a href="#nas-docker">Docker</a>. Updating from inside the app needs <code>unzip</code> or python3.</p>
+<p>The app listens on <code>127.0.0.1:47371</code> only. For phones, tablets and other computers, turn on <a href="devices.html">device access</a> (pairing, PIN and HTTPS on port 47443); on a server with no screen, start it with <code>VBILL_DEVICE_ACCESS=1</code> and <code>VBILL_PIN=&lt;6 or 8 digits&gt;</code> and pair the first device with the code it prints, as in <a href="#nas-docker">Docker</a>. The older names <code>VBILL_PHONE_ACCESS</code> and <code>VBILL_PHONE_HOSTS</code> are still accepted. Updating from inside the app needs <code>unzip</code> or python3.</p>
 </section>
 `,
 },

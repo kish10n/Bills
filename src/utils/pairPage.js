@@ -1,5 +1,5 @@
-// v1.10.85 - the page a phone sees before it is paired (GET /pair on the
-// network listener, see phoneAccess.js). One self-contained page: the app's
+// v1.10.85 - the page a device sees before it is paired (GET /pair on the
+// network listener, see deviceAccess.js). One self-contained page: the app's
 // own files are only served to paired devices. Its script runs under a
 // per-response nonce (Content-Security-Policy set by server.js).
 //
@@ -14,7 +14,7 @@ export const pairPageCsp = (nonce) =>
   `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
 // v1.10.86 - the guide page: what a phone opens first when it scans the QR
-// code (plain HTTP on the phone port + 1, server.js startGuideListener). It
+// code (plain HTTP on the device port + 1, server.js startGuideListener). It
 // says what the browser's "not private" warning will look like and where to
 // tap, then Continue goes to the HTTPS pairing page. It is the only thing on
 // that port: no API, no cookies, no app files, no data. The pairing code is
@@ -71,11 +71,12 @@ export function guidePageHtml({ fingerprint, address, pairUrl, nonce }) {
   @media (max-width: 360px) { .row { flex-direction: column; align-items: flex-start; } }
 </style>
 </head><body><main>
-<h1>Connect this phone to your PC</h1>
+<h1>Connect this device to your PC</h1>
 <section>
-<p>After you tap <b>Continue</b>, your phone will say <b>"Your connection is not private"</b> (or <b>"This connection is not private"</b>).</p>
+<p>After you tap <b>Continue</b>, your phone or computer's browser will say <b>"Your connection is not private"</b> (or <b>"This connection is not private"</b>).</p>
 <p class="ok">This is your own PC. It is safe to go on.</p>
-<p class="muted">The app on your PC uses its own security certificate. Phones do not know it, so they warn once. You see this only the first time.</p>
+<p class="muted">The app on your PC uses its own security certificate. Devices do not know it, so they warn once. You see this only the first time.</p>
+<p class="muted">On a computer: click <b>Advanced</b>, then <b>Proceed</b> (Chrome or Edge), or <b>Show Details</b>, then <b>visit this website</b> (Firefox or Safari).</p>
 </section>
 <section>
 <h2>Android (Chrome)</h2>
@@ -137,7 +138,7 @@ export function pairPageHtml({ fingerprint, nonce }) {
 </style>
 </head><body><main>
 <h1>Pair this device</h1>
-<p class="muted">V-Bill on your PC. This phone or tablet must be on the same Wi-Fi as the PC.</p>
+<p class="muted">V-Bill on your PC. This device must be on the same Wi-Fi or network as the PC.</p>
 
 <p><strong>1. Check the security code.</strong> The PC shows a security code next to the QR code. This is the code of the certificate this page came with:</p>
 <p class="fp" id="fp">${esc(fingerprint)}</p>
@@ -157,7 +158,7 @@ export function pairPageHtml({ fingerprint, nonce }) {
   <button id="go" type="submit" title="Connect this device to the app on your PC">Pair this device</button>
   <p class="err" id="err" role="alert"></p>
 </form>
-<p class="muted">Not your PC's app? Close this page. The PC can remove a paired device at any time: Settings, Privacy &amp; Security, Use on phone or tablet.</p>
+<p class="muted">Not your PC's app? Close this page. The PC can remove a paired device at any time: Settings, Privacy &amp; Security, Use on another device.</p>
 </main>
 <script nonce="${esc(nonce)}">
 (function () {
@@ -184,7 +185,7 @@ export function pairPageHtml({ fingerprint, nonce }) {
       .then(function (x) {
         // v1.10.86 - the PIN was just checked by the PC: the app opens without
         // asking it again in this tab (AppLock.jsx reads the same key). A new
-        // session on the phone asks for it as usual.
+        // session on the device asks for it as usual.
         if (x.s === 200) { try { sessionStorage.setItem('${UNLOCKED_SESSION_KEY}', '1'); } catch (err) { /* storage blocked */ } location.replace('/'); return; }
         $('pin').value = '';
         $('err').textContent = x.j.code === 'wrong-pin' ? ('Wrong PIN.' + (x.j.triesLeft ? ' ' + x.j.triesLeft + ' tries left.' : ''))

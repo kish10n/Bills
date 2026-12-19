@@ -4787,9 +4787,18 @@ html[data-show-focus] .main-content a:not(.btn):not(.icon-btn):not(.topbar-btn) 
 html[data-bigger] .gear-panel .page-bar-btn { width: 100%; height: auto; min-height: 44px; font-size: 0.95rem; }
 @media (max-width: 768px) { .gear-panel { position: fixed; top: 56px; right: 8px; max-height: calc(100vh / var(--ui-zoom, 1) - 70px); } }
 
-/* v1.10.88 - the pairing window (PhoneAccessSettings.jsx PairPanel): the QR
+/* v1.10.88 - the pairing window (DeviceAccessSettings.jsx PairPanel): the QR
    code with its expiry, refresh and address in one column, the steps and the
    two codes beside it, the safety note across the foot. One column on a phone. */
+.device-setup-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; counter-reset: device-step; }
+.device-setup-steps li { counter-increment: device-step; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.65rem; padding: 0.55rem 0.75rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-secondary); font-size: 0.85rem; }
+.device-setup-steps li::before { content: counter(device-step); width: 1.35rem; height: 1.35rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; background: var(--bg-tertiary); color: var(--text-secondary); flex-shrink: 0; }
+.device-setup-steps li.is-done { border-color: var(--success); }
+.device-setup-steps li.is-done::before { content: '\2713'; background: var(--success); color: #fff; }
+.device-setup-step-title { font-weight: 600; }
+.device-setup-steps li.is-done .device-setup-step-title { color: var(--text-secondary); }
+.device-setup-done { margin-left: auto; font-size: 0.75rem; color: var(--success); font-weight: 600; }
+.device-setup-step-text { flex-basis: 100%; color: var(--text-secondary); line-height: 1.5; }
 .phone-pair { display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 1rem 1.5rem; align-items: start; font-size: 0.88rem; }
 .phone-pair-qr { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; text-align: center; }
 .phone-pair-qrbox { background: #fff; padding: 8px; border-radius: 10px; line-height: 0; border: 1px solid var(--border-color); align-self: center; }

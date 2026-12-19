@@ -1,16 +1,16 @@
-// v1.10.85 - unit tests for phone / tablet access (src/utils/phoneAccess.js,
+// v1.10.85 - unit tests for another-device access (src/utils/deviceAccess.js,
 // src/utils/selfSignedCert.js): addresses, Host and Origin checks, tokens and
 // the cookie, pairing-code expiry, PIN tries, the request gate, and the
 // certificate (with a real TLS handshake on test port 47470).
 //
-// Run: `node scripts/phone-access-test.mjs`
+// Run: `node scripts/device-access-test.mjs`
 import crypto from 'crypto';
 import https from 'https';
 import {
   isPrivateIp, isLoopbackIp, normalizeIp, hostAllowed, sameOrigin, lanAddresses, newToken, hashToken,
-  readCookie, deviceCookie, deviceLabel, cleanDeviceName, createTryLimiter, createPairing, createPhoneGate,
+  readCookie, deviceCookie, deviceLabel, cleanDeviceName, createTryLimiter, createPairing, createDeviceGate,
   isPcOnly, shortFingerprint, DEVICE_COOKIE, PAIR_CODE_TTL_MS,
-} from '../src/utils/phoneAccess.js';
+} from '../src/utils/deviceAccess.js';
 import { makeSelfSignedCert, certStillGood, CERT_DAYS } from '../src/utils/selfSignedCert.js';
 
 let passed = 0, failed = 0;
@@ -53,6 +53,7 @@ ok(/HttpOnly/.test(cookie) && /Secure/.test(cookie) && /SameSite=Strict/.test(co
 ok(readCookie(`a=1; ${DEVICE_COOKIE}=${t1}; b=2`, DEVICE_COOKIE) === t1 && readCookie('', DEVICE_COOKIE) === '' && readCookie(`x${DEVICE_COOKIE}=1`, DEVICE_COOKIE) === '', 'cookie read by exact name');
 ok(deviceLabel('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit Version/17.0 Mobile Safari/604.1') === 'iPhone - Safari', 'label iPhone Safari');
 ok(deviceLabel('Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit Chrome/120.0 Mobile Safari/537.36') === 'Android phone - Chrome', 'label Android Chrome');
+ok(deviceLabel('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36') === 'Windows PC - Chrome', 'label Windows PC Chrome');
 ok(cleanDeviceName('<b>Shop\nphone</b>', '') === 'bShopphone/b' && cleanDeviceName('', 'Firefox') === 'Device - Firefox' && cleanDeviceName('x'.repeat(99)).length === 60, 'device name cleaned');
 
 // ---- PIN tries ----
@@ -103,9 +104,9 @@ ok(cleanDeviceName('<b>Shop\nphone</b>', '') === 'bShopphone/b' && cleanDeviceNa
 const r = (method, path) => ({ method, path });
 ok(isPcOnly(r('POST', '/api/control-panel/restart')) && isPcOnly(r('GET', '/api/control-panel/status')), 'control panel is PC-only');
 ok(isPcOnly(r('POST', '/api/backup-folder')) && !isPcOnly(r('GET', '/api/backup-folder')), 'choosing a backup folder is PC-only');
-ok(isPcOnly(r('POST', '/api/phone-access')) && isPcOnly(r('POST', '/api/phone-access', ), { headless: true }), 'the switch is PC-only (even headless)');
-ok(isPcOnly(r('GET', '/api/phone-access')) && !isPcOnly(r('GET', '/api/phone-access'), { headless: true }), 'status / devices: PC-only, except on a server with no screen');
-ok(isPcOnly(r('DELETE', '/api/phone-access/devices/x')) && !isPcOnly(r('DELETE', '/api/phone-access/devices/x'), { headless: true }), 'remove device: PC, or a paired device when headless');
+ok(isPcOnly(r('POST', '/api/phone-access')) && isPcOnly(r('POST', '/api/device-access')) && isPcOnly(r('POST', '/api/phone-access'), { headless: true }) && isPcOnly(r('POST', '/api/device-access'), { headless: true }), 'the switch is PC-only (even headless) on old and new paths');
+ok(isPcOnly(r('GET', '/api/phone-access')) && isPcOnly(r('GET', '/api/device-access')) && !isPcOnly(r('GET', '/api/phone-access'), { headless: true }) && !isPcOnly(r('GET', '/api/device-access'), { headless: true }), 'status / devices: PC-only, except on a server with no screen');
+ok(isPcOnly(r('DELETE', '/api/phone-access/devices/x')) && isPcOnly(r('DELETE', '/api/device-access/devices/x')) && !isPcOnly(r('DELETE', '/api/phone-access/devices/x'), { headless: true }) && !isPcOnly(r('DELETE', '/api/device-access/devices/x'), { headless: true }), 'remove device: PC, or a paired device when headless');
 ok(!isPcOnly(r('GET', '/api/bills')) && !isPcOnly(r('POST', '/api/bills')), 'invoices are not PC-only');
 // v1.10.85 (review): whole-books actions stay on the PC (a paired device when headless).
 ok(['/api/export', '/api/import', '/API/Import/'].every((p) => isPcOnly(r(p === '/api/export' ? 'GET' : 'POST', p))) && !isPcOnly(r('GET', '/api/export'), { headless: true }), 'backup out / in: PC-only');
@@ -115,7 +116,7 @@ ok(isPcOnly(r('POST', '/api/profiles/biz_1/hide-pin')) && !isPcOnly(r('POST', '/
 ok(isPcOnly(r('POST', '/api/lock/set')) && !isPcOnly(r('POST', '/api/lock/set'), { headless: true }) && !isPcOnly(r('POST', '/api/lock/verify')), 'changing the PIN is PC-only (a phone may unlock its own screen)');
 // Express routes ignore case and a trailing slash: so must this check.
 ok(isPcOnly(r('POST', '/API/Control-Panel/restart')) && isPcOnly(r('POST', '/api/backup-folder/')) && isPcOnly(r('POST', '/api//control-panel/restart'))
-  && isPcOnly(r('POST', '/api/control%2Dpanel/restart')) && isPcOnly(r('POST', '/api/%E0%A4%A')) && isPcOnly(r('POST', '/API/PHONE-ACCESS/'), { headless: true }), 'case, trailing slash and %-encoding do not get round PC-only');
+  && isPcOnly(r('POST', '/api/control%2Dpanel/restart')) && isPcOnly(r('POST', '/api/%E0%A4%A')) && isPcOnly(r('POST', '/API/PHONE-ACCESS/'), { headless: true }) && isPcOnly(r('POST', '/API/DEVICE-ACCESS/'), { headless: true }), 'case, trailing slash and %-encoding do not get round PC-only');
 ok(DEVICE_COOKIE.startsWith('__Host-'), 'cookie name has the __Host- prefix (HTTPS only, this address only)');
 
 // ---- the gate ----
@@ -123,7 +124,7 @@ ok(DEVICE_COOKIE.startsWith('__Host-'), 'cookie name has the __Host- prefix (HTT
   const token = newToken();
   const device = { id: 'd1', name: 'Test phone' };
   let on = true;
-  const gate = createPhoneGate({ isOn: () => on, deviceFor: (tk) => (tk && hashToken(tk) === hashToken(token) ? device : null), names: () => names });
+  const gate = createDeviceGate({ isOn: () => on, deviceFor: (tk) => (tk && hashToken(tk) === hashToken(token) ? device : null), names: () => names });
   const run = ({ encrypted = true, ip = '192.168.1.30', method = 'GET', path = '/api/bills', host = '192.168.1.20:47443', origin, cookie: ck } = {}) => {
     const req = { method, path, socket: { encrypted, remoteAddress: ip }, headers: { host, ...(origin ? { origin } : {}), ...(ck ? { cookie: ck } : {}) } };
     const res = { statusCode: 200, headers: {}, body: '', setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(b = '') { this.body = String(b); this.ended = true; } };
@@ -154,13 +155,13 @@ ok(DEVICE_COOKIE.startsWith('__Host-'), 'cookie name has the __Host- prefix (HTT
   ok(run({ cookie: paired, ip: '100.64.1.1' }).status === 403, 'carrier-NAT / VPN range refused');
   ok(run({ cookie: paired, host: 'evil.example:47443' }).code === 'bad-host', 'DNS rebinding Host: refused');
   ok(run({ cookie: paired, path: '/api/control-panel/status' }).code === 'pc-only', 'paired phone cannot use the Control Panel');
-  ok(run({ cookie: paired, path: '/api/phone-access' }).code === 'pc-only', 'paired phone cannot manage phone access');
+  ok(run({ cookie: paired, path: '/api/phone-access' }).code === 'pc-only' && run({ cookie: paired, path: '/api/device-access' }).code === 'pc-only', 'paired device cannot manage device access (old or new path)');
   ok(run({ cookie: paired, host: 'my-pc.local:47443' }).nexted, 'PC host name works');
   on = false;
-  ok(run({ cookie: paired }).code === 'phone-access-off', 'switch off: refused at once, cookie or not');
-  const headless = createPhoneGate({ isOn: () => true, deviceFor: () => device, names: () => [], headless: true });
+  ok(run({ cookie: paired }).code === 'device-access-off', 'switch off: refused at once, cookie or not');
+  const headless = createDeviceGate({ isOn: () => true, deviceFor: () => device, names: () => [], headless: true });
   let hn = false;
-  headless({ method: 'GET', path: '/api/phone-access', socket: { encrypted: true, remoteAddress: '172.17.0.1' }, headers: { host: '192.168.1.50:47443', cookie: paired } }, { setHeader() {}, end() {} }, () => { hn = true; });
+  headless({ method: 'GET', path: '/api/device-access', socket: { encrypted: true, remoteAddress: '172.17.0.1' }, headers: { host: '192.168.1.50:47443', cookie: paired } }, { setHeader() {}, end() {} }, () => { hn = true; });
   ok(hn, 'headless (NAS): a paired device sees the device list');
 }
 
@@ -209,7 +210,7 @@ ok(DEVICE_COOKIE.startsWith('__Host-'), 'cookie name has the __Host- prefix (HTT
 
 // ---- v1.10.86 - the guide page's port never takes one the app may use ----
 {
-  const { guidePortFor, APP_PORT_RANGE } = await import('../src/utils/phoneAccess.js');
+  const { guidePortFor, APP_PORT_RANGE } = await import('../src/utils/deviceAccess.js');
   ok(guidePortFor(47443, 47371) === 47444 && guidePortFor(47452, 47402) === 47453 && guidePortFor(65535, 47371) === 65534, 'guide port: the phone port + 1 (or - 1 at the top)');
   ok(guidePortFor(47370, 47371) === 0 && guidePortFor(47400, 47371) === 0 && guidePortFor(47419, 47371) === 0, "guide port: none inside the app's start-up range 47371-47420");
   ok(guidePortFor(47420, 47371) === 47421 && APP_PORT_RANGE[0] === 47371 && APP_PORT_RANGE[1] === 47420, 'guide port: just above the range is fine');
@@ -224,9 +225,13 @@ ok(DEVICE_COOKIE.startsWith('__Host-'), 'cookie name has the __Host- prefix (HTT
   const pair = pairPageHtml({ fingerprint: 'AB CD', nonce: 'n1' });
   ok(pair.includes(`sessionStorage.setItem('${UNLOCKED_KEY}', '1')`) && /x\.s === 200\) \{ try \{ sessionStorage/.test(pair), 'only a successful pairing marks this tab unlocked');
   ok(/location\.hash/.test(pair) && /history\.replaceState/.test(pair), 'pairing page reads the code after # and drops it from the address');
+  ok(pair.includes('Use on another device') && pair.includes('This device must be on the same Wi-Fi or network as the PC.'), 'pairing page names another device and the local network');
+  ok(!/phone or tablet/i.test(pair) && !/Connect this phone/i.test(pair), 'pairing page has no phone-only wording');
   const g = guidePageHtml({ fingerprint: 'AB CD EF', address: '192.168.1.5', pairUrl: 'https://192.168.1.5:47443/pair', nonce: 'n2' });
   ok(g.includes('href="https://192.168.1.5:47443/pair"') && g.includes('AB CD EF') && g.includes('Proceed to 192.168.1.5') && g.includes('nonce="n2"'), 'guide page: Continue to HTTPS, the security code, the address to tap');
   ok(g.includes('Advanced') && g.includes('Show Details') && g.includes('visit this website'), 'guide page: Chrome and Safari steps');
+  ok(g.includes('Connect this device to your PC') && g.includes("your phone or computer's browser will say") && g.includes('Devices do not know it') && g.includes('On a computer: click <b>Advanced</b>, then <b>Proceed</b>'), 'guide page: another-device wording and computer warning steps');
+  ok(!/phone or tablet/i.test(g) && !/Connect this phone/i.test(g), 'guide page has no phone-only wording');
   ok(!/\bsrc=|<link rel="stylesheet|fetch\(|<form|<iframe/.test(g.replace('<link rel="icon" href="data:," />', '')), 'guide page loads nothing and sends nothing');
   ok(/\[#&\]code=\(\[A-Za-z0-9\]\{4,12\}\)/.test(g), 'guide page takes only letters and digits from #code=');
   const evil = guidePageHtml({ fingerprint: '<b>', address: '"><script>x</script>', pairUrl: 'https://"><script>/pair', nonce: '"x' });
@@ -236,5 +241,5 @@ ok(DEVICE_COOKIE.startsWith('__Host-'), 'cookie name has the __Host- prefix (HTT
   ok(/connect-src 'self'/.test(pairPageCsp('x')), 'pairing page CSP unchanged (it calls /api/pair)');
 }
 
-console.log(`phone-access: ${passed} passed, ${failed} failed`);
+console.log(`device-access: ${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

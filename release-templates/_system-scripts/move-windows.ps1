@@ -25,8 +25,8 @@ $out = Join-Path $desktop "MOVE-VBill-$stamp.zip"
 
 Write-Host ''
 Write-Host "  Exporting your data -> $out ..."
-# v1.10.90 (ERR-121) - the books only, as backup-windows.ps1.
-$skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access')
+# v1.10.90 (ERR-121) - the books only, as backup-windows.ps1 (device-access and phone-access stay behind).
+$skip = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access', 'device-access')
 $books = @(Get-ChildItem -LiteralPath $dataDir -Force | Where-Object { $skip -notcontains $_.Name } | ForEach-Object { $_.FullName })
 Compress-Archive -LiteralPath $books -DestinationPath $out -Force
 

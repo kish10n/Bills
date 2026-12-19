@@ -73,13 +73,13 @@ import {
   cleanShareTmp,
   clipboardCommand,
 } from "./src/utils/pdfClipboard.js";
-// v1.10.85 - phone / tablet access on the same Wi-Fi (off by default).
+// v1.10.85 - another-device access on the same Wi-Fi or local network (off by default).
 import https from "https";
 import http from "http";
 import {
-  DEFAULT_PHONE_PORT,
+  DEFAULT_DEVICE_PORT,
   DEVICE_COOKIE,
-  createPhoneGate,
+  createDeviceGate,
   createPairing,
   createTryLimiter,
   hashToken,
@@ -94,7 +94,7 @@ import {
   shortFingerprint,
   hostAllowed,
   guidePortFor,
-} from "./src/utils/phoneAccess.js";
+} from "./src/utils/deviceAccess.js";
 import {
   installChannelPosting,
   startChannelScheduler,
@@ -213,19 +213,28 @@ const STARTING_PORT = persistedPort || DEFAULT_PORT;
 const MAX_PORT_SCAN = 50; // 47371 → 47420 is enough headroom for any conceivable collision
 
 const app = express();
-const PHONE_HEADLESS = process.env.VBILL_PHONE_ACCESS === "1";
+// First non-empty environment variable among the given names.
+const envFirst = (...names) => {
+  for (const name of names) {
+    const value = process.env[name];
+    if (value !== undefined && value !== "") return value;
+  }
+  return "";
+};
+const DEVICE_HEADLESS =
+  envFirst("VBILL_DEVICE_ACCESS", "VBILL_PHONE_ACCESS") === "1";
 
 // v1.10.85 - the first check of every request. On the 127.0.0.1 listener it
-// changes nothing; on the phone listener (HTTPS, only while "Use on phone or
-// tablet" is on) a request passes only from the local network, naming this
+// changes nothing; on the device listener (HTTPS, only while "Use on another
+// device" is on) a request passes only from the local network, naming this
 // PC, from the app's own page, with a paired device's cookie
-// (src/utils/phoneAccess.js). Its state lives in PHONE ACCESS below.
+// (src/utils/deviceAccess.js). Its state lives in DEVICE ACCESS below.
 app.use(
-  createPhoneGate({
-    isOn: () => !!phone.server,
+  createDeviceGate({
+    isOn: () => !!deviceAccess.server,
     deviceFor: (token) => deviceForToken(token),
-    names: () => phoneHostNames(),
-    headless: PHONE_HEADLESS,
+    names: () => deviceHostNames(),
+    headless: DEVICE_HEADLESS,
   }),
 );
 
@@ -242,10 +251,10 @@ app.use(
 // its own domain to 127.0.0.1; the browser then sends its requests here as
 // "same origin" with no Origin header, so the check below lets them through.
 // They still carry Host: evil.example, so only the app's own names are
-// answered. (Phone access, when it comes, checks its own listener's Host.)
+// answered. (Device access checks its own listener's Host.)
 const LOCAL_HOST_RE = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 app.use((req, res, next) => {
-  // The phone listener checked its own Host and Origin in the gate above.
+  // The device listener checked its own Host and Origin in the gate above.
   if (
     req.socket.encrypted ||
     LOCAL_HOST_RE.test(String(req.headers.host || ""))
@@ -2257,7 +2266,7 @@ app.get("/api/meta/:key", (req, res) => {
 
 app.post("/api/meta/:key", (req, res) => {
   // v1.10.85 (review) - the backup folder is set only through /api/backup-folder,
-  // which checks it and is PC-only: through here a paired phone could point the
+  // which checks it and is PC-only: through here a paired device could point the
   // daily copy of every book at a share of its own.
   if (
     req.params.key === LOCK_KEY ||
@@ -2362,10 +2371,10 @@ const pinMatches = (lock, pin) => {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 // Five wrong PINs in a row -> wait 30 seconds before the next try. One counter
-// for this PC's lock screen and for pairing a phone (v1.10.85).
+// for this PC's lock screen and for pairing a device (v1.10.85).
 const pinTries = createTryLimiter();
-// v1.10.85 (review) - PINs typed on the network (pairing, a phone's lock
-// screen) count on their own, so a phone cannot keep this PC's lock screen
+// v1.10.85 (review) - PINs typed on the network (pairing, a device's lock
+// screen) count on their own, so a device cannot keep this PC's lock screen
 // waiting.
 const networkPinTries = createTryLimiter();
 const currentLock = () => {
@@ -2384,10 +2393,10 @@ const currentLock = () => {
       }
     }
     console.log("[lock] RESET-PIN file found: PIN lock removed");
-    // v1.10.85 - no PIN, no phone access (as when the PIN is turned off).
-    if (phoneState.enabled) {
-      savePhoneState({ ...phoneState, enabled: false });
-      stopPhoneListener();
+    // v1.10.85 - no PIN, no device access (as when the PIN is turned off).
+    if (deviceState.enabled) {
+      saveDeviceState({ ...deviceState, enabled: false });
+      stopDeviceListener();
     }
     return null;
   }
@@ -2418,8 +2427,8 @@ const checkPin = (res, lock, pin) => {
 app.get("/api/lock", (req, res) => {
   const lock = currentLock();
   // v1.10.86 - "Forgot PIN?" names the exact folder for the RESET-PIN file, on
-  // this PC only (a paired phone is told to do it on the PC; its requests come
-  // over the encrypted phone connection).
+  // this PC only (a paired device is told to do it on the PC; its requests come
+  // over the encrypted device connection).
   const onPc = lock && !req.socket.encrypted;
   res.json({
     enabled: !!lock,
@@ -2438,7 +2447,7 @@ const RESET_PIN_FOLDER =
 // v1.10.86 - "Forgot PIN?" -> Open the folder: the folder where RESET-PIN goes
 // (APP_HOME is one of RESET_PIN_FILES' folders and always writable). It only
 // opens the folder; making the file is still done by the person at this PC.
-// PC-only like every /api/control-panel/ route (phoneAccess.js isPcOnly).
+// PC-only like every /api/control-panel/ route (deviceAccess.js isPcOnly).
 app.post("/api/control-panel/open-reset-folder", (req, res) => {
   try {
     if (isWindows)
@@ -2477,55 +2486,77 @@ app.post("/api/lock/set", (req, res) => {
     };
   }
   writeJSON(META_PATH, meta);
-  // v1.10.85 - no PIN, no pairing: phone access goes off with the PIN (paired
+  // v1.10.85 - no PIN, no pairing: device access goes off with the PIN (paired
   // devices are kept for when both are turned on again).
-  if (pin === null && phoneState.enabled) {
-    savePhoneState({ ...phoneState, enabled: false });
-    stopPhoneListener();
+  if (pin === null && deviceState.enabled) {
+    saveDeviceState({ ...deviceState, enabled: false });
+    stopDeviceListener();
   }
   return res.json({ ok: true, enabled: pin !== null });
 });
 
 // ========================
-// PHONE / TABLET ACCESS (v1.10.85)
+// DEVICE ACCESS (v1.10.85)
 // ========================
-// "Use on phone or tablet" (Settings -> Privacy & Security). Off: nothing
+// "Use on another device" (Settings -> Privacy & Security). Off: nothing
 // listens on the network, exactly as before. On: a second listener, HTTPS
 // with this PC's own certificate, on port 47443 of every network address
-// (src/utils/phoneAccess.js has the checks every request there must pass).
+// (src/utils/deviceAccess.js has the checks every request there must pass).
 // Pairing: the PC shows a QR code holding a one-time code (10 minutes), the
-// phone types the app's PIN and gets a long random token as an HttpOnly
-// cookie. Only the token's hash is kept, in data/phone-access/ with the
+// device types the app's PIN and gets a long random token as an HttpOnly
+// cookie. Only the token's hash is kept, in data/device-access/ with the
 // certificate and its private key; that folder is never put in a backup.
 //
-// A server with no screen (the NAS Docker image) sets VBILL_PHONE_ACCESS=1:
+// A server with no screen (the NAS Docker image) sets VBILL_DEVICE_ACCESS=1:
 // always on (it is the only way in), the PIN from VBILL_PIN if none is set, and
 // the pairing code for the first device is printed in its log.
-const PHONE_DIR = path.join(DATA_DIR, "phone-access");
-const PHONE_FILE = path.join(PHONE_DIR, "settings.json");
-const PHONE_KEY = path.join(PHONE_DIR, "key.pem");
-const PHONE_CERT = path.join(PHONE_DIR, "cert.pem");
-// (PHONE_HEADLESS, VBILL_PHONE_ACCESS=1, is read at the top: the gate needs it.)
-const PHONE_PORT = (() => {
-  const n = Number(process.env.VBILL_PHONE_PORT);
+const CANONICAL_DEVICE_DIR = path.join(DATA_DIR, "device-access");
+const LEGACY_DEVICE_DIR = path.join(DATA_DIR, "phone-access");
+function migrateLegacyDeviceDir() {
+  if (fs.existsSync(CANONICAL_DEVICE_DIR) || !fs.existsSync(LEGACY_DEVICE_DIR))
+    return CANONICAL_DEVICE_DIR;
+  try {
+    fs.renameSync(LEGACY_DEVICE_DIR, CANONICAL_DEVICE_DIR);
+    console.log(
+      "[device] Moved phone-access to device-access (pairings and certificate kept)",
+    );
+    return CANONICAL_DEVICE_DIR;
+  } catch (err) {
+    console.warn(
+      `[device] Could not move phone-access to device-access (${err.code || err.message}); using phone-access for now`,
+    );
+    return LEGACY_DEVICE_DIR;
+  }
+}
+const DEVICE_DIR = migrateLegacyDeviceDir();
+const DEVICE_FILE = path.join(DEVICE_DIR, "settings.json");
+const DEVICE_KEY = path.join(DEVICE_DIR, "key.pem");
+const DEVICE_CERT = path.join(DEVICE_DIR, "cert.pem");
+// (DEVICE_HEADLESS, VBILL_DEVICE_ACCESS=1, is read at the top: the gate needs it.)
+const DEVICE_PORT = (() => {
+  const n = Number(envFirst("VBILL_DEVICE_PORT", "VBILL_PHONE_PORT"));
   return Number.isInteger(n) && n >= 1024 && n <= 65535
     ? n
-    : DEFAULT_PHONE_PORT;
+    : DEFAULT_DEVICE_PORT;
 })();
 // The tests listen on 127.0.0.1 only (no firewall question); never set otherwise.
-const PHONE_LISTEN =
-  process.env.VBILL_PHONE_LISTEN === "127.0.0.1" ? "127.0.0.1" : "0.0.0.0";
-const PHONE_EXTRA_HOSTS = String(process.env.VBILL_PHONE_HOSTS || "")
+const DEVICE_LISTEN =
+  envFirst("VBILL_DEVICE_LISTEN", "VBILL_PHONE_LISTEN") === "127.0.0.1"
+    ? "127.0.0.1"
+    : "0.0.0.0";
+const DEVICE_EXTRA_HOSTS = String(
+  envFirst("VBILL_DEVICE_HOSTS", "VBILL_PHONE_HOSTS"),
+)
   .split(",")
   .map((h) => h.trim().toLowerCase())
   .filter(Boolean);
-const phoneHostNames = () => [
+const deviceHostNames = () => [
   os.hostname(),
   `${os.hostname()}.local`,
-  ...PHONE_EXTRA_HOSTS,
+  ...DEVICE_EXTRA_HOSTS,
 ];
 // v1.10.86 - guide / guidePort / guideSockets: the guide page (see startGuideListener).
-const phone = {
+const deviceAccess = {
   server: null,
   sockets: new Set(),
   error: "",
@@ -2536,8 +2567,8 @@ const phone = {
 };
 const pairing = createPairing();
 
-const readPhoneState = () => {
-  const s = readJSON(PHONE_FILE, null) || {};
+const readDeviceState = () => {
+  const s = readJSON(DEVICE_FILE, null) || {};
   return {
     enabled: s.enabled === true,
     devices: Array.isArray(s.devices)
@@ -2545,23 +2576,23 @@ const readPhoneState = () => {
       : [],
   };
 };
-let phoneState = readPhoneState();
-function savePhoneState(next) {
-  makeDir(PHONE_DIR);
-  writeFileAtomic(PHONE_FILE, JSON.stringify(next, null, 2));
-  phoneState = next;
+let deviceState = readDeviceState();
+function saveDeviceState(next) {
+  makeDir(DEVICE_DIR);
+  writeFileAtomic(DEVICE_FILE, JSON.stringify(next, null, 2));
+  deviceState = next;
 }
 function deviceForToken(token) {
   if (!token) return null;
   const hash = hashToken(token);
-  const device = phoneState.devices.find((d) => d.hash === hash);
+  const device = deviceState.devices.find((d) => d.hash === hash);
   if (!device) return null;
   // Last seen, written at most once a minute per device.
   if (Date.now() - (device.lastSeen || 0) > 60000) {
     try {
-      savePhoneState({
-        ...phoneState,
-        devices: phoneState.devices.map((d) =>
+      saveDeviceState({
+        ...deviceState,
+        devices: deviceState.devices.map((d) =>
           d.id === device.id ? { ...d, lastSeen: Date.now() } : d,
         ),
       });
@@ -2573,11 +2604,11 @@ function deviceForToken(token) {
 }
 
 // Made once, renewed only when damaged or near its end: a new certificate is a
-// new fingerprint and one more browser warning on every phone.
-function phoneCertificate() {
+// new fingerprint and one more browser warning on every device.
+function deviceCertificate() {
   try {
-    const key = fs.readFileSync(PHONE_KEY, "utf8");
-    const cert = fs.readFileSync(PHONE_CERT, "utf8");
+    const key = fs.readFileSync(DEVICE_KEY, "utf8");
+    const cert = fs.readFileSync(DEVICE_CERT, "utf8");
     if (certStillGood(cert, key))
       return {
         key,
@@ -2589,33 +2620,33 @@ function phoneCertificate() {
   }
   const isIp = (h) => /^\d+\.\d+\.\d+\.\d+$/.test(h);
   const made = makeSelfSignedCert({
-    names: phoneHostNames().filter((h) => !isIp(h)),
-    ips: [...lanAddresses(), ...PHONE_EXTRA_HOSTS.filter(isIp)],
+    names: deviceHostNames().filter((h) => !isIp(h)),
+    ips: [...lanAddresses(), ...DEVICE_EXTRA_HOSTS.filter(isIp)],
     commonName: `V-Bill on ${os.hostname()}`,
   });
-  makeDir(PHONE_DIR);
-  fs.writeFileSync(PHONE_KEY, made.key, { mode: 0o600 });
-  fs.writeFileSync(PHONE_CERT, made.cert);
-  console.log("[phone] Made this PC's own HTTPS certificate");
+  makeDir(DEVICE_DIR);
+  fs.writeFileSync(DEVICE_KEY, made.key, { mode: 0o600 });
+  fs.writeFileSync(DEVICE_CERT, made.cert);
+  console.log("[device] Made this PC's own HTTPS certificate");
   return made;
 }
 
-function startPhoneListener() {
-  if (phone.server) return;
+function startDeviceListener() {
+  if (deviceAccess.server) return;
   if (!currentLock()) {
-    phone.error = "Set a PIN first: a phone must type it to pair.";
-    console.warn(`[phone] ${phone.error}`);
+    deviceAccess.error = "Set a PIN first: a device must type it to pair.";
+    console.warn(`[device] ${deviceAccess.error}`);
     return;
   }
   let tls;
   try {
-    tls = phoneCertificate();
+    tls = deviceCertificate();
   } catch (err) {
-    phone.error = `Could not make the HTTPS certificate (${err.code || err.message}).`;
-    logFatal(err, "phone");
+    deviceAccess.error = `Could not make the HTTPS certificate (${err.code || err.message}).`;
+    logFatal(err, "device");
     return;
   }
-  phone.fingerprint = tls.fingerprint256;
+  deviceAccess.fingerprint = tls.fingerprint256;
   const server = https.createServer(
     { key: tls.key, cert: tls.cert, minVersion: "TLSv1.2" },
     app,
@@ -2625,27 +2656,27 @@ function startPhoneListener() {
   server.requestTimeout = 120000;
   server.maxConnections = 64;
   // Refused before the TLS handshake: anything not on the local network.
-  server.on("connection", localNetworkOnly(phone.sockets));
+  server.on("connection", localNetworkOnly(deviceAccess.sockets));
   server.on("error", (err) => {
-    phone.error =
+    deviceAccess.error =
       err.code === "EADDRINUSE" || err.code === "EACCES"
-        ? `Port ${PHONE_PORT} is used by another program, so phones cannot connect. Close that program, then turn this off and on again.`
+        ? `Port ${DEVICE_PORT} is used by another program, so devices cannot connect. Close that program, then turn this off and on again.`
         : `Could not open the network connection (${err.code || err.message}).`;
-    console.warn(`[phone] ${phone.error}`);
-    if (phone.server === server) {
-      phone.server = null;
+    console.warn(`[device] ${deviceAccess.error}`);
+    if (deviceAccess.server === server) {
+      deviceAccess.server = null;
       stopGuideListener();
     }
   });
-  server.listen(PHONE_PORT, PHONE_LISTEN, () => {
-    phone.error = "";
+  server.listen(DEVICE_PORT, DEVICE_LISTEN, () => {
+    deviceAccess.error = "";
     console.log(
-      `  Phone / tablet access is on: ${phoneUrls()[0] || `https://<this-pc-address>:${PHONE_PORT}`}`,
+      `  Device access is on: ${deviceUrls()[0] || `https://<this-pc-address>:${DEVICE_PORT}`}`,
     );
-    announceFirstPairing();
-    if (phone.server === server) startGuideListener();
+    announceFirstDevicePairing();
+    if (deviceAccess.server === server) startGuideListener();
   });
-  phone.server = server;
+  deviceAccess.server = server;
 }
 
 // A connection from outside the local network is cut before anything is read.
@@ -2673,10 +2704,10 @@ function localNetworkOnly(sockets, perIp = Infinity) {
 
 // v1.10.86 - the guide page: what the QR code opens first, before the
 // browser's "Your connection is not private" warning (src/utils/pairPage.js
-// guidePageHtml). Plain HTTP on the phone port + 1, open only while the phone
-// listener is. It answers GET / with that one page and nothing else: this
+// guidePageHtml). Plain HTTP on the device port + 1, open only while the
+// device listener is. It answers GET / with that one page and nothing else: this
 // listener never reaches the app (no API, no app files, no cookies, no data),
-// with the phone listener's local-network and Host checks. The pairing code
+// with the device listener's local-network and Host checks. The pairing code
 // rides after # in the QR link, so it is never sent over plain HTTP.
 // Not on a server with no screen (Docker): it publishes the HTTPS port only,
 // and its log links straight there. Windows Firewall allows Node.js as a
@@ -2703,9 +2734,9 @@ function guidePage(req, res) {
     res.end(text);
   };
   const ip = req.socket.remoteAddress;
-  if (!phone.server || (!isPrivateIp(ip) && !isLoopbackIp(ip)))
-    return send(403, "Phone access is turned off on the PC.");
-  if (!hostAllowed(req.headers.host, phoneHostNames()))
+  if (!deviceAccess.server || (!isPrivateIp(ip) && !isLoopbackIp(ip)))
+    return send(403, "Device access is turned off on the PC.");
+  if (!hostAllowed(req.headers.host, deviceHostNames()))
     return send(403, "Open the address shown on the PC.");
   if (!readOnly) return send(405, "Not allowed.", { Allow: "GET, HEAD" });
   if (String(req.url).split("?")[0] !== "/") return send(404, "Not found.");
@@ -2722,20 +2753,20 @@ function guidePage(req, res) {
   });
   return res.end(
     guidePageHtml({
-      fingerprint: shortFingerprint(phone.fingerprint),
+      fingerprint: shortFingerprint(deviceAccess.fingerprint),
       address,
-      pairUrl: `https://${address}:${PHONE_PORT}/pair`,
+      pairUrl: `https://${address}:${DEVICE_PORT}/pair`,
       nonce,
     }),
   );
 }
 function startGuideListener() {
-  if (PHONE_HEADLESS || phone.guide) return;
+  if (DEVICE_HEADLESS || deviceAccess.guide) return;
   // Never a port the app itself may take (its own, or its start-up range).
-  const port = guidePortFor(PHONE_PORT, activeServer?.address()?.port);
+  const port = guidePortFor(DEVICE_PORT, activeServer?.address()?.port);
   if (!port) {
     console.warn(
-      `[phone] No phone guide page: port ${PHONE_PORT + 1} is in the app's own port range. The QR code goes straight to the HTTPS address.`,
+      `[device] No device guide page: port ${DEVICE_PORT + 1} is in the app's own port range. The QR code goes straight to the HTTPS address.`,
     );
     return;
   }
@@ -2746,96 +2777,96 @@ function startGuideListener() {
   server.headersTimeout = 10000;
   server.requestTimeout = 15000;
   server.maxConnections = 32;
-  server.on("connection", localNetworkOnly(phone.guideSockets, 8));
+  server.on("connection", localNetworkOnly(deviceAccess.guideSockets, 8));
   // Not fatal: the QR code then goes straight to the HTTPS address.
   server.on("error", (err) => {
     console.warn(
-      `[phone] The phone guide page could not open on port ${port} (${err.code || err.message}); the QR code goes straight to the HTTPS address.`,
+      `[device] The device guide page could not open on port ${port} (${err.code || err.message}); the QR code goes straight to the HTTPS address.`,
     );
-    if (phone.guide === server) phone.guide = null;
+    if (deviceAccess.guide === server) deviceAccess.guide = null;
   });
-  server.listen(port, PHONE_LISTEN, () =>
+  server.listen(port, DEVICE_LISTEN, () =>
     console.log(
-      `  Phone guide page: ${guideUrls()[0] || `http://<this-pc-address>:${port}`}`,
+      `  Device guide page: ${guideUrls()[0] || `http://<this-pc-address>:${port}`}`,
     ),
   );
-  phone.guide = server;
-  phone.guidePort = port;
+  deviceAccess.guide = server;
+  deviceAccess.guidePort = port;
 }
 function stopGuideListener() {
-  const server = phone.guide;
+  const server = deviceAccess.guide;
   if (!server) return;
-  phone.guide = null;
+  deviceAccess.guide = null;
   server.close();
-  for (const socket of phone.guideSockets) socket.destroy();
-  phone.guideSockets.clear();
+  for (const socket of deviceAccess.guideSockets) socket.destroy();
+  deviceAccess.guideSockets.clear();
 }
 
 // Off means off at once: open connections are cut, not left to finish.
-function stopPhoneListener() {
+function stopDeviceListener() {
   stopGuideListener();
-  const server = phone.server;
+  const server = deviceAccess.server;
   if (!server) return;
-  phone.server = null;
+  deviceAccess.server = null;
   pairing.clear();
   server.close();
-  for (const socket of phone.sockets) socket.destroy();
-  phone.sockets.clear();
-  console.log("  Phone / tablet access is off.");
+  for (const socket of deviceAccess.sockets) socket.destroy();
+  deviceAccess.sockets.clear();
+  console.log("  Device access is off.");
 }
 
 // Headless: while no device is paired, the log shows a pairing code, and a
 // fresh one once the last has run out (docker logs v-bill).
-function announceFirstPairing() {
+function announceFirstDevicePairing() {
   if (
-    !PHONE_HEADLESS ||
-    !phone.server ||
-    phoneState.devices.length ||
+    !DEVICE_HEADLESS ||
+    !deviceAccess.server ||
+    deviceState.devices.length ||
     pairing.active()
   )
     return;
   const { code } = pairing.issue();
   // v1.10.86 (#207) - Docker Desktop on the same PC: 127.0.0.1 works (an IP is always allowed).
-  const where = PHONE_EXTRA_HOSTS[0] || "127.0.0.1";
+  const where = DEVICE_EXTRA_HOSTS[0] || "127.0.0.1";
   // v1.10.86 - the code after #, as in the QR code: never sent to a server.
   console.log(
-    `\n  Pair your first phone, tablet or PC: open https://${where}:${PHONE_PORT}/pair#code=${code}`,
+    `\n  Pair your first device: open https://${where}:${DEVICE_PORT}/pair#code=${code}`,
   );
   console.log(
-    `  (or open https://${where}:${PHONE_PORT}/pair and type the code ${code}). It works for 10 minutes; a new one is printed here after that.\n`,
+    `  (or open https://${where}:${DEVICE_PORT}/pair and type the code ${code}). It works for 10 minutes; a new one is printed here after that.\n`,
   );
 }
-if (PHONE_HEADLESS) setInterval(announceFirstPairing, 30 * 1000).unref();
+if (DEVICE_HEADLESS) setInterval(announceFirstDevicePairing, 30 * 1000).unref();
 
-// The addresses a phone types. In a container its own addresses mean nothing
-// outside: there, the address a paired device came in by, or VBILL_PHONE_HOSTS.
-const phoneUrls = (req) => {
-  if (!PHONE_HEADLESS)
-    return lanAddresses().map((ip) => `https://${ip}:${PHONE_PORT}`);
+// The addresses a device types. In a container its own addresses mean nothing
+// outside: there, the address a paired device came in by, or VBILL_DEVICE_HOSTS.
+const deviceUrls = (req) => {
+  if (!DEVICE_HEADLESS)
+    return lanAddresses().map((ip) => `https://${ip}:${DEVICE_PORT}`);
   if (req?.socket.encrypted) return [`https://${req.headers.host}`]; // checked by the gate
-  return PHONE_EXTRA_HOSTS.map((h) => `https://${h}:${PHONE_PORT}`);
+  return DEVICE_EXTRA_HOSTS.map((h) => `https://${h}:${DEVICE_PORT}`);
 };
 // v1.10.86 - the guide page's address for each of them (none in Docker, or
 // when its port could not open).
 const guideUrlFor = (httpsUrl) =>
-  phone.guide?.listening
+  deviceAccess.guide?.listening
     ? httpsUrl
         .replace(/^https:/, "http:")
-        .replace(/:\d+$/, `:${phone.guidePort}`)
+        .replace(/:\d+$/, `:${deviceAccess.guidePort}`)
     : "";
 const guideUrls = () =>
-  PHONE_HEADLESS ? [] : phoneUrls().map(guideUrlFor).filter(Boolean);
-const phoneStatus = (req) => ({
-  enabled: PHONE_HEADLESS || phoneState.enabled,
-  headless: PHONE_HEADLESS,
-  listening: !!phone.server?.listening,
-  error: phone.error,
-  port: PHONE_PORT,
-  urls: phoneUrls(req),
-  fingerprint: phone.fingerprint,
-  shortFingerprint: shortFingerprint(phone.fingerprint),
+  DEVICE_HEADLESS ? [] : deviceUrls().map(guideUrlFor).filter(Boolean);
+const deviceStatus = (req) => ({
+  enabled: DEVICE_HEADLESS || deviceState.enabled,
+  headless: DEVICE_HEADLESS,
+  listening: !!deviceAccess.server?.listening,
+  error: deviceAccess.error,
+  port: DEVICE_PORT,
+  urls: deviceUrls(req),
+  fingerprint: deviceAccess.fingerprint,
+  shortFingerprint: shortFingerprint(deviceAccess.fingerprint),
   pinSet: !!currentLock(),
-  devices: phoneState.devices.map(({ id, name, pairedAt, lastSeen }) => ({
+  devices: deviceState.devices.map(({ id, name, pairedAt, lastSeen }) => ({
     id,
     name,
     pairedAt,
@@ -2844,56 +2875,67 @@ const phoneStatus = (req) => ({
   })),
 });
 
-app.get("/api/phone-access", (req, res) => res.json(phoneStatus(req)));
+app.get(["/api/device-access", "/api/phone-access"], (req, res) =>
+  res.json(deviceStatus(req)),
+);
 
 // { enabled: true | false }. On needs a PIN; off closes the listener at once.
-app.post("/api/phone-access", (req, res) => {
-  if (PHONE_HEADLESS)
+app.post(["/api/device-access", "/api/phone-access"], (req, res) => {
+  if (DEVICE_HEADLESS)
     return res
       .status(409)
       .json({
-        error: "Set by VBILL_PHONE_ACCESS on this server",
+        error: "Set by VBILL_DEVICE_ACCESS on this server",
         code: "headless",
       });
   const enabled = req.body?.enabled === true;
   if (enabled && !currentLock())
     return res
       .status(409)
-      .json({ error: "Set a PIN first", code: "pin-needed" });
-  savePhoneState({ ...phoneState, enabled });
-  if (enabled) startPhoneListener();
-  else stopPhoneListener();
+      .json({
+        error: "Set a PIN first: a device must type it to pair.",
+        code: "pin-needed",
+      });
+  saveDeviceState({ ...deviceState, enabled });
+  if (enabled) startDeviceListener();
+  else stopDeviceListener();
   // Listening finishes a moment later; the screen asks again for the result.
-  return res.json(phoneStatus(req));
+  return res.json(deviceStatus(req));
 });
 
-app.post("/api/phone-access/pairing-code", (req, res) => {
-  if (!phone.server)
-    return res.status(409).json({ error: "Phone access is off", code: "off" });
-  const { code, expiresAt } = pairing.issue();
-  // v1.10.86 - each address twice: the guide page (what the QR code opens:
-  // it explains the browser's warning first) and the HTTPS pairing page
-  // (shown as the fallback). The code is after #, never in a request.
-  const urls = phoneUrls(req);
-  const guide = PHONE_HEADLESS ? [] : urls.map(guideUrlFor);
-  return res.json({
-    code,
-    expiresAt,
-    shortFingerprint: shortFingerprint(phone.fingerprint),
-    urls: urls.map((u) => `${u}/pair#code=${code}`),
-    guideUrls: guide.map((u) => (u ? `${u}/#code=${code}` : "")),
-  });
-});
+app.post(
+  ["/api/device-access/pairing-code", "/api/phone-access/pairing-code"],
+  (req, res) => {
+    if (!deviceAccess.server)
+      return res.status(409).json({ error: "Device access is off", code: "off" });
+    const { code, expiresAt } = pairing.issue();
+    // v1.10.86 - each address twice: the guide page (what the QR code opens:
+    // it explains the browser's warning first) and the HTTPS pairing page
+    // (shown as the fallback). The code is after #, never in a request.
+    const urls = deviceUrls(req);
+    const guide = DEVICE_HEADLESS ? [] : urls.map(guideUrlFor);
+    return res.json({
+      code,
+      expiresAt,
+      shortFingerprint: shortFingerprint(deviceAccess.fingerprint),
+      urls: urls.map((u) => `${u}/pair#code=${code}`),
+      guideUrls: guide.map((u) => (u ? `${u}/#code=${code}` : "")),
+    });
+  },
+);
 
-app.delete("/api/phone-access/devices/:id", (req, res) => {
-  const devices = phoneState.devices.filter((d) => d.id !== req.params.id);
-  if (devices.length === phoneState.devices.length)
-    return errRes(res, 404, "not-found");
-  savePhoneState({ ...phoneState, devices });
-  return res.json({ ok: true });
-});
+app.delete(
+  ["/api/device-access/devices/:id", "/api/phone-access/devices/:id"],
+  (req, res) => {
+    const devices = deviceState.devices.filter((d) => d.id !== req.params.id);
+    if (devices.length === deviceState.devices.length)
+      return errRes(res, 404, "not-found");
+    saveDeviceState({ ...deviceState, devices });
+    return res.json({ ok: true });
+  },
+);
 
-// ---- the phone's side (network listener only) ----
+// ---- the device's side (network listener only) ----
 app.get("/pair", (req, res) => {
   if (!req.socket.encrypted) return res.redirect("/");
   const nonce = crypto.randomBytes(16).toString("base64");
@@ -2902,7 +2944,10 @@ app.get("/pair", (req, res) => {
   return res
     .type("html")
     .send(
-      pairPageHtml({ fingerprint: shortFingerprint(phone.fingerprint), nonce }),
+      pairPageHtml({
+        fingerprint: shortFingerprint(deviceAccess.fingerprint),
+        nonce,
+      }),
     );
 });
 
@@ -2911,7 +2956,7 @@ app.get("/api/pair/info", (req, res) => {
   return res.json({
     paired: !!deviceForToken(readCookie(req.headers.cookie, DEVICE_COOKIE)),
     name: deviceLabel(req.headers["user-agent"]),
-    shortFingerprint: shortFingerprint(phone.fingerprint),
+    shortFingerprint: shortFingerprint(deviceAccess.fingerprint),
   });
 });
 
@@ -2952,8 +2997,8 @@ app.post("/api/pair", (req, res) => {
     pairedAt: Date.now(),
     lastSeen: Date.now(),
   };
-  savePhoneState({ ...phoneState, devices: [...phoneState.devices, device] });
-  console.log(`[phone] Paired: ${device.name}`);
+  saveDeviceState({ ...deviceState, devices: [...deviceState.devices, device] });
+  console.log(`[device] Paired: ${device.name}`);
   res.setHeader("Set-Cookie", deviceCookie(token));
   return res.json({ ok: true });
 });
@@ -3617,7 +3662,7 @@ const UPDATE_DOWNLOAD_URL = updateDownloadUrlFor(INSTALL_KIND);
 // folder (the Windows launcher opens a running server only if it serves ITS
 // books, not an old copy's on the same port).
 app.get("/api/version", (req, res) => {
-  // Not the folder to a phone (it names the Windows user).
+  // Not the folder to a device (it names the Windows user).
   res.json({
     current: pkg.version,
     pid: process.pid,
@@ -3973,7 +4018,7 @@ app.get("/api/control-panel/status", (req, res) => {
 // always named Documents even when Windows had blocked that folder and the ZIP
 // was somewhere else. The server now keeps what is running and where the last
 // one went; every window asks it. One at a time: a second click joins the first.
-// { file, sizeBytes, at } in a file of its own, not meta.json: a paired phone or
+// { file, sizeBytes, at } in a file of its own, not meta.json: a paired device or
 // an import can write meta.json, and this path is opened in Explorer.
 const LAST_ZIP_FILE = path.join(DATA_DIR, "backups", "last-zip.json");
 let zipBackup = { running: false }; // GET backup-progress answers this
@@ -4455,11 +4500,11 @@ app.post("/api/control-panel/uninstall", async (req, res) => {
 // flips to serving the app the moment dist/ appears.
 const distPath = path.join(__dirname, "dist");
 const indexPath = path.join(distPath, "index.html");
-// v1.10.85 - on a phone the page's address is https://<this PC>:47443, so the
+// v1.10.85 - on another device the page's address is https://<this PC>:47443, so the
 // page's CSP names it next to localhost (ERR-007: 'self' does not reach the
 // copy html2canvas makes, and Firefox made PDFs without their styles). The
 // gate lets only an IP address or this PC's name through as the Host.
-function sendPhoneIndex(req, res) {
+function sendDeviceIndex(req, res) {
   const html = fs
     .readFileSync(indexPath, "utf8")
     .replace(
@@ -4474,7 +4519,7 @@ app.use((req, res, next) =>
   req.method === "GET" &&
   (req.path === "/" || req.path === "/index.html") &&
   fs.existsSync(indexPath)
-    ? sendPhoneIndex(req, res)
+    ? sendDeviceIndex(req, res)
     : next(),
 );
 app.use(express.static(distPath, { fallthrough: true })); // fallthrough = ok if dist doesn't exist
@@ -4488,13 +4533,14 @@ app.use(express.static(distPath, { fallthrough: true })); // fallthrough = ok if
 const BACKUPS_DIR = path.join(DATA_DIR, "backups");
 const BILL_TRASH_DIR = path.join(DATA_DIR, "trash");
 // Never copied into a backup (or the pre-restore snapshot), so a restore never
-// touches them either. v1.10.85 - phone-access: the HTTPS private key and the
+// touches them either. v1.10.85 - device-access (and old phone-access): the HTTPS private key and the
 // paired devices stay on this PC (a backup can travel: a USB drive, Drive).
 const NOT_BACKED_UP = new Set([
   "backups",
   "errors.log",
   "port.txt",
   LOCK_NAME,
+  "device-access",
   "phone-access",
 ]);
 function ensureDir(p) {
@@ -5115,7 +5161,7 @@ app.get("{*path}", (req, res) => {
   }
   if (fs.existsSync(indexPath)) {
     return req.socket.encrypted
-      ? sendPhoneIndex(req, res)
+      ? sendDeviceIndex(req, res)
       : res.sendFile(indexPath);
   }
   // Build not ready yet — serve friendly waiting page (auto-refreshes every 3s).
@@ -5243,16 +5289,16 @@ process.on("unhandledRejection", (err) => {
 // Bound to 127.0.0.1 explicitly so the server can NEVER be reached from the LAN —
 // every byte stays on the user's machine, which the privacy promise depends on.
 // v1.10.85 - always, Docker too: VBILL_ALLOW_UNSAFE_LAN (every address, no
-// login) is gone. Other devices reach the app only through phone access
-// (PHONE / TABLET ACCESS above: HTTPS, pairing, PIN).
+// login) is gone. Other devices reach the app only through device access
+// (DEVICE ACCESS above: HTTPS, pairing, PIN).
 const LISTEN_HOST = "127.0.0.1";
 if (process.env.VBILL_ALLOW_UNSAFE_LAN) {
   console.warn(
-    "  VBILL_ALLOW_UNSAFE_LAN is no longer used: the app answers 127.0.0.1 only. For phones and other PCs set VBILL_PHONE_ACCESS=1 and VBILL_PIN (see docker-compose.yml).",
+    "  VBILL_ALLOW_UNSAFE_LAN is no longer used: the app answers 127.0.0.1 only. For phones, tablets and other PCs set VBILL_DEVICE_ACCESS=1 and VBILL_PIN (see docker-compose.yml).",
   );
 }
 // VBILL_PIN (a server with no screen): the app's PIN, used only while none is set.
-if (PHONE_HEADLESS && process.env.VBILL_PIN && !currentLock()) {
+if (DEVICE_HEADLESS && process.env.VBILL_PIN && !currentLock()) {
   const pin = String(process.env.VBILL_PIN).trim();
   if (PIN_RE.test(pin)) {
     const salt = crypto.randomBytes(16).toString("hex");
@@ -5295,7 +5341,7 @@ function startServer(port) {
     // settings in docker-compose.yml, and then nothing is reachable).
     if (INSTALL_KIND === "docker") {
       console.log("\n  V-Bill is running in Docker.");
-      if (!PHONE_HEADLESS)
+      if (!DEVICE_HEADLESS)
         console.warn(
           "  It cannot be opened yet: start it with docker-compose.yml (docker compose up -d), not with Docker Desktop's Run button. The compose file opens port 47443 and sets your PIN.",
         );
@@ -5305,12 +5351,12 @@ function startServer(port) {
         );
       else
         console.log(
-          `  Open https://127.0.0.1:${PHONE_PORT} on this computer, or https://<this computer's address>:${PHONE_PORT} on another device (https, not http). The browser warns once that the connection is not private: choose Advanced, then Continue.`,
+          `  Open https://127.0.0.1:${DEVICE_PORT} on this computer, or https://<this computer's address>:${DEVICE_PORT} on another device (https, not http). The browser warns once that the connection is not private: choose Advanced, then Continue.`,
         );
     } else console.log(`\n  V-Bill running at http://localhost:${port}`);
     console.log(`  Data stored in: ${DATA_DIR}\n`);
-    // v1.10.85 - and the phone listener, when it was left on.
-    if (PHONE_HEADLESS || phoneState.enabled) startPhoneListener();
+    // v1.10.85 - and the device listener, when it was left on.
+    if (DEVICE_HEADLESS || deviceState.enabled) startDeviceListener();
   });
   server.on("error", (err) => {
     // v1.10.83 - EACCES too: Windows reserves port ranges for Hyper-V / WSL
@@ -5348,7 +5394,7 @@ function startServer(port) {
 // (clean kill) get a 3-second window to flush.
 function gracefulShutdown(signal) {
   console.log(`\n  Received ${signal}, closing connections...`);
-  stopPhoneListener();
+  stopDeviceListener();
   if (!activeServer) {
     process.exit(0);
     return;

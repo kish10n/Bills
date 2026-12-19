@@ -83,11 +83,11 @@ export const verifyPin = (pin) => apiFetch(`${API}/lock/verify`, { method: 'POST
 // pin null turns the lock off. currentPin is needed when a PIN is already set.
 export const setLockPin = (pin, currentPin) => apiFetch(`${API}/lock/set`, { method: 'POST', body: JSON.stringify({ pin, currentPin }) });
 
-// ---- Phone / tablet access (v1.10.85; server.js PHONE / TABLET ACCESS) ----
-export const getPhoneAccess = () => apiFetch(`${API}/phone-access`);
-export const setPhoneAccess = (enabled) => apiFetch(`${API}/phone-access`, { method: 'POST', body: JSON.stringify({ enabled }) });
-export const newPairingCode = () => apiFetch(`${API}/phone-access/pairing-code`, { method: 'POST' });
-export const removePairedDevice = (id) => apiFetch(`${API}/phone-access/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+// ---- Device access (v1.10.85; server.js DEVICE ACCESS) ----
+export const getDeviceAccess = () => apiFetch(`${API}/device-access`);
+export const setDeviceAccess = (enabled) => apiFetch(`${API}/device-access`, { method: 'POST', body: JSON.stringify({ enabled }) });
+export const newDevicePairingCode = () => apiFetch(`${API}/device-access/pairing-code`, { method: 'POST' });
+export const removePairedDevice = (id) => apiFetch(`${API}/device-access/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
 // ---- Invoice Number Settings ----
 const DEFAULT_INV_SETTINGS = {

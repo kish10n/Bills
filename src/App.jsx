@@ -57,7 +57,7 @@ import ScreenNews from './components/ScreenNews';
 import { ADD_BUSINESS_KEY } from './utils/settingsIndex';
 import AppFooter from './components/AppFooter';
 import OfflineModeButton from './components/OfflineModeButton';
-import PhonePairButton from './components/PhonePairButton';
+import DevicePairButton from './components/DevicePairButton';
 import { isOfflineMode } from './utils/offlineMode';
 import { startView } from './utils/listPrefs';
 import { NEW_PURCHASE_KEY, NEW_PURCHASE_EVENT } from './utils/newPurchase';
@@ -832,7 +832,7 @@ function App() {
       </button>,
     ],
     /* v1.10.86 - the pairing QR code, or why it cannot be shown yet. */
-    phone: <PhonePairButton key={id} className={`${row} topbar-phone`} onOpenSettings={() => {
+    phone: <DevicePairButton key={id} className={`${row} topbar-phone`} onOpenSettings={() => {
       try { sessionStorage.setItem('gst_settingsTab', 'section-phone'); } catch { /* storage blocked */ }
       setCurrentView('settings');
       setTimeout(() => window.dispatchEvent(new CustomEvent('vbill:settings-open', { detail: 'section-phone' })), 80);

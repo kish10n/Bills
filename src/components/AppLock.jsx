@@ -76,7 +76,7 @@ function ForgotPin({ folder, os, onUnlock }) {
         </li>
       </ol>
       {note && <p className="app-lock-error" role="alert">{note}</p>}
-      <p>The PIN is removed and the file deleted by itself. Phone access is switched off until you set a new PIN in Settings. <a href={`${TROUBLESHOOTING_URL}#pin-forgotten`} target="_blank" rel="noopener noreferrer">Read the full steps</a></p>
+      <p>The PIN is removed and the file deleted by itself. Device access is switched off until you set a new PIN in Settings. <a href={`${TROUBLESHOOTING_URL}#pin-forgotten`} target="_blank" rel="noopener noreferrer">Read the full steps</a></p>
     </div>
   );
 }

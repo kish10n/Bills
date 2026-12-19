@@ -17,7 +17,7 @@ const mark = (el) => {
   setTimeout(() => el.classList.remove('qs-spot'), 2600);
 };
 // `fallbackId`: the Settings section, outlined when the box is not shown
-// (for example Pair a phone while phone access is off).
+// (for example Pair a device while device access is off).
 export function spotlight({ id, text, click, fallbackId }) {
   const started = Date.now();
   const tick = () => {

@@ -163,7 +163,7 @@ async function dockerTest() {
   try {
     // 1. The real docker-compose.yml, only its host port changed for this PC.
     const yml = readFileSync(join(OUT, 'docker-compose.yml'), 'utf8');
-    if (!yml.includes('"47443:47443"') || !yml.includes('VBILL_PHONE_ACCESS: "1"') || !yml.includes('VBILL_PIN: "CHANGE-ME"')) throw new Error('compose does not publish the paired HTTPS port with a PIN to change');
+    if (!yml.includes('"47443:47443"') || !yml.includes('VBILL_DEVICE_ACCESS: "1"') || !yml.includes('VBILL_PIN: "CHANGE-ME"')) throw new Error('compose does not publish the paired HTTPS port with a PIN to change');
     writeFileSync(compose, yml.replace('"47443:47443"', `"127.0.0.1:${HOST_PORT}:47443"`).replace('VBILL_PIN: "CHANGE-ME"', 'VBILL_PIN: "13572468"')
       .replace('container_name: v-bill', 'container_name: vbilltest-app'));
     record('docker compose config is valid', docker(['compose', '-p', project, '-f', compose, 'config', '-q']).status === 0);

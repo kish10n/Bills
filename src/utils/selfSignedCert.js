@@ -1,11 +1,11 @@
-// v1.10.85 - the PC's own HTTPS certificate for phone access (phoneAccess.js).
+// v1.10.85 - the PC's own HTTPS certificate for another-device access (deviceAccess.js).
 //
 // Node can make keys and signatures but not certificates, so the certificate
 // is written here in DER by hand (no new package): ECDSA P-256 with SHA-256,
 // valid 800 days (Apple refuses more than 825), for server use (extended key
 // usage serverAuth), naming this PC's addresses and host name. It is made once
-// per books folder and its private key stays in data/phone-access/ (never
-// in a backup). Browsers do not know it, so the phone warns once ("Your
+// per books folder and its private key stays in data/device-access/ (never
+// in a backup). Browsers do not know it, so the device warns once ("Your
 // connection is not private"): the user compares its fingerprint with the PC.
 //
 // Standalone on purpose (Node built-ins only): shipped in the release ZIP.

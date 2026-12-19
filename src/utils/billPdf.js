@@ -2,8 +2,8 @@
 // of Dashboard.jsx, where it was made for the WhatsApp button, so the Clients
 // account's WhatsApp button sends the same PDF). The A4 page helpers moved
 // with it; Dashboard's Bulk PDF imports them from here.
-import { INVOICE_TYPES, getPaperSize } from '../utils';
-import { singleTableLines } from './invoiceFit';
+import { INVOICE_TYPES, getPaperSize } from '../utils.js';
+import { singleTableLines } from './invoiceFit.js';
 
 // v1.10.79 - put a captured invoice on A4 pages. It used to be drawn into one
 // page whatever its height (`Math.min(h, 297)`), so a long invoice shared on

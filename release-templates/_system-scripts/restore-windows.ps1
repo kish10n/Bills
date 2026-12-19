@@ -18,8 +18,8 @@ elseif (Test-Path -LiteralPath (Join-Path $SystemDir 'home.txt')) {
 }
 $dataDir = Join-Path $HomeDir 'data'
 # v1.10.90 (ERR-121) - not in a backup ZIP, so a restore leaves this PC's own in
-# place: the daily copies, the paired phones, the port. As server.js NOT_BACKED_UP.
-$keep = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access')
+# place: the daily copies, paired devices (device-access and old phone-access), the port. As server.js NOT_BACKED_UP.
+$keep = @('backups', 'errors.log', 'port.txt', 'server.lock', 'phone-access', 'device-access')
 
 Add-Type -AssemblyName System.Windows.Forms
 
