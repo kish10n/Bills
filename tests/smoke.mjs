@@ -568,13 +568,25 @@ try {
       }),
     });
   }, n);
-  const badgeCount = () => page.evaluate(() => {
-    const bell = [...document.querySelectorAll('button')].find((b) => /notification/i.test(b.title || ''));
+  // The bell is rendered twice (phone bar + top bar); pick the one on screen.
+  const bellButton = () => page.evaluate(() => {
+    const bells = [...document.querySelectorAll('button')].filter((b) => /notification/i.test(b.title || ''));
+    const bell = bells.find((b) => b.getBoundingClientRect().width > 0) || bells[0];
     return bell ? Number((bell.innerText.match(/\d+/) || [0])[0]) : -1;
   });
+  // Notifications are computed from the server data after the app mounts, so
+  // wait for the result instead of guessing how long a slow PC needs.
+  const waitBadge = (positive, timeout = 30000) => page.waitForFunction((wantAlert) => {
+    const bells = [...document.querySelectorAll('button')].filter((b) => /notification/i.test(b.title || ''));
+    const bell = bells.find((b) => b.getBoundingClientRect().width > 0) || bells[0];
+    if (!bell) return false;
+    const n = Number((bell.innerText.match(/\d+/) || [0])[0]);
+    return wantAlert ? n > 0 : n === 0;
+  }, positive, { timeout }).then(() => true).catch(() => false);
   const openBell = async () => {
     await page.evaluate(() => {
-      const b = [...document.querySelectorAll('button')].find((x) => /notification/i.test(x.title || ''));
+      const bells = [...document.querySelectorAll('button')].filter((x) => /notification/i.test(x.title || ''));
+      const b = bells.find((x) => x.getBoundingClientRect().width > 0) || bells[0];
       if (b) b.click();
     });
     await sleep(900);
@@ -582,24 +594,25 @@ try {
 
   await seedOverdue(1);
   await page.reload({ waitUntil: 'networkidle' });
-  await sleep(4500);
   await dismissFirstRun(page);
-  const withAlert = await badgeCount();
+  await waitBadge(true);
+  const withAlert = await bellButton();
   check('#53 an overdue invoice raises a notification', withAlert > 0, `badge=${withAlert}`);
 
   await openBell();
   const markRead = page.getByRole('button', { name: /Mark all as read/i });
-  if (await markRead.count()) { await markRead.click(); await sleep(800); }
-  const cleared = await badgeCount();
+  if (await markRead.count()) await markRead.click();
+  await waitBadge(false);
+  const cleared = await bellButton();
   check('#53 marking read clears the badge', cleared === 0, `badge=${cleared}`);
   await page.keyboard.press('Escape');
   await sleep(400);
 
   await seedOverdue(2);
   await page.reload({ waitUntil: 'networkidle' });
-  await sleep(4500);
   await dismissFirstRun(page);
-  const returned = await badgeCount();
+  await waitBadge(true);
+  const returned = await bellButton();
   check('#53 a NEW overdue invoice re-alerts after being marked read',
     returned > 0, `badge=${returned}`);
 
