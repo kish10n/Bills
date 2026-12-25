@@ -17,6 +17,7 @@
 - [x] Show "Save it to Products" again under an invoice line whose item is not in Products; the link no longer appears.
 - [x] Run on a spare PC as the always-on host, with the books kept locally — "Use on another device" over HTTPS, a host setup checklist, and a host guide.
 - [x] Per-product history: click a product's row in the Products list to see its sales and purchase bills (date, party, bill no., qty, rate, amount) with totals.
+- [x] Product history: clicking a bill number in a product's history opens that bill's print preview (Tax Invoice or Bill of Supply) in a popup.
 - [x] Telegram bot posting current stock to a channel and WhatsApp Community announcement group updates.
 - [x] Dispatch status on invoices and Bills of Supply (Not dispatched, Ready to dispatch, Dispatched), next to Payment status, with a Ready to dispatch filter and list.
 
@@ -47,6 +48,5 @@ data are curcial thus data storage is also curcial
 
 ## Open questions
 - [ ] Multiple clients want the same V-Bill install with different configuration. Decide whether "client" means another business profile in one install or a separate install and books folder per client. Today businesses in one install have their own profile, numbering and some browser settings, while products, suppliers and some app settings are shared. If one install must serve different clients, list which shared settings need a per-business copy.
-- [ ] Product history: clicking a bill number in a product's history opens that bill's print preview (Tax Invoice or Bill of Supply) in a popup; today the bill number is plain text.
 - [ ] Telegram bot template: add a description of each placeholder ({title}, {date}, {name}, {stock}, {unit}) and an example rendered post, in Settings > Features > Stock channels and in the setup docs.
 - [ ] npm audit reports 17 advisories (12 high) in the whatsapp-web.js dependency chain: unzipper (Zip Slip), minimatch (DoS) and zod via chromium-bidi. They are vulnerabilities in third-party packages, not malware. Decide whether to accept the risk, pin overrides, or take the breaking downgrade.

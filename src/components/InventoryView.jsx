@@ -62,7 +62,7 @@ const emptyForm = {
   trackBatches: false, // v1.10.88 (#229) - only shown with Batch and expiry on
 };
 
-export default function InventoryView({ onOpenPurchases }) {
+export default function InventoryView({ onOpenPurchases, onPrint }) {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState('');
   // v1.10.77 (#85) - edit many products at once (see ProductBulkEdit).
@@ -707,7 +707,7 @@ export default function InventoryView({ onOpenPurchases }) {
                   </tr>
                   {historyOf === product.id && (
                     <tr className="product-history-row">
-                      <td colSpan={8}><ProductHistoryPanel product={product} /></td>
+                      <td colSpan={8}><ProductHistoryPanel product={product} onPrint={onPrint} /></td>
                     </tr>
                   )}
                   </Fragment>

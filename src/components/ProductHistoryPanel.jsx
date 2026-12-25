@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
-import { formatCurrency, parseLocalDate } from '../utils';
+import { formatCurrency, parseLocalDate, isCancelledBill } from '../utils';
 import { productHistory } from '../utils/productHistory';
 import { getAllBills, getAllPurchases, getAllDebitNotes } from '../store';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
+import PrintPreviewModal from './PrintPreviewModal';
+import { billPdfBlob, billPdfName } from '../utils/billPdf';
+import { downloadBlob } from '../utils/share';
 
 const dateText = (d) => (d ? parseLocalDate(d).toLocaleDateString('en-IN') : '-');
 
-function HistoryTable({ title, empty, rows, totals, showBusiness, unit }) {
+function HistoryTable({ title, empty, rows, totals, showBusiness, unit, onOpenBill }) {
   return (
     <div style={{ marginTop: '0.75rem' }}>
       <h4 style={{ margin: '0 0 0.25rem', fontSize: '0.82rem', fontWeight: 600 }}>{title}</h4>
@@ -36,7 +39,15 @@ function HistoryTable({ title, empty, rows, totals, showBusiness, unit }) {
                     <td>{r.party || '-'}</td>
                     {showBusiness && <td className="text-muted">{r.business}</td>}
                     <td>
-                      {r.billNo ? <span className="invoice-badge">{r.billNo}</span> : <span className="text-muted">-</span>}
+                      {r.billNo ? (onOpenBill
+                        ? (
+                          <button type="button" className="link-btn" title="View bill"
+                            aria-label={`View bill ${r.billNo}`} onClick={() => onOpenBill(r)}>
+                            {r.billNo}
+                          </button>
+                        )
+                        : <span className="invoice-badge">{r.billNo}</span>)
+                        : <span className="text-muted">-</span>}
                       {sub && <div className="text-muted" style={{ fontSize: '0.72rem', marginTop: 2 }}>{sub}</div>}
                     </td>
                     <td style={{ textAlign: 'right' }}>{r.quantity} {r.unit}</td>
@@ -64,8 +75,9 @@ function HistoryTable({ title, empty, rows, totals, showBusiness, unit }) {
   );
 }
 
-export default function ProductHistoryPanel({ product }) {
+export default function ProductHistoryPanel({ product, onPrint }) {
   const [state, setState] = useState({ status: 'loading' });
+  const [viewBill, setViewBill] = useState(null);
   const unit = product.unit || 'Nos';
 
   useEffect(() => {
@@ -75,6 +87,7 @@ export default function ProductHistoryPanel({ product }) {
         if (!alive) return;
         setState({
           status: 'ready',
+          bills: bills || [],
           result: productHistory(product, { bills: bills || [], purchases: purchases || [], debitNotes: debitNotes || [] }),
         });
       })
@@ -85,6 +98,18 @@ export default function ProductHistoryPanel({ product }) {
       });
     return () => { alive = false; };
   }, [product]);
+
+  const downloadBill = async (bill) => {
+    try {
+      downloadBlob(await billPdfBlob(bill), billPdfName(bill));
+      toast(`${bill.invoiceNumber} downloaded`, 'success');
+    } catch (err) {
+      console.error('Invoice download failed:', err);
+      toast('The PDF could not be made. Open the invoice and use Save PDF.', 'error');
+    }
+  };
+
+  const onOpenBill = (row) => setViewBill(state.bills.find((b) => b.id === row.billId));
 
   return (
     <div id={`product-history-${product.id}`} style={{ textAlign: 'left', whiteSpace: 'normal' }}>
@@ -101,10 +126,31 @@ export default function ProductHistoryPanel({ product }) {
       {state.status === 'ready' && (
         <>
           <HistoryTable title="Sales" empty="No sales yet." rows={state.result.sales.rows} totals={state.result.sales.totals}
-            showBusiness={state.result.showBusiness} unit={unit} />
+            showBusiness={state.result.showBusiness} unit={unit} onOpenBill={onOpenBill} />
           <HistoryTable title="Purchases" empty="No purchases yet." rows={state.result.purchases.rows} totals={state.result.purchases.totals}
             showBusiness={state.result.showBusiness} unit={unit} />
         </>
+      )}
+      {viewBill?.data && (
+        <PrintPreviewModal
+          isOpen
+          onClose={() => setViewBill(null)}
+          onPrint={() => onPrint(viewBill)}
+          onDownloadPdf={() => downloadBill(viewBill)}
+          cancelled={isCancelledBill(viewBill)}
+          einvoice={viewBill.einvoice}
+          profile={viewBill.data.profile}
+          client={viewBill.data.client || {}}
+          details={viewBill.data.details || {}}
+          items={viewBill.data.items || []}
+          totals={viewBill.data.totals || {}}
+          invoiceType={viewBill.invoiceType || viewBill.data.invoiceType || 'tax-invoice'}
+          customTerms={viewBill.data.customTerms}
+          customNotes={viewBill.data.customNotes}
+          extraSections={viewBill.data.extraSections || []}
+          invoiceOptions={viewBill.data.invoiceOptions || {}}
+          payments={viewBill.payments}
+        />
       )}
     </div>
   );

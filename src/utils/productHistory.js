@@ -18,14 +18,14 @@ const byNewest = (a, b) => String(b.date || '').localeCompare(String(a.date || '
   || String(b.billNo || '').localeCompare(String(a.billNo || ''), undefined, { numeric: true })
   || String(a.key).localeCompare(String(b.key));
 
-function rowsFor(sign, { keyPrefix, id, date, party, billNo, voucherNo, sublabel, business, currency, items, product }) {
+function rowsFor(sign, { keyPrefix, billId, id, date, party, billNo, voucherNo, sublabel, business, currency, items, product }) {
   const rows = [];
   (items || []).forEach((line, index) => {
     if (!matches(product, line)) return;
     const quantity = Number(line.quantity) || 0;
     const rate = Number(line.rate) || 0;
     rows.push({
-      key: `${keyPrefix}:${id}:${index}`, date: date || '', party: party || '', billNo: billNo || '', voucherNo: voucherNo || '',
+      key: `${keyPrefix}:${id}:${index}`, billId: billId || '', date: date || '', party: party || '', billNo: billNo || '', voucherNo: voucherNo || '',
       sublabel: sublabel || '', business, currency, quantity: sign * quantity, unit: line.unit || product.unit || 'Nos',
       rate, amount: r2(sign * quantity * rate), baseQuantity: sign * baseQty(line),
     });
@@ -52,7 +52,7 @@ export function productHistory(product, { bills = [], purchases = [], debitNotes
     if (!sign) continue;
     const d = bill.data || {};
     sales.push(...rowsFor(sign, {
-      keyPrefix: 'sale', id: bill.id, date: bill.invoiceDate,
+      keyPrefix: 'sale', billId: bill.id, id: bill.id, date: bill.invoiceDate,
       party: d.client?.name || bill.clientName, billNo: bill.invoiceNumber, voucherNo: '',
       sublabel: sign < 0 ? 'Credit note' : '', business: businessName(d.profile?.businessName),
       currency: billCurrency(bill), items: d.items, product,

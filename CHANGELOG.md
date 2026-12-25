@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Product history bill links.** Click a bill number in a product's Sales history to open that bill's print preview with Print and Download PDF.
+
 ## [2.0.1] - 2026-12-19
 
 ### Added

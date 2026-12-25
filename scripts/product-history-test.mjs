@@ -28,9 +28,10 @@ test('tax invoice rows match by productId, use gross qty x rate, newest first, w
   assert.equal(sales.rows.length, 2);
   assert.deepEqual(sales.rows.map((r) => r.billNo), ['INV-2', 'INV-1']);
   assert.deepEqual(sales.rows[1], {
-    key: 'sale:b1:0', date: '2026-11-05', party: 'Ravi Stores', billNo: 'INV-1', voucherNo: '', sublabel: '',
+    key: 'sale:b1:0', billId: 'b1', date: '2026-11-05', party: 'Ravi Stores', billNo: 'INV-1', voucherNo: '', sublabel: '',
     business: 'Codegravy Infotech', currency: 'INR', quantity: 2, unit: 'Nos', rate: 100, amount: 200, baseQuantity: 2,
   });
+  assert.equal(sales.rows[1].billId, 'b1');
   assert.equal(sales.rows[0].party, 'Mohan Traders');
   assert.deepEqual(sales.totals, [{ currency: 'INR', quantity: 5, amount: 500 }]);
 });
@@ -61,6 +62,7 @@ test('credit notes are negative rows and non-sales or cancelled bills are left o
   assert.equal(sales.rows[0].baseQuantity, -1);
   assert.equal(sales.rows[0].sublabel, 'Credit note');
   assert.equal(sales.rows[0].key, 'sale:cn1:0');
+  assert.equal(sales.rows[0].billId, 'cn1');
   assert.equal(sales.rows[1].sublabel, '');
   assert.equal(sales.rows[2].sublabel, '');
   assert.deepEqual(sales.totals, [{ currency: 'INR', quantity: 2, amount: 100 }]);
@@ -77,9 +79,10 @@ test('purchase bills use supplier invoice and voucher numbers, ownerName and INR
   assert.equal(showBusiness, false);
   assert.equal(purchases.rows.length, 1);
   assert.deepEqual(purchases.rows[0], {
-    key: 'purchase:pu1:0', date: '2026-11-08', party: 'Paper Hub', billNo: 'SUP-5', voucherNo: 'PUR/26-27/0001',
+    key: 'purchase:pu1:0', billId: '', date: '2026-11-08', party: 'Paper Hub', billNo: 'SUP-5', voucherNo: 'PUR/26-27/0001',
     sublabel: '', business: 'Codegravy Infotech', currency: 'INR', quantity: 10, unit: 'Nos', rate: 60, amount: 600, baseQuantity: 10,
   });
+  assert.equal(purchases.rows[0].billId, '');
   assert.deepEqual(purchases.totals, [{ currency: 'INR', quantity: 10, amount: 600 }]);
 });
 
@@ -98,9 +101,10 @@ test('debit notes are negative purchase rows with bill number, return sublabel a
   });
   assert.deepEqual(purchases.rows.map((r) => r.key), ['debit:dn1:0', 'purchase:pu1:0']);
   assert.deepEqual(purchases.rows[0], {
-    key: 'debit:dn1:0', date: '2026-11-09', party: 'Paper Hub', billNo: 'SUP-5', voucherNo: 'DN/26-27/0001',
+    key: 'debit:dn1:0', billId: '', date: '2026-11-09', party: 'Paper Hub', billNo: 'SUP-5', voucherNo: 'DN/26-27/0001',
     sublabel: 'Purchase return', business: 'Codegravy Infotech', currency: 'INR', quantity: -2, unit: 'Nos', rate: 60, amount: -120, baseQuantity: -2,
   });
+  assert.equal(purchases.rows[0].billId, '');
   assert.deepEqual(purchases.totals, [{ currency: 'INR', quantity: 8, amount: 480 }]);
 });
 
