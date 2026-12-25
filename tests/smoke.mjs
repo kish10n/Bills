@@ -1422,10 +1422,10 @@ try {
     const head = [...document.querySelectorAll('th')];
     const pick = (label) => head.find((h) => h.textContent.trim() === label);
     const align = (el) => (el ? getComputedStyle(el).textAlign : null);
-    return { type: align(pick('Type')), paid: align(pick('Paid')), status: align(pick('Status')), client: align(pick('Client')) };
+    return { type: align(pick('Type')), paid: align(pick('Paid')), payment: align(pick('Payment status')), dispatch: align(pick('Dispatch status')), client: align(pick('Client')) };
   });
-  check('#66 Type, Paid and Status are centred; Client stays left',
-    aligned.type === 'center' && aligned.paid === 'center' && aligned.status === 'center' && aligned.client !== 'center',
+  check('#66 Type, Paid, Payment status and Dispatch status are centred; Client stays left',
+    aligned.type === 'center' && aligned.paid === 'center' && aligned.payment === 'center' && aligned.dispatch === 'center' && aligned.client !== 'center',
     JSON.stringify(aligned));
 
   // ---- #66 item 11: the type is locked once the invoice is saved ---------
@@ -1466,10 +1466,14 @@ try {
   const cancelledRow = await page.evaluate(() => {
     const row = [...document.querySelectorAll('tr')].find((r) => r.innerText.includes('SMOKE-CANCEL/9'));
     if (!row) return null;
+    // The Dispatch status column also has a select.status-select; check the
+    // Payment status cell for the cancelled invoice.
+    const headers = [...document.querySelectorAll('thead th')].map((h) => h.textContent.trim());
+    const cell = row.children[headers.indexOf('Payment status')];
     // v1.10.77 (#86) - a cancelled row is read-only: a Cancelled badge with
     // Undo instead of the status menu.
-    const status = row.querySelector('select.status-select');
-    return { listed: true, status: status ? status.value : (/Cancelled/i.test(row.innerText) ? 'cancelled' : null), menu: !!status };
+    const status = cell?.querySelector('select.status-select');
+    return { listed: true, status: status ? status.value : (/Cancelled/i.test(cell?.innerText || '') ? 'cancelled' : null), menu: !!status };
   });
   check('#66 a cancelled invoice drops out of the sales totals',
     close(afterCancel.total, beforeCancel.total - 5000) && afterCancel.count === beforeCancel.count - 1,
