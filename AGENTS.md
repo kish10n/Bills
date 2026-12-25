@@ -6,7 +6,7 @@ Build for small businesses; wholesale is the first use case. Keep business detai
 
 Stay in JavaScript through deployment; a post-launch TypeScript trial is planned only for permissions or invoice calculations.
 
-Staff logins and the permission roles below are target design, not built yet. Current access control is the app PIN, hidden-business PIN, multi-business profiles, and paired devices over HTTPS on Wi-Fi.
+Access control today is the app PIN, hidden-business PIN, multi-business profiles, and paired devices over HTTPS on Wi-Fi/local network; staff logins and roles are target design (see Permissions).
 
 ## Commands
 
@@ -23,9 +23,9 @@ Staff logins and the permission roles below are target design, not built yet. Cu
 ## Architecture
 
 - `server.js` is Express API (`/api/*`) and serves `dist/`. Books live in `APP_HOME`: JSON records under `data/`, with `Saved Invoices/` and `Trash/` beside it. `APP_HOME` resolves from `VBILL_HOME`, then `home.txt` next to `server.js`, then `server.js`'s folder. Use atomic `writeJSON` (tmp + rename) for writes; `data/` is gitignored.
-- `src/main.jsx` → `src/App.jsx`; client data access lives in `src/store.js` (`apiFetch`). Shared invoice, tax, numbering, and business helpers live in `src/utils.js` and `src/utils/*.js`; `server.js` imports several directly, so those files must stay Node-safe (no DOM/browser-only imports). The release ZIP copies every relative import reachable from `server.js` automatically; keep new server imports relative under `src/` (no manual packaging list to update).
+- `src/main.jsx` → `src/App.jsx`; client data access lives in `src/store.js` (`apiFetch`). Shared invoice, tax, numbering, and business helpers live in `src/utils.js` and `src/utils/*.js`; any module reachable from `server.js` must stay Node-safe (no DOM/browser-only imports). The release ZIP copies every relative import reachable from `server.js` automatically; keep new server imports relative under `src/` (no manual packaging list to update).
 - Vite root is `src/`, so Vite's entry is `src/index.html`; root `index.html` is the user-facing launcher. `public/` copies to `dist/`.
-- Node-only files under `src/utils/` must be added to the Node-globals override in `eslint.config.js` (it lists `appHome.js`, `deviceAccess.js`).
+- Node-only files under `src/utils/` must be added to the explicit Node-globals override list in `eslint.config.js`.
 - The active business is stored twice: `data/profile.json` and `data/profiles/<id>.json`. `POST /api/profile` keeps both in sync; switch businesses only through `switchBusiness` in `src/store.js`. Per-business browser settings keys are in `src/utils/bizKeys.js`.
 - Server listens on `127.0.0.1` only with custom CORS/Host checks; device access is opt-in HTTPS on Wi-Fi or the local network with paired devices. Preserve these checks.
 - Help links and `doc="page#section"` strings point to `docs-site/pages/*.mjs` ids; treat ids as public API. `node docs-site/build.mjs` fails on missing pages/sections. After docs page changes run `npm run help:index` to refresh `src/utils/helpIndex.json` (`howto-test` checks it is current).
@@ -33,7 +33,7 @@ Staff logins and the permission roles below are target design, not built yet. Cu
 ## Records and PDFs
 
 - Keep issued invoice number, date, seller/buyer details, items, prices, and taxes as issued. Issued invoices are snapshots: math changes apply only to newly saved lines, with old lines keeping the previous path (ERR-059); settings/bank changes must not rewrite old invoices (ERR-113).
-- Build PDFs on demand from the stored invoice for preview/print/download, keeping existing PDF archives accessible. Capture through `src/utils/invoiceCanvas.js`; other modules must not import `html2canvas` directly (ERR-112).
+- Build PDFs on demand from the stored invoice for preview/print/download, keeping existing PDF archives accessible. Capture through `src/utils/invoiceCanvas.js`; other modules import that wrapper, never the `html2canvas` package directly (ERR-112).
 - Keep live data outside the checkout; back up books, product images, staff accounts, and profile data off the host. Use sample data in Git and tests: demo business `Codegravy Infotech`, fake GSTIN `29ABCDE1234F1ZW`, fake customer data.
 - Keep older stored records loadable. After storage-format changes, restore a backup (including product images and profile/logo data) and verify old records still load.
 - Read `docs/KNOWN_ERRORS.md` before changing launcher scripts, packaging/release building, or PDF/print code. Windows `.ps1`/`.bat`/`.cmd` stay ASCII-only, `.sh`/`.command` stay LF, and ZIPs must be built with repo scripts, never PowerShell `Compress-Archive`.
@@ -52,6 +52,7 @@ Confirm changes to draft editing or accountant write access with the business. M
 
 - Cover permissions, tax totals, invoice numbers, payments, and stock; test simultaneous submissions when changing shared writes.
 - Add a regression test that fails without the fix. User-reported bugs also need a `docs/KNOWN_ERRORS.md` entry with symptom, cause, rule, and guard.
+- `test:unit` is an explicit file chain in `package.json`; add new `scripts/*-test.mjs` files to it (or their `node --test` list) or CI never runs them.
 
 ## Release
 
