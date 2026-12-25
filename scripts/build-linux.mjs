@@ -129,7 +129,7 @@ if (targets.has('docker')) {
   const ctx = join(WORK, 'docker');
   mkdirSync(ctx);
   cpSync(app, join(ctx, 'app'), { recursive: true });
-  run('docker', ['build', '--pull=false', '-t', `v-bill:${version}`, '-t', `ghcr.io/iamramgarhia/v-bill:${version}`, '-f', join(ROOT, 'packaging', 'docker', 'Dockerfile'), ctx]);
+  run('docker', ['build', '--pull=false', '-t', `v-bill:${version}`, '-t', `ghcr.io/kish10n/v-bill:${version}`, '-f', join(ROOT, 'packaging', 'docker', 'Dockerfile'), ctx]);
   writeFileSync(join(OUT, 'docker-compose.yml'),
     readFileSync(join(ROOT, 'packaging', 'docker', 'docker-compose.yml'), 'utf8').replace(/\r/g, '').replace('__VERSION__', version));
 }

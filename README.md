@@ -135,7 +135,7 @@ Both keep your books in `~/.local/share/v-bill-data`. To update, install or use 
 <details>
 <summary><b>NAS or home server (Docker)</b></summary>
 
-1. Download **`docker-compose.yml`** from the [latest release](https://github.com/kish10n/Bills/releases/latest). It uses the image `ghcr.io/iamramgarhia/v-bill`.
+1. Download **`docker-compose.yml`** from the [latest release](https://github.com/kish10n/Bills/releases/latest). It uses the image `ghcr.io/kish10n/v-bill`.
 2. Put your own 6 or 8 digit PIN in `VBILL_PIN`, then run `docker compose up -d`.
 3. Open the pairing link that `docker logs v-bill` shows, on your phone, tablet or computer. On Docker Desktop (Windows or Mac), start it with `docker compose up -d`, not the Run button, and open `https://127.0.0.1:47443/pair` on that PC.
 

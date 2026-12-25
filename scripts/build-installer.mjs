@@ -142,7 +142,7 @@ const bootstrapper = resolve(process.env.WEBVIEW2_BOOTSTRAPPER || join(ROOT, '.i
 {
   if (!existsSync(bootstrapper)) fail(`${bootstrapper} is missing. Download it from https://go.microsoft.com/fwlink/p/?LinkId=2124703, or set WEBVIEW2_BOOTSTRAPPER=<file>.`);
   const sha = createHash('sha256').update(readFileSync(bootstrapper)).digest('hex');
-  if (sha !== 'aa0d34bc63ae42c4f6164c2ee6ecfdf573004a2d073234ef23394a8d8ada2577') fail(`${bootstrapper} is not the checked WebView2 installer (SHA-256 ${sha}). Not used.`);
+  if (sha !== '63e5bf691a7ef836950a28ab98dca63a0572bdadabe15a69588e61cf7f1812a1') fail(`${bootstrapper} is not the checked WebView2 installer (SHA-256 ${sha}). Not used.`);
   const sigEnv = { ...process.env };
   // A PowerShell 7 parent leaks its modules into Windows PowerShell 5.1.
   for (const k of Object.keys(sigEnv)) if (/^psmodulepath$/i.test(k)) delete sigEnv[k];

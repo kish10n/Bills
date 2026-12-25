@@ -1,5 +1,5 @@
 # Publishes the NAS / server image to GitHub Packages (free):
-#   ghcr.io/iamramgarhia/v-bill:<version> and :latest
+#   ghcr.io/kish10n/v-bill:<version> and :latest
 # Runs when a release is published, or by hand (Actions -> Docker image -> Run
 # workflow, with the release tag). The image is built from that release's
 # V-Bill.zip exactly as scripts/build-linux.mjs builds it locally
@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
-      IMAGE: ghcr.io/iamramgarhia/v-bill
+      IMAGE: ghcr.io/kish10n/v-bill
     steps:
       - name: Check out the release
         uses: actions/checkout@v7

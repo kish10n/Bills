@@ -25,7 +25,7 @@ services:
   v-bill:
     # Published on GitHub Packages for every release (.github/workflows/docker-image.yml).
     # To update: put the new version here, then  docker compose pull && docker compose up -d
-    image: ghcr.io/iamramgarhia/v-bill:__VERSION__
+    image: ghcr.io/kish10n/v-bill:__VERSION__
     container_name: v-bill
     restart: unless-stopped
     init: true

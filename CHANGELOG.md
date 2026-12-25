@@ -54,7 +54,7 @@ If this app helps you, please ⭐ [star the repo](https://github.com/kish10n/Bil
 | Mac | `V-Bill.zip` (same as always) |
 | Linux: Ubuntu, Linux Mint, Debian | `v-bill_2.0.1_amd64.deb` |
 | Linux: any other (64-bit) | `V-Bill-Linux-x86_64.AppImage` |
-| NAS / home server (Docker) | Docker image `ghcr.io/iamramgarhia/v-bill:2.0.1` |
+| NAS / home server (Docker) | Docker image `ghcr.io/kish10n/v-bill:2.0.1` |
 
 ---
 
