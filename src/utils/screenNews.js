@@ -17,41 +17,16 @@
 export const SCREEN_NEWS_KEY = 'vbill_screenNews';
 
 export const SCREEN_NEWS = {
-  version: '1.10.89',
+  version: '2.0.1',
   screens: {
-    new: [
-      'Customise is now in the top bar: one window, a tab for each part, a live preview',
-      "Only the options your kind of business uses show; tick more in Customise",
-      'Write your own terms, then click Save these terms for later',
-      'Right-click a word underlined in red to correct its spelling',
-      "A line's discount opens with + Discount, to keep the lines short",
-    ],
-    dashboard: [
-      'Tick one invoice and click Download PDF, or use Download PDF in its ⋯ menu',
-      'Tick two or more for one merged PDF or a ZIP of separate PDFs',
-    ],
-    clients: [
-      'Add Client fits the screen: no scrolling to reach Save',
-      'A drug licence number under Advanced options, printed under the GSTIN',
-    ],
-    purchases: [
-      'Saving a bill saves its new supplier too',
-      'Imported bills show straight away, and skipped ones are named',
-    ],
-    suppliers: [
-      'Suppliers typed on older bills: add them all with one click',
-      'A drug licence number box for each supplier, for medicine businesses',
-    ],
-    expenses: [
-      'Type your own category name in the Category box',
-      'The app tells you when an expense will not reduce a bank or cash balance, and why',
+    products: [
+      'Click a product row to see its sales and purchase bills with totals',
+      'Each bill shows its date, party, number, quantity, rate and amount',
     ],
     settings: [
-      'Preview invoice, beside Save all changes: see your changes without leaving Settings',
-      'Each business keeps its own type, features, print style and terms',
-      'Print & PDF, Signature on invoices: signature and stamp with the note, or the note only',
-      'New invoice design: Compact GST, for A4 and A5',
-      'Drug licence number for your business, clients and suppliers',
+      'Pair phones, tablets and computers with a QR code or copied link',
+      'Follow the numbered host setup steps in the Use on another device card',
+      'Stock channels: post current stock to Telegram or WhatsApp on a schedule',
     ],
   },
 };

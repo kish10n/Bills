@@ -7,12 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [2.0.1] - 2026-12-19
+
+### Added
+- **Per-product history.** Click a product's row in Products to see its sales and purchase bills with totals.
+- **Stock channels.** In Settings → Features, post current in-stock products to a Telegram channel or a WhatsApp Community announcement group on a schedule, with a test post.
+- **Spare PC host.** A new guide in the Windows install docs explains running V-Bill on a spare PC with the books kept locally.
 
 ### Changed
-- Use on another device: phones, tablets and computers on the same Wi-Fi or local network pair over HTTPS with a QR code or copyable one-time pairing link; the Settings card shows a numbered host setup checklist.
-- New guide for running V-Bill on a spare Windows PC as the always-on host, with the books kept locally.
-- Device access: renamed from phone access; existing paired devices, certificates, Docker configs and links keep working.
+- **Use on another device.** The old "Use on phone or tablet" card and button are now "Use on another device" and "Pair a device". The card shows a numbered host setup checklist and a **Copy pairing link** button. Pairing pages and docs cover computers as well as phones and tablets.
+- **Device access.** Phone access is renamed to device access. Existing paired devices, certificates, Docker configs and old links keep working.
+
+### Fixed
+- **Save it to Products** appears again under an invoice line whose item is not in Products.
+- **Stock channel schedule.** Non-number interval hours are rejected, and slots missed while the PC was asleep are skipped instead of caught up one at a time.
+- **Notification calculation.** Errors while working out notifications are now written to the Problem log instead of being ignored.
+
+### How to update
+
+**Current version:** 2.0.0  →  **New version:** 2.0.1
+
+#### Updating by hand
+1. Download `V-Bill-v2.0.1.zip` from the Releases page:
+   https://github.com/kish10n/Bills/releases
+2. Close the app completely (click **Stop Server** first if it is running).
+3. Extract the ZIP over your existing V-Bill folder, replacing files when your computer asks.
+4. Start V-Bill from the launcher again.
+
+#### Is my data safe?
+Yes. Invoices, clients, products and settings live in the data folder, which an update never touches. The updater also takes an automatic backup to `Documents\V-Bill Backups\` before it changes anything.
+
+#### Installed the Linux .deb, the AppImage or Docker?
+Download the new file from the Releases page and install it like the first time (.deb: double-click it, or `sudo apt install ./v-bill_2.0.1_amd64.deb`; AppImage: use the new file instead of the old one). Your books in `~/.local/share/v-bill-data` are kept.
+
+#### Something went wrong?
+Open an issue with a screenshot of the error:
+https://github.com/kish10n/Bills/issues
+
+If this app helps you, please ⭐ [star the repo](https://github.com/kish10n/Bills); it helps other businesses find it.
+
+### Downloads
+
+| Your computer | Download this |
+|---|---|
+| Windows | `V-Bill-Windows-Setup.exe` |
+| Mac | `V-Bill.zip` (same as always) |
+| Linux: Ubuntu, Linux Mint, Debian | `v-bill_2.0.1_amd64.deb` |
+| Linux: any other (64-bit) | `V-Bill-Linux-x86_64.AppImage` |
+| NAS / home server (Docker) | Docker image `ghcr.io/iamramgarhia/v-bill:2.0.1` |
+
+---
 
 ## [2.0.0] - 2026-12-16
 

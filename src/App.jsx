@@ -71,6 +71,7 @@ import HelpButton from './components/HelpButton';
 import GearMenu from './components/GearMenu';
 import LockButton from './components/LockButton';
 import { lockNow } from './utils/appLock';
+import { logProblem } from './utils/problemLog';
 import { StartingNote } from './components/AppLock';
 import { takeSettingsOf, onSwitchElsewhere } from './utils/businessSwitch';
 import { PageBarSlots, fitPageBar } from './components/pageBarSlots';
@@ -360,7 +361,11 @@ function App() {
         const backup = want('backup') ? backupReminder(readBackupCopy(today), today) : null;
         const more = findReminders({ bills, templates, clients, receipts, purchases, statements, modules, profile: prof });
         setNotifications({ overdue, dueSoon, lowStock, filings, autoFire, recurringDue, expiring, expired, expiryDays: Number(stockAlertCfg?.expiryDays ?? 90), backup, ...more });
-      } catch { /* offline / server down — leave previous counts */ }
+      } catch (e) {
+        // Offline / server down leaves previous counts; anything thrown by the
+        // calculation itself is a real bug and must show in the Problem log.
+        if (!cancelled) logProblem({ kind: 'notifications', message: e?.message || String(e), stack: e?.stack });
+      }
     };
     compute();
     const interval = setInterval(compute, 10 * 60 * 1000);

@@ -558,7 +558,7 @@ try {
   // silences a genuinely new overdue invoice would be worse than not
   // clearing at all.
   const seedOverdue = (n) => page.evaluate(async (n) => {
-    await fetch('/api/bills', {
+    const res = await fetch('/api/bills', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         id: `smoketest-ovd-${n}`, invoiceNumber: `SMOKE-OVD/${n}`, clientName: 'Smoke Test Client',
@@ -567,6 +567,7 @@ try {
                 client: { name: 'Smoke Test Client' }, totals: { total: 5000 } },
       }),
     });
+    if (!res.ok) throw new Error(`seed overdue ${n} failed: ${res.status} ${await res.text().catch(() => '')}`);
   }, n);
   // The bell is rendered twice (phone bar + top bar); pick the one on screen.
   const bellButton = () => page.evaluate(() => {
@@ -591,15 +592,23 @@ try {
     });
     await sleep(900);
   };
+  const notifText = () => page.evaluate(() => {
+    const box = [...document.querySelectorAll('.modal-overlay .modal-content')]
+      .find((el) => /Notifications/.test(el.innerText || ''));
+    return box ? box.innerText.replace(/\s+/g, ' ').trim() : '';
+  });
 
   await seedOverdue(1);
   await page.reload({ waitUntil: 'networkidle' });
   await dismissFirstRun(page);
   await waitBadge(true);
   const withAlert = await bellButton();
-  check('#53 an overdue invoice raises a notification', withAlert > 0, `badge=${withAlert}`);
-
   await openBell();
+  const firstNotice = await notifText();
+  check('#53 an overdue invoice raises a notification',
+    withAlert > 0 && /overdue invoice/i.test(firstNotice) && /SMOKE-OVD\/1/.test(firstNotice),
+    `badge=${withAlert} notice=${firstNotice.slice(0, 160)}`);
+
   const markRead = page.getByRole('button', { name: /Mark all as read/i });
   if (await markRead.count()) await markRead.click();
   await waitBadge(false);
@@ -613,8 +622,13 @@ try {
   await dismissFirstRun(page);
   await waitBadge(true);
   const returned = await bellButton();
+  await openBell();
+  const secondNotice = await notifText();
   check('#53 a NEW overdue invoice re-alerts after being marked read',
-    returned > 0, `badge=${returned}`);
+    returned > 0 && /overdue invoice/i.test(secondNotice) && /SMOKE-OVD\/2/.test(secondNotice),
+    `badge=${returned} notice=${secondNotice.slice(0, 160)}`);
+  await page.keyboard.press('Escape');
+  await sleep(400);
 
   // #55: two businesses must not share one set of books — and, far more
   // importantly, nothing may DISAPPEAR. Older invoices carry no business id,

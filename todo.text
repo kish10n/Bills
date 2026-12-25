@@ -42,3 +42,13 @@ data are curcial thus data storage is also curcial
 - [ ] Bug: `restorePrefs` skips a business's own per-key copy when the plain key is absent from `local-prefs.json`, so copy-only business settings are lost after browser storage is cleared or restored.
 - [ ] Bug: `uploadPDF` assumes every Drive error response is JSON, so a non-JSON gateway error throws a `SyntaxError` instead of the readable `Upload failed` message.
 - [ ] Bug: backup delete/restore date validation only checks month/day ranges, so impossible calendar dates like `2026-02-31` pass and a planted folder with that name can be deleted or restored.
+- [x] Bug: smoke #53 only checks that some notification badge is non-zero; low-stock or filing notices can make it pass while the overdue invoice is missing, and seedOverdue ignores a failed POST.
+- [x] Bug: the notification calculation in App.jsx swallows every error silently, so a broken calculation looks the same as "nothing needs you".
+
+if i have multipal client which wants to use the same software, but have different configuration. How do solve it?
+
+product history part where on bill number, if click on that then print preview of invoice or bos popup opens up.
+
+telegram bot template need a decription
+
+npm audit reports 17 advisories (12 high) in the whatsapp-web.js dependency chain — unzipper (Zip Slip), minimatch (DoS), zod via chromium-bidi. Those are vulnerabilities in third-party packages, not malware, and the suggested fix is a breaking downgrade.
