@@ -7,7 +7,7 @@
 // foreign currency with no rate cannot be converted: callers list it so the
 // user can open it and add the rate. Pure; tested in scripts/fx-test.mjs.
 
-import { getCountryConfig } from '../utils.js';
+import { getCountryConfig, listOf } from '../utils.js';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -50,7 +50,7 @@ export const billInInr = (bill, base = 'INR') => {
   if (totals && totals.invoiceDiscountType !== 'percent' && typeof totals.invoiceDiscountValue === 'number') {
     totals.invoiceDiscountValue = r2(totals.invoiceDiscountValue * rate);
   }
-  const items = (data.items || []).map((it) => ({
+  const items = listOf(data.items).map((it) => ({
     ...it,
     rate: (Number(it.rate) || 0) * rate,
     ...(it.discountType === 'percent' ? {} : { discount: (Number(it.discount) || 0) * rate }),
@@ -63,7 +63,7 @@ export const billInInr = (bill, base = 'INR') => {
     totalAmount: r2((Number(bill.totalAmount) || 0) * rate),
     totalTaxAmount: r2((Number(bill.totalTaxAmount) || 0) * rate),
     paidAmount: r2((Number(bill.paidAmount) || 0) * rate),
-    payments: (bill.payments || []).map((p) => ({ ...p, amount: r2((Number(p.amount) || 0) * rate) })),
+    payments: listOf(bill.payments).map((p) => ({ ...p, amount: r2((Number(p.amount) || 0) * rate) })),
     fxFrom: { currency: billCurrency(bill), rate },
     data: { ...data, items, totals, invoiceOptions: { ...(data.invoiceOptions || {}), currency: base } },
   };

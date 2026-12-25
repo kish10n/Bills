@@ -12,6 +12,8 @@
 //
 // Pure: no React, no storage. Tested by scripts/receipt-alloc-test.mjs.
 
+import { listOf } from '../utils.js';
+
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 // Said by the receipt form after a save or delete: Receipts, Clients and the
@@ -51,9 +53,9 @@ export const allocationPayment = (receipt, alloc, fields = {}) => ({
 // receipt id -> the total of its parts on these bills.
 export function allocatedByReceipt(bills) {
   const out = new Map();
-  for (const b of bills || []) {
-    for (const p of b?.payments || []) {
-      if (p?.receiptId) out.set(p.receiptId, r2((out.get(p.receiptId) || 0) + (Number(p.amount) || 0)));
+  for (const b of listOf(bills)) {
+    for (const p of listOf(b.payments)) {
+      if (p.receiptId) out.set(p.receiptId, r2((out.get(p.receiptId) || 0) + (Number(p.amount) || 0)));
     }
   }
   return out;

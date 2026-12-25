@@ -284,6 +284,25 @@ test('equal date and bill number sort by key; missing party and dates are safe',
   assert.equal(sales.rows[2].party, '');
 });
 
+test('wrong-shape items lists and non-object entries are tolerated', () => {
+  const out = productHistory(pen, {
+    bills: [
+      null, 'x',
+      { id: 'bad1', invoiceDate: '2026-11-05', invoiceType: 'tax-invoice', data: { items: {} } },
+      { id: 'bad2', invoiceDate: '2026-11-05', invoiceType: 'tax-invoice', data: { items: 'nope' } },
+    ],
+    purchases: [null, { id: 'pbad', items: 'x' }, { id: 'pbad2', items: {} }],
+    debitNotes: [null, { id: 'dbad', items: {} }],
+  });
+  assert.deepEqual(out.sales, { rows: [], totals: [] });
+  assert.deepEqual(out.purchases, { rows: [], totals: [] });
+  const good = productHistory(pen, {
+    bills: [bill({ data: { profile: {}, client: {}, items: [null, 'x', { name: 'Codegravy Infotech Gel Pen', productId: 'p1', quantity: 2, rate: 10 }] } })],
+  });
+  assert.equal(good.sales.rows.length, 1);
+  assert.equal(good.sales.rows[0].quantity, 2);
+});
+
 test('malformed records without data/items or numeric quantities do not crash', () => {
   const none = productHistory(pen, {
     bills: [{ id: 'nodata', invoiceDate: '2026-11-05', invoiceType: 'tax-invoice' }],

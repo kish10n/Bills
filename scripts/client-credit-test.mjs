@@ -143,8 +143,19 @@ test('applying part of a bill leaves the rest available for the next invoice', (
   assert.equal(getBillOverpayment(next.sourcePatches[0].updatedBill), 0);
 });
 
-// BUG: a damaged/null payment entry crashes client credit on the invoice
-// screen. Disabled until fixed; noted in todo.text.
-test('a null payment entry is ignored like an empty one', { skip: 'see todo.text: null payment crashes getBillOverpayment' }, () => {
+test('a null payment entry is ignored like an empty one', () => {
   assert.equal(getBillOverpayment(sale('null-payment', { payments: [pay(120), null] })), 20);
+});
+
+test('wrong-shape payments and bills do not crash client credit', () => {
+  assert.equal(getBillOverpayment(sale('payments-string', { payments: 'cash' })), -100);
+  assert.equal(getBillOverpayment(sale('payments-object', { payments: {} })), -100);
+  assert.equal(getBillOverpayment(sale('payments-null-list', { payments: null })), -100);
+  assert.equal(getBillOverpayment(sale('payments-entries', { payments: [pay(120), null, 'cash', 5] })), 20);
+  assert.deepEqual(getClientCredit('Ravi Stores', [null, 'x', sale('a', { payments: [pay(150)] })]).available, 50);
+  const plan = planCreditApplication('Ravi Stores', [
+    sale('overpaid', { payments: [pay(150), null, 'cash'] }),
+  ], 20, 'new-bill');
+  assert.equal(plan.amountApplied, 20);
+  assert.equal(plan.sourcePatches[0].updatedBill.payments.length, 2, 'bad entries are not carried into the patch');
 });

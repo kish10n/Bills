@@ -323,11 +323,102 @@ test('backups list, delete, transactional restore and backup folder behavior', a
 
 });
 
-test('backup routes reject impossible calendar dates like 2026-02-31', { skip: 'see todo.text: impossible backup dates are accepted' }, async () => {
+test('backup routes reject impossible calendar dates like 2026-02-31', async (t) => {
   const s = await startStorageServer(t, ({ writeData }) => {
+    writeData('profile.json', { businessName: 'Live Profile' });
     writeData('backups/2026-02-31/profile.json', { businessName: 'Impossible Date' });
+    writeData('backups/1999-12-31/profile.json', { businessName: 'Out of Range' });
   });
-  const r = await s.api('DELETE', '/api/backups/2026-02-31');
+  let r = await s.api('DELETE', '/api/backups/2026-02-31');
   assert.equal(r.status, 400);
   assert.equal(fs.existsSync(path.join(s.books, 'data/backups/2026-02-31')), true);
+  r = await s.api('DELETE', '/api/backups/2026-04-31');
+  assert.equal(r.status, 400, 'April has 30 days');
+  r = await s.api('DELETE', '/api/backups/1999-12-31');
+  assert.equal(r.status, 400, 'years outside 2000-2100 are refused');
+  assert.equal(fs.existsSync(path.join(s.books, 'data/backups/1999-12-31')), true);
+  r = await s.api('POST', '/api/backups/2026-02-31/restore');
+  assert.equal(r.status, 400, 'a planted impossible date is never restored');
+  r = await s.api('POST', '/api/backups/1999-12-31/restore');
+  assert.equal(r.status, 400, 'a planted out-of-range year is never restored');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(s.books, 'data/profile.json'), 'utf8')).businessName, 'Live Profile');
+});
+
+test('profile, product, client and recurring writes reject wrong-shape bodies', async (t) => {
+  const s = await startStorageServer(t, () => {});
+  const dataFile = (rel) => path.join(s.books, 'data', rel);
+
+  for (const body of [[], 'text']) {
+    const r = await s.api('POST', '/api/profile', body);
+    assert.equal(r.status, 400, `profile ${JSON.stringify(body)}`);
+  }
+  assert.equal(fs.existsSync(dataFile('profile.json')), false);
+  let r = await s.api('POST', '/api/profile', { businessName: 'Acme' });
+  assert.equal(r.status, 200);
+  assert.equal(JSON.parse(fs.readFileSync(dataFile('profile.json'), 'utf8')).businessName, 'Acme');
+
+  for (const [label, body] of [
+    ['array', []],
+    ['numeric name', { id: 'p-bad1', name: 9 }],
+    ['object stock', { id: 'p-bad2', name: 'Pen', stock: {} }],
+    ['text stock', { id: 'p-bad3', name: 'Pen', stock: 'many' }],
+  ]) {
+    r = await s.api('POST', '/api/products', body);
+    assert.equal(r.status, 400, `${label}: ${JSON.stringify(r.json)}`);
+  }
+  assert.equal(fs.existsSync(dataFile('products/p-bad1.json')), false);
+  assert.equal(fs.existsSync(dataFile('products/p-bad2.json')), false);
+  assert.equal(fs.existsSync(dataFile('products/p-bad3.json')), false);
+  r = await s.api('POST', '/api/products', { id: 'p-ok', name: 'Pen', stock: 4 });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(JSON.parse(fs.readFileSync(dataFile('products/p-ok.json'), 'utf8')).stock, 4);
+  r = await s.api('POST', '/api/products', { id: 'p-svc', kind: 'service', name: 'Repair', stock: '' });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  r = await s.api('POST', '/api/products', { id: 'p-null-stock', name: 'Untracked', stock: null });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+
+  for (const [label, body] of [['array', []], ['numeric name', { id: 'c-bad', name: 9 }]]) {
+    r = await s.api('POST', '/api/clients', body);
+    assert.equal(r.status, 400, label);
+  }
+  assert.equal(fs.existsSync(dataFile('clients/c-bad.json')), false);
+  r = await s.api('POST', '/api/clients', { id: 'c-ok', name: 'Ravi' });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+
+  for (const [label, body] of [['array', []], ['numeric clientName', { id: 'r-bad', clientName: 9 }]]) {
+    r = await s.api('POST', '/api/recurring', body);
+    assert.equal(r.status, 400, label);
+  }
+  assert.equal(fs.existsSync(dataFile('recurring/r-bad.json')), false);
+  r = await s.api('POST', '/api/recurring', { id: 'r-ok', clientName: 'Ravi' });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+
+  // Legacy records with non-string names still list without a 500.
+  s.writeData('products/p-legacy.json', { id: 'p-legacy', name: 9, stock: 2 });
+  s.writeData('clients/c-legacy.json', { id: 'c-legacy', name: 7 });
+  s.writeData('recurring/r-legacy.json', { id: 'r-legacy', clientName: 3 });
+  for (const url of ['/api/products', '/api/clients', '/api/recurring']) {
+    r = await s.api('GET', url);
+    assert.equal(r.status, 200, url);
+    assert.ok(r.json.some((x) => /legacy/.test(x.id)), url);
+  }
+});
+
+test('client opening balance and bank statement dates must be real calendar days', async (t) => {
+  const s = await startStorageServer(t, () => {});
+  let r = await s.api('POST', '/api/clients', { id: 'c-bad', name: 'Ravi', openingBalance: 100, openingBalanceDate: '2026-02-31' });
+  assert.equal(r.status, 400);
+  assert.equal(fs.existsSync(path.join(s.books, 'data/clients/c-bad.json')), false);
+  r = await s.api('POST', '/api/clients', { id: 'c-ok', name: 'Ravi', openingBalance: 100, openingBalanceDate: '2026-02-28' });
+  assert.equal(r.status, 200);
+  r = await s.api('POST', '/api/clients', { id: 'c-leap', name: 'Ravi', openingBalance: 100, openingBalanceDate: '2024-02-29' });
+  assert.equal(r.status, 200, 'a leap day is a real date');
+  r = await s.api('POST', '/api/clients', { id: 'c-no-leap', name: 'Ravi', openingBalance: 100, openingBalanceDate: '2025-02-29' });
+  assert.equal(r.status, 400, 'a non-leap year has no 29 February');
+  const line = (date) => ({ date, description: 'x', credit: 100, debit: 0, status: 'open' });
+  r = await s.api('POST', '/api/bank-statements', { id: 'st-bad', lines: [line('2026-02-31')] });
+  assert.equal(r.status, 400);
+  assert.equal(fs.existsSync(path.join(s.books, 'data/bank-statements/st-bad.json')), false);
+  r = await s.api('POST', '/api/bank-statements', { id: 'st-ok', lines: [line('2026-02-28')] });
+  assert.equal(r.status, 200);
 });

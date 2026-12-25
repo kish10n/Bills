@@ -19,8 +19,8 @@
  */
 import {
   belongsToProfile, isCancelledBill, salesSign, countsAsSales, isCreditNote, amountDue,
-  parseLocalDate, getFinancialYearStart, toLocalIsoDate, setOffITC, placeOfSupplyLabel,
-  trackedStock, findLowStock,
+  parseLocalDate, parseCalendarDate, getFinancialYearStart, toLocalIsoDate, setOffITC, placeOfSupplyLabel,
+  trackedStock, findLowStock, listOf,
 } from '../utils.js';
 import { billCurrency, billsInInr, baseCurrencyOf } from './fx.js';
 import { allocatedByReceipt, onAccountPart } from './receiptAlloc.js';
@@ -139,7 +139,7 @@ const clientOf = (b) => String(b.clientName || b.data?.client?.name || '').trim(
 // Money received: invoice payments (a refund on a credit note counts minus)
 // and receipts against no invoice. { date, amount, mode }.
 export function moneyIn(prep) {
-  const fromBills = prep.sales.flatMap((b) => (b.payments || []).filter((p) => Number(p?.amount) > 0).map((p) => ({
+  const fromBills = prep.sales.flatMap((b) => listOf(b?.payments).filter((p) => Number(p.amount) > 0).map((p) => ({
     date: day(p.date || b.invoiceDate), amount: (isCreditNote(b) ? -1 : 1) * Number(p.amount), mode: p.mode,
   })));
   const fromReceipts = prep.receipts.filter((r) => Number(r.amount) > 0)
@@ -165,7 +165,7 @@ export function moneyOut(prep) {
 export function agingRows(bills, today = new Date()) {
   return (bills || []).filter((b) => countsAsSales(b) && b.status !== 'paid').map((b) => {
     const dueDate = b.data?.details?.dueDate || b.invoiceDate;
-    const due = dueDate ? parseLocalDate(dueDate) : null;
+    const due = dueDate ? parseCalendarDate(dueDate) : null;
     const daysOverdue = (due && !isNaN(due.getTime())) ? Math.max(0, Math.floor((today - due) / DAY_MS)) : 0;
     const bucket = daysOverdue > 90 ? '90plus' : daysOverdue > 60 ? '61to90' : daysOverdue > 30 ? '31to60' : 'current';
     return {
@@ -202,8 +202,8 @@ export function owedToSuppliers(prep) {
 // Average days from the invoice date to the last payment, over the invoices
 // of the period that are fully paid (and have their payments recorded).
 export function daysToPay(prep, range) {
-  const paid = prep.sales.filter((b) => countsAsSales(b) && b.status === 'paid' && inRange(b.invoiceDate, range) && (b.payments || []).length);
-  const days = paid.map((b) => Math.max(0, daysBetween(b.invoiceDate, b.payments.map((p) => day(p.date || b.invoiceDate)).sort().pop())));
+  const paid = prep.sales.filter((b) => countsAsSales(b) && b.status === 'paid' && inRange(b.invoiceDate, range) && listOf(b.payments).length);
+  const days = paid.map((b) => Math.max(0, daysBetween(b.invoiceDate, listOf(b.payments).map((p) => day(p.date || b.invoiceDate)).sort().pop())));
   return { days: days.length ? Math.round(days.reduce((s, d) => s + d, 0) / days.length) : null, count: days.length };
 }
 
@@ -285,7 +285,7 @@ export function topProducts(prep, range, n = 5) {
   const bills = prep.sales.filter((b) => inRange(b.invoiceDate, range));
   return productSales(bills, prep.products).filter((p) => p.revenue > 0.005)
     .sort((a, b) => b.revenue - a.revenue).slice(0, n).map((p) => {
-      const only = bills.map((b) => ({ ...b, data: { ...b.data, items: (b.data.items || []).filter((it) => !it.isCharge && lineName(it) === p.name) } }));
+      const only = bills.map((b) => ({ ...b, data: { ...b.data, items: listOf(b.data?.items).filter((it) => !it.isCharge && lineName(it) === p.name) } }));
       const c = costOfGoodsSold(only, prep.products);
       const profit = c.missing.length ? null : r2(p.revenue - c.cost);
       return { name: p.name, qty: p.qty, sales: p.revenue, profit, margin: profit === null ? null : Math.round((profit / p.revenue) * 100) };
@@ -297,7 +297,7 @@ export function notSelling(prep, today = toLocalIsoDate(new Date()), days = 90, 
   const last = {};
   for (const b of prep.sales) {
     if (!countsAsSales(b)) continue;
-    for (const it of b.data?.items || []) {
+    for (const it of listOf(b.data?.items)) {
       for (const k of [it.productId, lineName(it).toLowerCase()].filter(Boolean)) {
         if (!last[k] || b.invoiceDate > last[k]) last[k] = b.invoiceDate;
       }

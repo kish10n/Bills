@@ -274,12 +274,7 @@ test('reorder draft round-trips, is consumed once and handles bad or blocked sto
   });
 });
 
-// BUG: restorePrefs only restores a business key from its own copy when the
-// plain key is also present in the server value. If the copy exists alone
-// (business switch wrote copies before a crashed/timed-out mirror), it is
-// skipped and the browser loses the setting. Disabled until fixed; noted in
-// todo.text.
-test('restorePrefs restores a business copy even when the plain key is absent', { skip: 'see todo.text: copy-only business prefs are not restored' }, async () => {
+test('restorePrefs restores a business copy even when the plain key is absent', async () => {
   const mod = await fresh('prefsMirror');
   const { storage } = makeStorage({ gst_settingsBusiness: 'A' });
   await withGlobals({ ls: storage, window: fakeWindow(storage) }, async () => {

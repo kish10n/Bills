@@ -250,7 +250,7 @@ test('uploadPDF builds multipart base64 content, returns file and reports API er
   } finally { env.restore(); }
 });
 
-test('uploadPDF non-JSON error responses should still give a readable error', { skip: 'see todo.text: uploadPDF non-JSON error throws SyntaxError' }, async () => {
+test('uploadPDF non-JSON error responses still give a readable error', async () => {
   const env = setupDriveEnv();
   try {
     const mod = await loadDrive(env);

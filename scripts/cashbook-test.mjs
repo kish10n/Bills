@@ -3,7 +3,7 @@
 //
 // Run: `node scripts/cashbook-test.mjs`
 
-import { validateCashEntry, cleanCashEntry, linkedCashLines, ownCashLines, cashBookView, cashSummary, periodRange } from '../src/utils/cashBook.js';
+import { validateCashEntry, cleanCashEntry, linkedCashLines, linkedMoneyLines, ownCashLines, cashBookView, cashSummary, periodRange } from '../src/utils/cashBook.js';
 
 let passed = 0, failed = 0;
 function eq(actual, expected, label) {
@@ -152,6 +152,21 @@ console.log('\n[cash book] Balance and periods');
   eq(expensePaid({ amount: 100, paymentStatus: 'partial', paidAmount: 250 }), 100, '#165 a paid part above the amount is capped at the amount');
   const lines = linkedCashLines({ expenses: [old, unpaid, part] });
   eq(lines.map((l) => `${l.key}:${l.amount}`), ['expense:e1:1000', 'expense:e3:300'], '#165 the Cash book shows only cash paid: none for Unpaid, the paid part for Partly paid');
+}
+
+console.log('\n[damaged records]');
+{
+  const bills = [
+    null, 'x',
+    { id: 'b1', invoiceNumber: 'INV-1', clientName: 'Ravi', invoiceDate: '2026-11-01', payments: 'cash' },
+    { id: 'b2', invoiceNumber: 'INV-2', clientName: 'Ravi', invoiceDate: '2026-11-01', payments: {} },
+    { id: 'b3', invoiceNumber: 'INV-3', clientName: 'Ravi', invoiceDate: '2026-11-01', payments: [null, 'x', { id: 'p1', amount: 250, mode: 'cash', date: '2026-11-02' }] },
+    { id: 'b4', invoiceNumber: 'INV-4', clientName: 'Ravi', invoiceDate: '2026-11-01', payments: 'cash', data: { payments: [{ id: 'ghost', amount: 99, mode: 'cash' }] } },
+    { id: 'b5', invoiceNumber: 'INV-5', clientName: 'Ravi', invoiceDate: '2026-11-01', data: { payments: [{ id: 'legacy', amount: 75, mode: 'cash', date: '2026-11-03' }] } },
+  ];
+  const lines = linkedMoneyLines({ bills, receipts: 'nope' });
+  eq(lines.map((l) => [l.key, l.amount]), [['payment:b3:p1', 250], ['payment:b5:legacy', 75]],
+    'wrong-shape payments and bills are skipped, undated payments read from data.payments, bad receipts list reads empty');
 }
 
 console.log('\n────────────────────────────────────────');

@@ -730,6 +730,58 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-125 - Impossible backup dates like 2026-02-31 could be deleted or restored
+
+**Version:** since backup delete/restore - fixed after v2.0.1 (unreleased)
+**Reported by:** backlog review, 25 Dec 2026
+
+**Symptom.** A folder `data/backups/2026-02-31` passed validation and could be deleted or restored over the live books.
+
+**Cause.** The delete and restore routes checked only the month (1-12) and day (1-31) ranges. Client opening-balance dates and bank-statement line dates used the same regex-only gate, and an impossible invoice due date rolled over into the next month in the Aging buckets.
+
+**Rule.** Validate a YYYY-MM-DD date with `isCalendarDate` (`src/utils.js`), which checks a real calendar day. Aging reads an impossible due date as absent and leaves the stored value alone.
+
+**Guard.** `scripts/storage-server-test.mjs` (backup delete/restore of 2026-02-31 and 2026-04-31, client opening date, bank-statement line) and `scripts/overview-test.mjs` (impossible due date stays in the current bucket).
+
+## ERR-124 - PDF upload to Google Drive threw a SyntaxError on a non-JSON error
+
+**Version:** since Drive PDF upload - fixed after v2.0.1 (unreleased)
+**Reported by:** backlog review, 25 Dec 2026
+
+**Symptom.** Saving an invoice PDF to Google Drive showed `Unexpected token '<' ... is not valid JSON` instead of a readable error when Drive or a gateway answered with HTML.
+
+**Cause.** `uploadPDF` parsed every error body with `res.json()` and did not catch the parse failure.
+
+**Rule.** An HTTP error body from an external service is read defensively: `res.json().catch(() => ({}))`, as `uploadJSON` already did.
+
+**Guard.** `scripts/google-drive-test.mjs` (a 502 HTML response rejects with `Upload failed`).
+
+## ERR-123 - A business's own settings were lost after browser storage was cleared
+
+**Version:** broke in v1.10.89 (#279) - fixed after v2.0.1 (unreleased)
+**Reported by:** backlog review, 25 Dec 2026
+
+**Symptom.** After the browser's site storage was cleared or restored, a business's Business type, Features and Print & PDF settings came back unset even though `local-prefs.json` held that business's own copies.
+
+**Cause.** `restorePrefs` looped only the entries present in the server value. A business copy (`<key>@@<business>`) whose plain key was absent was never read.
+
+**Rule.** When the data folder holds the current business's copy, restore each business key from that copy even when the plain key is missing; a value already in the browser still wins, and another business's copy is never used.
+
+**Guard.** `scripts/settings-persistence-test.mjs` (`restorePrefs restores a business copy even when the plain key is absent`).
+
+## ERR-122 - One damaged payment entry broke client credit and other money screens
+
+**Version:** broke with client credit (v1.10.24) - fixed after v2.0.1 (unreleased)
+**Reported by:** backlog review, 25 Dec 2026
+
+**Symptom.** With one saved bill holding a null payment entry or a wrong-shape `payments` or `items` list, client credit, client ledgers, the cash book, the Overview and product reports threw `Cannot read properties of null (reading 'mode')` or `... is not a function`, taking the screen down.
+
+**Cause.** Readers trusted the stored shape (`(bill.payments || []).reduce(...)`, `p.mode`, `for (const item of b.data.items)`), and `POST /api/bills` wrote whatever body it was sent. The product, client and recurring list sorts also threw on a legacy non-string name.
+
+**Rule.** A stored list is read through `listOf` (`src/utils.js`): a non-array reads empty and non-object entries are skipped. The server refuses a wrong-shape bill, profile, product, client or recurring body with 400 (`billShapeProblem` and the route guards) and never writes it; list sorts coerce names with `String(name ?? '')`.
+
+**Guard.** `scripts/client-credit-test.mjs`, `client-ledger-test.mjs`, `cashbook-test.mjs`, `receipt-alloc-test.mjs`, `overview-test.mjs`, `fx-test.mjs`, `stock-test.mjs`, `product-history-test.mjs`, `storage-server-test.mjs` and `bill-stock-server-test.mjs`.
+
 ## ERR-121 - The backup ZIP was up to 30 times too big, and held a private key
 
 **Version:** up to v1.10.89 - fixed in v1.10.90

@@ -6,7 +6,7 @@
 import {
   periodFor, lastYear, monthsOf, changePct, shortMoney, prepare, headline, cashByMonth, salesByMonth,
   owedByAge, owedToSuppliers, daysToPay, topClients, topProducts, notSelling, lowStock, paymentModes,
-  gstByMonth, weekdayShares, salesByState, expensesByCategory, purchasesBySupplier, agingRows,
+  gstByMonth, weekdayShares, salesByState, expensesByCategory, purchasesBySupplier, agingRows, moneyIn,
 } from '../src/utils/overview.js';
 
 let passed = 0, failed = 0;
@@ -160,6 +160,30 @@ eq(purchasesBySupplier(prep, FY).map((s) => [s.name, s.amount]), [['Delta Suppli
 console.log('\n[a new business]');
 const empty = prepare({ profile: A });
 eq([empty.sales.length, headline(empty, FY, TODAY).sales, owedByAge(empty, NOW).total, paymentModes(empty, FY).length], [0, 0, 0, 0], 'no records: zeros, no errors');
+
+console.log('\n[damaged records]');
+eq(moneyIn({ sales: [
+  { invoiceType: 'tax-invoice', invoiceDate: '2026-11-01', payments: 'cash' },
+  { invoiceType: 'tax-invoice', invoiceDate: '2026-11-01', payments: {} },
+  { invoiceType: 'tax-invoice', invoiceDate: '2026-11-01', payments: [null, 'x', { amount: 0, mode: 'cash' }] },
+  { invoiceType: 'tax-invoice', invoiceDate: '2026-11-01', payments: [null, { amount: 100, mode: 'cash', date: '2026-11-02' }] },
+], receipts: [] }).map((x) => [x.date, x.amount, x.mode]), [['2026-11-02', 100, 'cash']], 'moneyIn tolerates wrong-shape payments');
+eq(daysToPay({ sales: [
+  { invoiceType: 'tax-invoice', status: 'paid', invoiceDate: '2026-11-01', payments: 'cash' },
+  { invoiceType: 'tax-invoice', status: 'paid', invoiceDate: '2026-11-01', payments: [null, { date: '2026-11-05' }] },
+] }, FY), { days: 4, count: 1 }, 'daysToPay tolerates wrong-shape payments');
+const damagedSales = [
+  { invoiceType: 'tax-invoice', invoiceDate: '2026-11-05', data: { items: 'nope' } },
+  { invoiceType: 'tax-invoice', invoiceDate: '2026-11-06', data: { items: {} } },
+  { invoiceType: 'tax-invoice', invoiceDate: '2026-11-07', data: { items: [null, 'x', { name: 'Pen', quantity: 1, rate: 100, taxPercent: 0 }] } },
+];
+eq(topProducts({ sales: damagedSales, products: [] }, FY).map((p) => [p.name, p.sales]), [['Pen', 100]], 'topProducts tolerates wrong-shape items');
+eq(notSelling({ sales: damagedSales, products: [] }, TODAY), [], 'notSelling tolerates wrong-shape items');
+const impossibleDue = agingRows([
+  bill({ invoiceNumber: 'IMP-1', invoiceDate: '2026-09-01', details: { dueDate: '2026-02-31' }, totalAmount: 500 }),
+], NOW);
+eq(impossibleDue.map((r) => [r.invoiceNumber, r.dueDate, r.daysOverdue, r.bucket]), [['IMP-1', '2026-02-31', 0, 'current']],
+  'an impossible due date counts as absent, not rolled into the next month');
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -21,7 +21,7 @@
  * for the client is unchanged.
  */
 
-import { amountDue, paymentStatusFor, isCancelledBill, SALES_INVOICE_TYPES, localToday, clientKey } from '../utils.js';
+import { amountDue, paymentStatusFor, isCancelledBill, SALES_INVOICE_TYPES, localToday, clientKey, listOf } from '../utils.js';
 
 // What the client owes on a bill: the total less TDS they deduct. Nothing on
 // a cancelled invoice, or on a quotation / proforma / challan (not a sale), so
@@ -39,7 +39,7 @@ const owedOn = (bill) => {
 export function getBillOverpayment(bill) {
   if (!bill) return 0;
   const total = owedOn(bill);
-  const cashPaid = (bill.payments || []).reduce((s, p) => {
+  const cashPaid = listOf(bill.payments).reduce((s, p) => {
     // 'credit-transferred-out' entries reduce the raw paidAmount to show
     // that the excess has been moved off this bill. Skip 'credit-applied'
     // entries — those are inbound-from-another-bill and don't affect our
@@ -59,7 +59,7 @@ export function getClientCredit(clientName, allBills) {
   if (!clientName) return { available: 0, sources: [] };
   // v1.10.86 (#202) - the same name key as the client ledger.
   const lower = clientKey(clientName);
-  const bills = (allBills || []).filter(b => clientKey(b.clientName) === lower);
+  const bills = listOf(allBills).filter(b => clientKey(b.clientName) === lower);
   const sources = [];
   let available = 0;
   for (const b of bills) {
@@ -95,10 +95,10 @@ export function planCreditApplication(clientName, allBills, amountToApply, newBi
   for (const src of sources) {
     if (remaining <= 0.005) break;
     const take = Math.min(remaining, src.overpaid);
-    const srcBill = allBills.find(b => b.id === src.billId);
+    const srcBill = listOf(allBills).find(b => b.id === src.billId);
     if (!srcBill) continue;
     const newPayments = [
-      ...(srcBill.payments || []),
+      ...listOf(srcBill.payments),
       {
         id: 'credit_out_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         amount: -take,

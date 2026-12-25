@@ -236,6 +236,36 @@ test('bill stock is checked and written atomically with the bill', async (t) => 
   assert.equal(readProduct('unsale').stock, 0);
   assert.equal(JSON.parse(fs.readFileSync(billFile('UN-A'), 'utf8')).status, 'cancelled');
 
+  // Wrong-shape bill payloads are refused with 400 and written nowhere.
+  for (const [label, body] of [
+    ['payments string', bill('BAD-SHAPE-1', [item('pen', 1)], { payments: 'cash' })],
+    ['payments object', bill('BAD-SHAPE-2', [item('pen', 1)], { payments: {} })],
+    ['null payment entry', bill('BAD-SHAPE-3', [item('pen', 1)], { payments: [null] })],
+    ['string payment entry', bill('BAD-SHAPE-4', [item('pen', 1)], { payments: ['cash'] })],
+    ['items object', { ...bill('BAD-SHAPE-5', [item('pen', 1)]), data: { items: {} } }],
+    ['items string', { ...bill('BAD-SHAPE-6', [item('pen', 1)]), data: { items: 'nope' } }],
+    ['impossible invoice date', bill('BAD-SHAPE-7', [item('pen', 1)], { date: '2026-02-31' })],
+    ['non-ISO invoice date', bill('BAD-SHAPE-8', [item('pen', 1)], { date: '05-11-2026' })],
+  ]) {
+    res = await call('POST', '/bills', body);
+    assert.equal(res.status, 400, `${label}: ${JSON.stringify(res.json)}`);
+    assert.equal(fs.existsSync(billFile(body.id)), false, `${label} wrote nothing`);
+    assert.equal(readProduct('pen').stock, 8, `${label} moved no stock`);
+  }
+
+  // A duplicate invoice number without overwrite is refused with 409.
+  res = await call('POST', '/bills', bill('SALE-1', [item('pen', 1)]));
+  assert.equal(res.status, 409, JSON.stringify(res.json));
+  assert.equal(res.json.invoiceNumber, 'SALE-1');
+  // Duplicate bill ids in one batch are refused with 400.
+  res = await call('POST', '/bills/batch', { writes: [
+    { bill: bill('DUP-1', [item('pen', 1)]), overwrite: false },
+    { bill: bill('DUP-1', [item('pen', 1)]), overwrite: false },
+  ] });
+  assert.equal(res.status, 400, JSON.stringify(res.json));
+  assert.equal(fs.existsSync(billFile('DUP-1')), false);
+  assert.equal(readProduct('pen').stock, 8);
+
   // Batch route checks the period lock itself.
   res = await call('POST', '/period-lock', { upTo: '2026-11-30' });
   assert.equal(res.status, 200, JSON.stringify(res.json));

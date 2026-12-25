@@ -18,7 +18,7 @@
  * Pure: no React, no storage, so the server validates with the same rules.
  * ponytail: rupees only; a foreign-currency invoice or receipt is left out.
  */
-import { belongsToProfile, getFinancialYearStart, toLocalIsoDate } from '../utils.js';
+import { belongsToProfile, getFinancialYearStart, toLocalIsoDate, listOf, isCalendarDate as isIsoDate } from '../utils.js';
 import { expensePaid } from './expensePayment.js';
 
 export const CASH_CATEGORIES = ['Opening balance', 'Sales', 'Advance', 'Salary', 'Tea & snacks', 'Transport', 'Owner drawing', 'Deposit to bank', 'Other'];
@@ -27,12 +27,6 @@ const MAX_AMOUNT = 1e11;
 const LIMITS = { name: 120, note: 500, category: 60 };
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
-const isIsoDate = (d) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
-  if (!m) return false;
-  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return dt.getMonth() === Number(m[2]) - 1 && dt.getDate() === Number(m[3]);
-};
 
 // '' when the entry can be saved, else what to fix, in words for the user.
 export function validateCashEntry(e) {
@@ -98,17 +92,20 @@ const weakMatch = (p, r, bill) => linkedTo(r, bill)
 // Pass this business's records.
 const noMoney = (mode) => /^credit-/.test(String(mode || ''));
 export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], purchases = [], suppliers = [] } = {}) {
+  const receiptList = listOf(receipts);
   const paired = new Map(); // receipt -> the invoice whose payment it records
   // Pairs a payment with a receipt not yet taken; false when there is none.
   const pair = (match) => ([bill, p]) => {
-    const r = receipts.find((x) => !paired.has(x) && match(p, x, bill));
+    const r = receiptList.find((x) => !paired.has(x) && match(p, x, bill));
     if (r) paired.set(r, bill);
     return !!r;
   };
   // v1.10.88 - the parts of a split receipt on its invoices are that receipt's line.
-  const receiptIds = new Set(receipts.map((r) => r.id));
-  const payments = bills.flatMap((bill) => (bill?.payments || bill?.data?.payments || []).map((p) => [bill, p]))
-    .filter(([, p]) => !(p.receiptId && receiptIds.has(p.receiptId)));
+  const receiptIds = new Set(receiptList.map((r) => r.id));
+  const payments = listOf(bills).flatMap((bill) => {
+    const saved = bill.payments == null ? bill.data?.payments : bill.payments;
+    return listOf(saved).map((p) => [bill, p]);
+  }).filter(([, p]) => !(p.receiptId && receiptIds.has(p.receiptId)));
   const unpaired = payments.filter((x) => !pair(strongMatch)(x)).filter((x) => !pair(weakMatch)(x));
   const shownOn = (bill) => bill?.data?.invoiceOptions?.selectedAccountId || '';
   // A paired payment is shown once, as its receipt. An unpaired payment is
@@ -132,7 +129,7 @@ export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], pur
       at: p.recordedAt || '', mode: p.mode || '', accountId: p.accountId || '', billAccount: shownOn(bill), foreign,
     });
   }
-  for (const r of receipts) {
+  for (const r of receiptList) {
     if (!inRupees(r.currency) || !(Number(r.amount) > 0)) continue;
     lines.push({
       key: `receipt:${r.id}`,
@@ -143,7 +140,7 @@ export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], pur
       mode: r.paymentMode || '', accountId: r.accountId || '', billAccount: shownOn(paired.get(r)), foreign: false,
     });
   }
-  for (const e of expenses) {
+  for (const e of listOf(expenses)) {
     // v1.10.85 (#165) - only what was paid: an Unpaid expense took no money out.
     const paid = expensePaid(e);
     if (!inRupees(e.currency) || !(paid > 0)) continue;
@@ -156,8 +153,8 @@ export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], pur
       category: e.category || '', at: '', mode: e.paymentMode || '', accountId: e.accountId || '', billAccount: '', foreign: false,
     });
   }
-  for (const p of purchases) {
-    for (const x of (Array.isArray(p?.payments) ? p.payments : [])) {
+  for (const p of listOf(purchases)) {
+    for (const x of listOf(p.payments)) {
       if (!(Number(x?.amount) > 0)) continue;
       lines.push({
         key: `purchase:${p.id}:${x.id || `${x.date}:${x.amount}`}`,
@@ -169,8 +166,8 @@ export function linkedMoneyLines({ bills = [], receipts = [], expenses = [], pur
     }
   }
   // v1.10.88 (#238) - paid against a saved supplier's opening balance.
-  for (const s of suppliers) {
-    for (const x of (Array.isArray(s?.openingPayments) ? s.openingPayments : [])) {
+  for (const s of listOf(suppliers)) {
+    for (const x of listOf(s.openingPayments)) {
       if (!(Number(x?.amount) > 0)) continue;
       lines.push({
         key: `supplier-opening:${s.id}:${x.id || `${x.date}:${x.amount}`}`,

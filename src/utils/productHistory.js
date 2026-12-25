@@ -1,5 +1,5 @@
 // Pure and Node-safe: scripts/product-history-test.mjs imports it directly.
-import { salesSign, baseQty, roundQty } from '../utils.js';
+import { salesSign, baseQty, roundQty, listOf } from '../utils.js';
 import { isActiveDebitNote } from './debitNotes.js';
 import { productKey } from './purchaseStock.js';
 import { billCurrency } from './fx.js';
@@ -20,7 +20,7 @@ const byNewest = (a, b) => String(b.date || '').localeCompare(String(a.date || '
 
 function rowsFor(sign, { keyPrefix, billId, id, date, party, billNo, voucherNo, sublabel, business, currency, items, product }) {
   const rows = [];
-  (items || []).forEach((line, index) => {
+  listOf(items).forEach((line, index) => {
     if (!matches(product, line)) return;
     const quantity = Number(line.quantity) || 0;
     const rate = Number(line.rate) || 0;
@@ -47,7 +47,7 @@ function totalsFor(rows) {
 
 export function productHistory(product, { bills = [], purchases = [], debitNotes = [] } = {}) {
   const sales = [];
-  for (const bill of bills) {
+  for (const bill of listOf(bills)) {
     const sign = salesSign(bill);
     if (!sign) continue;
     const d = bill.data || {};
@@ -61,14 +61,14 @@ export function productHistory(product, { bills = [], purchases = [], debitNotes
   sales.sort(byNewest);
 
   const buys = [];
-  for (const p of purchases) {
+  for (const p of listOf(purchases)) {
     buys.push(...rowsFor(1, {
       keyPrefix: 'purchase', id: p.id, date: p.date, party: p.supplierName,
       billNo: p.invoiceNumber, voucherNo: p.voucherNumber, sublabel: '', business: businessName(p.ownerName),
       currency: 'INR', items: p.items, product,
     }));
   }
-  for (const dn of debitNotes) {
+  for (const dn of listOf(debitNotes)) {
     if (!isActiveDebitNote(dn)) continue;
     buys.push(...rowsFor(-1, {
       keyPrefix: 'debit', id: dn.id || dn.dnNumber || '', date: dn.date, party: dn.supplierName,

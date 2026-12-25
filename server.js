@@ -41,6 +41,8 @@ import {
   isServiceProduct,
   stockOnHand,
   roundQty,
+  isCalendarDate,
+  isPlainObject,
 } from "./src/utils.js";
 import {
   STOCK_TAKING_TYPES,
@@ -766,6 +768,24 @@ app.get("/api/bills", (req, res) => {
 // rolling all of them back if a write fails. Missing products and services
 // are skipped, and ?clientStock=1 keeps the legacy write with no stock check
 // for bulk CSV import.
+// A bill is written only when its stored shape is one the readers can trust:
+// payments and items are lists of objects, and the date is a real calendar day.
+const billShapeProblem = (bill) => {
+  if (bill.payments !== undefined && !Array.isArray(bill.payments))
+    return "Bill payments must be a list";
+  if (Array.isArray(bill.payments) && !bill.payments.every(isPlainObject))
+    return "Each payment must be an object";
+  if (bill.data !== undefined && !isPlainObject(bill.data))
+    return "Bill data must be an object";
+  if (bill.data?.items !== undefined && !Array.isArray(bill.data.items))
+    return "Bill items must be a list";
+  if (bill.items !== undefined && !Array.isArray(bill.items))
+    return "Bill items must be a list";
+  if (bill.invoiceDate !== undefined && !isCalendarDate(bill.invoiceDate))
+    return "Bill invoice date must be a real date";
+  return "";
+};
+
 function postBillWrites({ writes, clientStock = false }) {
   if (!Array.isArray(writes) || writes.length === 0) {
     throw {
@@ -788,6 +808,9 @@ function postBillWrites({ writes, clientStock = false }) {
     ) {
       throw { status: 400, body: { error: "Bill must have an id" } };
     }
+    const shape = billShapeProblem(bill);
+    if (shape)
+      throw { status: 400, body: { error: shape, code: "bad-request" } };
     const filePath = path.join(billsDir, safeFileName(bill.id) + ".json");
     if (!isPathInside(filePath, billsDir)) {
       throw {
@@ -1140,6 +1163,7 @@ app.get("/api/profile", (req, res) => {
 });
 
 app.post("/api/profile", (req, res) => {
+  if (!isPlainObject(req.body)) return errRes(res, 400, "bad-request");
   writeJSON(PROFILE_PATH, req.body);
   // v1.10.89 (#151) - its copy in Your businesses too, so a switch away and
   // back, and a saved invoice opened again, have the bank accounts, logo and
@@ -1164,9 +1188,13 @@ app.post("/api/profile", (req, res) => {
 // ========================
 // CLIENTS
 // ========================
+// A list sorted by one text field, tolerant of a legacy non-string value.
+const compareBy = (field) => (a, b) =>
+  String(a[field] ?? "").localeCompare(String(b[field] ?? ""));
+
 app.get("/api/clients", (req, res) => {
   const clients = readAllFromDir("clients");
-  clients.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  clients.sort(compareBy("name"));
   res.json(clients);
 });
 
@@ -1183,7 +1211,7 @@ const openingBalanceProblem = (c) => {
   const n = Number(c.openingBalance);
   if (!Number.isFinite(n) || n < 0 || n > 1e12)
     return "Opening balance must be an amount of 0 or more.";
-  if (n > 0 && !/^\d{4}-\d{2}-\d{2}$/.test(String(c.openingBalanceDate || "")))
+  if (n > 0 && !isCalendarDate(c.openingBalanceDate))
     return 'Opening balance needs its "as on" date.';
   if (
     c.openingBalanceType &&
@@ -1194,9 +1222,12 @@ const openingBalanceProblem = (c) => {
 };
 
 app.post("/api/clients", (req, res) => {
-  const problem = openingBalanceProblem(req.body || {});
-  if (problem) return res.status(400).json({ error: problem });
   const client = req.body;
+  if (!isPlainObject(client)) return errRes(res, 400, "bad-request");
+  if (client.name !== undefined && typeof client.name !== "string")
+    return errRes(res, 400, "bad-request");
+  const problem = openingBalanceProblem(client);
+  if (problem) return res.status(400).json({ error: problem });
   if (!client.id)
     client.id = "cli_" + Date.now() + crypto.randomBytes(3).toString("hex");
   const filePath = path.join(
@@ -1278,7 +1309,7 @@ app.delete("/api/templates/:id", (req, res) => {
 // ========================
 app.get("/api/products", (req, res) => {
   const products = readAllFromDir("products");
-  products.sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  products.sort(compareBy("name"));
   res.json(products);
 });
 
@@ -1388,6 +1419,19 @@ app.get("/api/product-images/:file", (req, res) => {
 
 app.post("/api/products", (req, res) => {
   const product = req.body;
+  if (!isPlainObject(product)) return errRes(res, 400, "bad-request");
+  if (product.name !== undefined && typeof product.name !== "string")
+    return errRes(res, 400, "bad-request");
+  const stock = product.stock;
+  const blankStock =
+    stock === undefined ||
+    stock === null ||
+    (typeof stock === "string" && stock.trim() === "");
+  const badStock =
+    !blankStock &&
+    !(typeof stock === "number" && Number.isFinite(stock)) &&
+    !(typeof stock === "string" && Number.isFinite(Number(stock)));
+  if (badStock) return errRes(res, 400, "bad-request");
   if (!product.id)
     product.id = "prod_" + Date.now() + crypto.randomBytes(3).toString("hex");
   // v1.10.83 (#121) - a service has no stock, whoever saves it (a purchase
@@ -1609,12 +1653,15 @@ app.delete("/api/expenses/:id", (req, res) => {
 // ========================
 app.get("/api/recurring", (req, res) => {
   const items = readAllFromDir("recurring");
-  items.sort((a, b) => (a.clientName || "").localeCompare(b.clientName || ""));
+  items.sort(compareBy("clientName"));
   res.json(items);
 });
 
 app.post("/api/recurring", (req, res) => {
   const item = req.body;
+  if (!isPlainObject(item)) return errRes(res, 400, "bad-request");
+  if (item.clientName !== undefined && typeof item.clientName !== "string")
+    return errRes(res, 400, "bad-request");
   if (!item.id)
     item.id = "rec_" + Date.now() + crypto.randomBytes(3).toString("hex");
   const filePath = path.join(
@@ -1844,10 +1891,6 @@ app.get("/api/stock-adjustments", (req, res) => {
 // Only the known fields are kept, and the stock it moves is worked out here
 // from its product and quantity (never taken from the request). An id already
 // on file is refused: an adjustment is never changed, only deleted.
-const realDay = (d) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) &&
-  !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) &&
-  new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 app.post("/api/stock-adjustments", (req, res) => {
   const a = req.body;
   if (!a || typeof a !== "object" || Array.isArray(a))
@@ -1859,7 +1902,7 @@ app.post("/api/stock-adjustments", (req, res) => {
     !a.productId ||
     !Number.isFinite(a.quantity) ||
     !a.quantity ||
-    !realDay(a.date)
+    !isCalendarDate(a.date)
   ) {
     return res
       .status(400)
@@ -2012,7 +2055,7 @@ const badBankStatement = (st) => {
     (l) =>
       !l ||
       typeof l !== "object" ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(String(l.date || "")) ||
+      !isCalendarDate(l.date) ||
       !(Number(l.credit) >= 0) ||
       !(Number(l.debit) >= 0) ||
       !BANK_LINE_STATES.includes(l.status),
@@ -4783,12 +4826,9 @@ app.get("/api/backups", (req, res) => {
 app.delete("/api/backups/:date", (req, res) => {
   try {
     const date = req.params.date;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
+    const year = Number(date.slice(0, 4));
+    if (!isCalendarDate(date) || year < 2000 || year > 2100)
       return errRes(res, 400, "bad-request");
-    const [y, m, d] = date.split("-").map(Number);
-    if (m < 1 || m > 12 || d < 1 || d > 31 || y < 2000 || y > 2100) {
-      return errRes(res, 400, "bad-request");
-    }
     const backupDir = path.join(BACKUPS_DIR, date);
     if (!isPathInside(backupDir, BACKUPS_DIR))
       return errRes(res, 400, "invalid-path");
@@ -4822,10 +4862,9 @@ app.post("/api/backups/:date/restore", (req, res) => {
 
     // Additional date sanity — a directory can exist with an unrealistic
     // date planted before hardening. Reject impossible calendar dates.
-    const [y, m, d] = date.split("-").map(Number);
-    if (m < 1 || m > 12 || d < 1 || d > 31 || y < 2000 || y > 2100) {
+    const year = Number(date.slice(0, 4));
+    if (!isCalendarDate(date) || year < 2000 || year > 2100)
       return errRes(res, 400, "bad-request");
-    }
 
     // The PIN on this PC survives the restore (see withLock), and so does the
     // backup folder setting (the backup may be older than it).

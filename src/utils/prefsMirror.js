@@ -58,10 +58,18 @@ export async function restorePrefs() {
     const hasOwn = mine !== null || BIZ_PREFS.some((k) => localStorage.getItem(k) !== null);
     const other = !!theirs && hasOwn && mine !== theirs;
     const own = !!theirs && hasCopy(value, theirs); // that business's copy is surer than the plain key
-    for (const [k, plain] of Object.entries(value || {})) {
-      const v = own && BIZ.has(k) ? value[copyKey(k, theirs)] : plain;
-      if (other && (k === BIZ_MARK || BIZ.has(k))) continue;
+    const restore = (k, v) => {
       if (isMirrored(k) && typeof v === 'string' && localStorage.getItem(k) === null) localStorage.setItem(k, v);
+    };
+    for (const [k, plain] of Object.entries(value || {})) {
+      if (own && BIZ.has(k)) continue; // restored from the copy below
+      if (other && (k === BIZ_MARK || BIZ.has(k))) continue;
+      restore(k, plain);
+    }
+    // This business's own copies restore even when the plain key is not in the
+    // data folder (only the copy was written).
+    if (own && !other) {
+      for (const k of BIZ_PREFS) restore(k, value[copyKey(k, theirs)]);
     }
     return true;
   } catch {

@@ -6,7 +6,7 @@
 //   - the purchase order for low stock;
 //   - the Products report's filters and where a serial number was bought and sold.
 // No React, no storage (tested in scripts/stock-test.mjs).
-import { baseQty, calculateLineItemTax, salesSign, roundQty, isServiceProduct, trackedStock } from '../utils.js';
+import { baseQty, calculateLineItemTax, salesSign, roundQty, isServiceProduct, trackedStock, listOf } from '../utils.js';
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const low = (s) => String(s ?? '').trim().toLowerCase();
@@ -187,9 +187,9 @@ export function productSales(bills, products, filter = {}) {
   const byName = new Map((products || []).map((p) => [low(p.name), p]));
   const narrowed = !!(filter.category || filter.brand);
   const out = {};
-  for (const b of bills || []) {
+  for (const b of listOf(bills)) {
     const sign = salesSign(b);
-    for (const item of b.data?.items || []) {
+    for (const item of listOf(b.data?.items)) {
       if (item.isCharge) continue; // delivery charges are not a product
       const name = String(item.name || item.description || '').trim();
       if (!name) continue;
@@ -218,15 +218,15 @@ export function serialTrail(query, purchases, bills) {
   const q = low(query);
   if (q.length < 3) return { bought: [], sold: [] };
   const bought = [];
-  for (const p of purchases || []) {
-    for (const it of p.items || []) {
+  for (const p of listOf(purchases)) {
+    for (const it of listOf(p.items)) {
       if (low(it.serialNo).includes(q)) bought.push({ date: p.date || '', supplierName: p.supplierName || '', invoiceNumber: p.invoiceNumber || '', name: it.name || '', serialNo: it.serialNo });
     }
   }
   const sold = [];
-  for (const b of bills || []) {
+  for (const b of listOf(bills)) {
     if (!salesSign(b)) continue;
-    for (const it of b.data?.items || []) {
+    for (const it of listOf(b.data?.items)) {
       if ([it.serialNo, it.name, it.description].some((t) => low(t).includes(q))) {
         sold.push({ date: b.invoiceDate || '', clientName: b.clientName || b.data?.client?.name || '', invoiceNumber: b.invoiceNumber || b.id || '', name: it.name || '', creditNote: salesSign(b) < 0 });
       }

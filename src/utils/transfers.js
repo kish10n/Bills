@@ -12,20 +12,16 @@
  * Settings (profile.paymentAccounts). Kept per business (ownerGstin /
  * ownerName, as cash book entries are).
  *
- * Standalone (imports nothing), so the server checks entries with the same rules.
+ * Pure, Node-safe helpers only, so the server checks entries with the same rules.
  */
+import { isCalendarDate as isIsoDate } from '../utils.js';
+
 export const CASH = 'cash';
 export const TRANSFER_KINDS = ['transfer', 'capital', 'drawings', 'opening'];
 
 const MAX_AMOUNT = 1e11;
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
-const isIsoDate = (d) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
-  if (!m) return false;
-  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return dt.getMonth() === Number(m[2]) - 1 && dt.getDate() === Number(m[3]);
-};
 const LIMITS = { id: 80, from: 80, to: 80, note: 300, ownerGstin: 30, ownerName: 200, createdAt: 40, updatedAt: 40 };
 
 // '' when the entry can be saved, else what to fix, in words for the user.

@@ -9,6 +9,7 @@ import {
   creditLimitCheck, findSavedClient, statementShareMessage, agingShareMessage,
   clientAccount, thisInvoiceDue, paidTowards, missingRateNote, balanceReminderMessage,
   clientKey, onAccountReceipts, openingOf, openingDue, openingFields, fyStartDate, clientTotalDue,
+  unpaidInvoices, paidByText,
 } from '../src/utils/clientLedger.js';
 import { withNextReceiptNo, paymentReceiptNo, receiptForPayment, withReceiptPayment } from '../src/utils/bankMatch.js';
 import { clientsCsvToList } from '../src/utils/listCsv.js';
@@ -226,6 +227,28 @@ ok(clientTotalDue({ ...cur, id: undefined }, dueList, dice).earlier === 1700, 't
 ok(clientTotalDue(bill('INV-8', { currency: 'USD', totalAmount: 50 }), dueList, dice, 250).earlier === 1000, 'total due: a USD invoice counts only other USD invoices, no rupee opening balance', null);
 ok(clientTotalDue(cur, [cur], dice).earlier === 0, 'total due: nothing else owed gives 0', null);
 ok(clientTotalDue(bill('QT-2', { invoiceType: 'quotation' }), dueList, dice).total === 0, 'total due: a quotation gets no total', null);
+
+// ---- damaged stored shapes: wrong-shape payments and items never crash ----
+const damaged = { id: 'D1', invoiceType: 'tax-invoice', clientName: 'Demo Traders', invoiceDate: '2026-11-01',
+  totalAmount: 100, status: 'unpaid', payments: [null, 'cash', 5, { amount: 40, mode: 'cash', date: '2026-11-02' }] };
+const paidString = { ...damaged, id: 'D2', payments: 'cash' };
+const paidObject = { ...damaged, id: 'D3', payments: {} };
+const damagedList = [null, 'x', damaged, paidString, paidObject];
+const acct = clientAccount('Demo Traders', damagedList, dice);
+ok(acct.owed === 260 && acct.credit === 0, 'clientAccount tolerates wrong-shape payments and bills', acct);
+ok(clientAccount('Demo Traders', [{ ...damaged, payments: [null, { amount: 150, mode: 'cash' }] }], dice).credit === 50, 'clientAccount ignores null entries and still counts real ones', null);
+ok(clientTotalDue(damaged, damagedList, dice).thisDue === 60, 'clientTotalDue tolerates wrong-shape payments', null);
+ok(unpaidInvoices('Demo Traders', damagedList, dice).length === 3 && unpaidInvoices('Demo Traders', damagedList, dice)[0].balance === 60, 'unpaidInvoices tolerates wrong-shape payments', null);
+const accReceipts = onAccountReceipts('Demo Traders', damagedList, [{ id: 'r1', clientName: 'Demo Traders', amount: 30 }]);
+ok(accReceipts.length === 1 && accReceipts[0].id === 'r1', 'onAccountReceipts tolerates wrong-shape payments', accReceipts);
+ok(onAccountReceipts('Demo Traders', [damaged], 'receipts').length === 0, 'onAccountReceipts tolerates a non-array receipts list', null);
+const damagedHist = clientPaymentHistory('Demo Traders', damagedList, []);
+ok(damagedHist.length === 1 && damagedHist[0].amount === 40 && damagedHist[0].mode === 'Cash', 'clientPaymentHistory skips bad payment entries', damagedHist);
+ok(latestPaymentDate(damaged) === '2026-11-02', 'latestPaymentDate tolerates wrong-shape payments', null);
+ok(paidTowards(damaged) === 40 && paidTowards(paidString) === 0, 'paidTowards tolerates wrong-shape payments', null);
+ok(paidByText(damaged.payments) === 'Cash', 'paidByText tolerates null and non-object entries', null);
+ok(statementItems({ data: { items: 'nope' } }).length === 0, 'statementItems tolerates non-array items', null);
+ok(statementItems({ data: { items: [null, { name: 'Pen', quantity: 1, rate: 10 }] } }).length === 1, 'statementItems skips non-object items', null);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

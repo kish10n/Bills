@@ -112,3 +112,9 @@ test('Remind All: one reminder per client and currency', () => {
   assert.match(msg, /INV-1/);
   assert.match(msg, /INV-2/);
 });
+
+test('allocatedByReceipt tolerates wrong-shape payments and bills', () => {
+  const parts = allocatedByReceipt([null, 'x', { payments: 'cash' }, { payments: {} }, { payments: [null, 'x', { receiptId: 'r1', amount: 40 }] }]);
+  assert.equal(parts.get('r1'), 40);
+  assert.equal(parts.size, 1);
+});

@@ -137,5 +137,17 @@ eq([trail.bought.length, trail.bought[0]?.invoiceNumber, trail.bought[0]?.suppli
 eq([trail.sold.length, trail.sold[0]?.invoiceNumber, trail.sold[0]?.clientName], [1, 'INV/26-27/0009', 'Riya'], 'sold: the invoice whose line names it');
 eq(serialTrail('35', purchases, sold), { bought: [], sold: [] }, 'fewer than 3 characters: nothing (too many matches)');
 
+console.log('\n[damaged records]');
+{
+  eq(productSales([null, { invoiceType: 'tax-invoice', data: { items: 'nope' } }, { invoiceType: 'tax-invoice', data: { items: {} } }], []), [], 'productSales tolerates non-array items and non-object bills');
+  const dmg = productSales([{ invoiceType: 'tax-invoice', invoiceDate: '2026-11-01', data: { items: [null, 'x', { name: 'Pen', quantity: 2, rate: 10, taxPercent: 0 }] } }], []);
+  eq([dmg.length, dmg[0].name, dmg[0].qty, dmg[0].revenue], [1, 'Pen', 2, 20], 'productSales skips non-object items');
+  const trail2 = serialTrail('345689', [{ items: 'bad' }, { items: {} }], [
+    { invoiceType: 'tax-invoice', data: { items: 'bad' } },
+    { invoiceType: 'tax-invoice', invoiceDate: '2026-11-01', data: { items: [null, { name: 'Phone 345689', serialNo: '345689' }] } },
+  ]);
+  eq([trail2.bought.length, trail2.sold.length], [0, 1], 'serialTrail tolerates wrong-shape items');
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -16,6 +16,7 @@
  *
  * Pure: no React, no storage, so the server checks with the same rules.
  */
+import { isCalendarDate as isIsoDate } from '../utils.js';
 import { purchaseTotals } from './purchaseOrders.js';
 
 export const PURCHASE_PAYMENT_MODES = [
@@ -30,12 +31,6 @@ const LIMITS = { reference: 60, note: 300 };
 // More than the balance by this much is refused (a rupee of rounding is fine).
 export const OVERPAY_SLACK = 1;
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-const isIsoDate = (d) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
-  if (!m) return false;
-  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return dt.getMonth() === Number(m[2]) - 1 && dt.getDate() === Number(m[3]);
-};
 
 const paymentsOf = (p) => (Array.isArray(p?.payments) ? p.payments : []);
 export const hasPurchasePayments = (p) => paymentsOf(p).length > 0;

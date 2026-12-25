@@ -20,6 +20,10 @@
 - [x] Product history: clicking a bill number in a product's history opens that bill's print preview (Tax Invoice or Bill of Supply) in a popup.
 - [x] Telegram bot posting current stock to a channel and WhatsApp Community announcement group updates.
 - [x] Dispatch status on invoices and Bills of Supply (Not dispatched, Ready to dispatch, Dispatched), next to Payment status, with a Ready to dispatch filter and list.
+- [x] Bug: `getBillOverpayment` crashed on a null payment entry, and wrong-shape payment/item lists broke client credit, ledgers, cash book, overview and product reports; readers now tolerate damaged records and the server refuses wrong-shape bill writes.
+- [x] Bug: `restorePrefs` skipped a business's own per-key copy when the plain key was absent from `local-prefs.json`; copy-only business settings are now restored.
+- [x] Bug: `uploadPDF` assumed every Drive error response was JSON; a non-JSON gateway error now shows `Upload failed`.
+- [x] Bug: backup delete/restore accepted impossible calendar dates like `2026-02-31`; dates are now calendar-true on backup, opening-balance and bank-statement routes, and in Aging.
 
 ## Now
 - [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
@@ -39,10 +43,10 @@
 ## New
 more tests, cover the edge cases, negative testing,etc.
 data are curcial thus data storage is also curcial
-- [ ] Bug: `getBillOverpayment` crashes on a null payment entry (`p.mode`), so one damaged payment in saved data breaks client credit on the invoice screen.
-- [ ] Bug: `restorePrefs` skips a business's own per-key copy when the plain key is absent from `local-prefs.json`, so copy-only business settings are lost after browser storage is cleared or restored.
-- [ ] Bug: `uploadPDF` assumes every Drive error response is JSON, so a non-JSON gateway error throws a `SyntaxError` instead of the readable `Upload failed` message.
-- [ ] Bug: backup delete/restore date validation only checks month/day ranges, so impossible calendar dates like `2026-02-31` pass and a planted folder with that name can be deleted or restored.
+- [ ] Negative quantity on an invoice line: totals clamp to ₹0 (`finiteNonNeg`) while stock moves the other way (`baseQty`). Decide and fix; add an end-to-end test.
+- [ ] Two devices saving the same bill at once: last write wins and the earlier device's payment or edit is lost. Decide whether to accept (pin with a test) or add a version check.
+- [ ] Backup copy in flight during a bill save can capture a half-consistent snapshot (control-panel/backup and extra-folder copy interleave with sync writes).
+- [ ] Payment and item readers still outside the stored-data robustness pass: Dashboard and ReceiptForm components, `share.js`, `detailFields.js`, `bankMatch.js`, `balanceSheet.js`, `supplierStatement.js`.
 - [x] Bug: smoke #53 only checks that some notification badge is non-zero; low-stock or filing notices can make it pass while the overdue invoice is missing, and seedOverdue ignores a failed POST.
 - [x] Bug: the notification calculation in App.jsx swallows every error silently, so a broken calculation looks the same as "nothing needs you".
 

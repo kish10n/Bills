@@ -12,6 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Product history bill links.** Click a bill number in a product's Sales history to open that bill's print preview with Print and Download PDF.
 
+### Fixed
+- **Damaged stored records no longer break screens.** A wrong-shape payment or item list in one saved bill is skipped instead of crashing client credit, client ledgers, the cash book, Overview, product reports and product history. The server refuses wrong-shape bills, profiles, products, clients and recurring templates with an error and writes nothing.
+- **Calendar-true dates.** Backup delete and restore, client opening-balance dates and bank-statement line dates reject impossible days like 2026-02-31. An impossible invoice due date no longer rolls into the next month in the Aging buckets.
+- **Business-only settings restored.** Settings kept only in a business's own copy in `local-prefs.json` are restored after browser storage is cleared.
+- **Google Drive PDF upload errors.** A non-JSON error response now shows the readable "Upload failed" message instead of a JSON parse error.
+
 ## [2.0.1] - 2026-12-19
 
 ### Added

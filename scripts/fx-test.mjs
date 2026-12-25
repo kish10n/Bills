@@ -135,6 +135,15 @@ console.log('\n[ERR-069] A foreign currency for a client saved in India is point
   eq(currencyCountryMismatch({ currency: 'USD', client: { country: 'United States' }, profile: { country: 'United States' } }), false, 'a business outside India is never warned');
 }
 
+console.log('\n[damaged records]');
+{
+  const badList = { ...usdBill(), payments: 'cash' };
+  eq(billInInr(badList, 'INR').payments, [], 'a non-array payments list reads as empty');
+  const converted = billInInr({ ...usdBill(), payments: [null, 'x', { amount: 100 }], data: { ...usdBill().data, items: 'nope' } }, 'INR');
+  eq(converted.payments, [{ amount: 8400 }], 'bad payment entries are skipped and real ones converted');
+  eq(converted.data.items, [], 'a non-array items list reads as empty');
+}
+
 console.log('\n────────────────────────────────────────');
 console.log(`Passed: ${passed}   Failed: ${failed}`);
 if (failed) process.exit(1);

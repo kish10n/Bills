@@ -4,7 +4,7 @@
 // sent with the Statement and Aging PDFs.
 // Pure functions (no fetch / React), so scripts/client-ledger-test.mjs can
 // run them in Node.
-import { amountDue, paymentStatusFor, salesSign, belongsToProfile, calculateLineItemTax, formatCurrency, isCancelledBill, clientKey, businessKeyOf } from '../utils.js';
+import { amountDue, paymentStatusFor, salesSign, belongsToProfile, calculateLineItemTax, formatCurrency, isCancelledBill, clientKey, businessKeyOf, listOf } from '../utils.js';
 import { billInInr, billRate, billCurrency, baseCurrencyOf } from './fx.js';
 import { allocatedByReceipt, onAccountPart, isSplitReceipt } from './receiptAlloc.js';
 
@@ -29,7 +29,7 @@ const isReceived = (p) => (Number(p?.amount) || 0) > 0
 // 300.00"). '' when nothing was received.
 export function paidByText(payments) {
   const byMode = new Map();
-  for (const p of (payments || []).filter(isReceived)) {
+  for (const p of listOf(payments).filter(isReceived)) {
     const name = paymentModeName(p.mode) || 'Other';
     byMode.set(name, (byMode.get(name) || 0) + Number(p.amount));
   }
@@ -48,16 +48,16 @@ export function paidByText(payments) {
 export function onAccountReceipts(clientName, bills, receipts = []) {
   const ids = new Set();
   const receiptNos = new Set();
-  for (const b of bills || []) {
+  for (const b of listOf(bills)) {
     if (!sameName(b.clientName, clientName)) continue;
-    for (const p of b.payments || []) {
+    for (const p of listOf(b.payments)) {
       if (p.id) ids.add(p.id);
       if (p.receiptNo) receiptNos.add(p.receiptNo);
     }
   }
   // v1.10.88 - a split receipt (Settle oldest first): only what is on no invoice.
   const parts = allocatedByReceipt(bills);
-  return (receipts || []).filter((r) => sameName(r.clientName, clientName)).flatMap((r) => {
+  return listOf(receipts).filter((r) => sameName(r.clientName, clientName)).flatMap((r) => {
     if (isSplitReceipt(r)) { const rest = onAccountPart(r, parts); return rest ? [rest] : []; }
     return !ids.has(r.id) && !(r.receiptNo && receiptNos.has(r.receiptNo)) && (Number(r.amount) || 0) > 0 ? [r] : [];
   });
@@ -65,9 +65,9 @@ export function onAccountReceipts(clientName, bills, receipts = []) {
 
 export function clientPaymentHistory(clientName, bills, receipts = []) {
   const rows = [];
-  for (const b of bills || []) {
+  for (const b of listOf(bills)) {
     if (!sameName(b.clientName, clientName)) continue;
-    for (const p of b.payments || []) {
+    for (const p of listOf(b.payments)) {
       if (!isReceived(p)) continue;
       rows.push({
         key: `${b.id}:${p.id || rows.length}`, date: p.date || '', invoiceNumber: b.invoiceNumber || '',
@@ -87,13 +87,13 @@ export function clientPaymentHistory(clientName, bills, receipts = []) {
 }
 
 // The date of the latest money received on an invoice (YYYY-MM-DD), or ''.
-export const latestPaymentDate = (bill) => (bill?.payments || [])
+export const latestPaymentDate = (bill) => listOf(bill?.payments)
   .filter(isReceived).map((p) => String(p.date || '')).sort().pop() || '';
 
 // What has been paid on a bill: its payments, else the older paidAmount field.
 // An old bill marked Paid with neither counts as paid in full.
 const paidOn = (bill) => {
-  const fromPayments = (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  const fromPayments = listOf(bill.payments).reduce((s, p) => s + (Number(p.amount) || 0), 0);
   if (fromPayments || Number(bill.paidAmount)) return fromPayments || Number(bill.paidAmount);
   return bill.status === 'paid' ? amountDue(bill) : 0;
 };
@@ -115,13 +115,13 @@ export function clientAccount(clientName, bills, profile, excludeId = null, open
   const out = { owed: Math.max(0, open), credit: Math.max(0, -open), missing: [] };
   if (!String(clientName || '').trim()) return { ...out, owed: r2(out.owed), credit: r2(out.credit) };
   const base = baseCurrencyOf(profile);
-  for (const raw of bills || []) {
+  for (const raw of listOf(bills)) {
     if (raw.id === excludeId || !sameName(raw.clientName, clientName) || !belongsToProfile(raw, profile)) continue;
     const b = billInInr(raw, base);
     if (!b) { if (salesSign(raw)) out.missing.push(billCurrency(raw)); continue; }
     const sign = salesSign(b);
     const owes = sign ? amountDue(b) : 0;
-    const cash = (b.payments || []).reduce((s, p) => s + (p.mode === 'credit-applied' ? 0 : Number(p.amount) || 0), 0);
+    const cash = listOf(b.payments).reduce((s, p) => s + (p.mode === 'credit-applied' ? 0 : Number(p.amount) || 0), 0);
     if (cash - owes > 0.005 && sign >= 0 && !isCancelledBill(b)) out.credit += cash - owes;
     if (!sign) continue;
     const paid = paidOn(b);
@@ -141,7 +141,7 @@ export const clientOutstanding = (clientName, bills, profile, excludeId = null, 
 export function unpaidInvoices(clientName, bills, profile, excludeId = null) {
   if (!String(clientName || '').trim()) return [];
   const out = [];
-  for (const b of bills || []) {
+  for (const b of listOf(bills)) {
     if (b.id === excludeId || salesSign(b) !== 1 || !sameName(b.clientName, clientName) || !belongsToProfile(b, profile)) continue;
     const paid = paidOn(b);
     if (paymentStatusFor(b, paid) === 'paid') continue;
@@ -166,7 +166,7 @@ export function clientTotalDue(bill, bills, profile, opening = 0) {
   const cur = billCurrency(bill);
   const thisDue = r2(Math.max(0, amountDue(bill) - paidOn(bill)));
   let earlier = cur === baseCurrencyOf(profile) ? Math.max(0, Number(opening) || 0) : 0;
-  for (const b of bills || []) {
+  for (const b of listOf(bills)) {
     if ((bill.id && b.id === bill.id) || (bill.invoiceNumber && b.invoiceNumber === bill.invoiceNumber)) continue;
     if (!sameName(b.clientName, bill.clientName) || !belongsToProfile(b, profile) || billCurrency(b) !== cur) continue;
     const sign = salesSign(b);
@@ -255,7 +255,7 @@ export function thisInvoiceDue({ totals, currency, exchangeRate, paid = 0, credi
 
 // What was paid on a saved invoice towards it: its payments, but not credit
 // moved from it to another invoice (credit-transferred-out).
-export const paidTowards = (bill) => r2((bill?.payments || [])
+export const paidTowards = (bill) => r2(listOf(bill?.payments)
   .reduce((s, p) => s + (p.mode === 'credit-transferred-out' ? 0 : Number(p.amount) || 0), 0));
 
 // Outstanding plus this invoice against the client's credit limit.
@@ -275,7 +275,7 @@ export const findSavedClient = (savedClients, id, name) => (savedClients || []).
 // and the line amount as typed (quantity x rate less the line discount).
 export function statementItems(bill) {
   const inclusive = !!bill?.data?.taxInclusive;
-  return (bill?.data?.items || [])
+  return listOf(bill?.data?.items)
     .filter((it) => String(it.name || '').trim())
     .map((it) => {
       const { amount, discount } = calculateLineItemTax(it, inclusive);

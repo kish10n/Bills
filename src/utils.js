@@ -53,6 +53,19 @@ export const formatCurrency = (amount, currency = 'INR') => {
   }).format(amount || 0);
 };
 
+// A plain object: not null, not an array, nothing built from a class. Request
+// bodies, stored records and list entries are checked with this first.
+export const isPlainObject = (value) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
+
+// A stored list that may be damaged: anything that is not an array reads as
+// empty, and entries that are not objects are skipped.
+export const listOf = (value) =>
+  (Array.isArray(value) ? value : []).filter(isPlainObject);
+
 // v1.10.66 (#63) — CSV cells that start with = + - @ (or a tab / carriage
 // return) are run as FORMULAS by Excel, LibreOffice and Google Sheets. A client
 // or item named `=HYPERLINK("http://evil.example","Invoice")` turned into a
@@ -2872,6 +2885,26 @@ export const localToday = () => toLocalIsoDate(new Date());
 export const parseLocalDate = (value) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || '').trim());
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value);
+};
+
+// True when value is a real calendar day written YYYY-MM-DD (2026-02-31 is not).
+export const isCalendarDate = (value) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? ''));
+  if (!m) return false;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1) return false;
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  return d <= days;
+};
+
+// parseLocalDate, except an impossible ISO day (2026-02-31) gives an invalid
+// date instead of rolling into the next month.
+export const parseCalendarDate = (value) => {
+  const text = String(value ?? '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) && !isCalendarDate(text) ? new Date(NaN) : parseLocalDate(value);
 };
 
 // What the client still has to pay to settle a bill: the total less any TDS
