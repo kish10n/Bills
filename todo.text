@@ -1,5 +1,5 @@
 # V-Bill backlog
-# [x] done, [ ] open. Detail lives in a work order under
+# [x] done, [~] in progress (agent running), [ ] open. Detail lives in a work order under
 # ~/.opencode/plan/Bills/ and a spec under docs/superpowers/specs/.
 
 ## Done
@@ -18,12 +18,12 @@
 - [x] Run on a spare PC as the always-on host, with the books kept locally — "Use on another device" over HTTPS, a host setup checklist, and a host guide.
 - [x] Per-product history: click a product's row in the Products list to see its sales and purchase bills (date, party, bill no., qty, rate, amount) with totals.
 - [x] Telegram bot posting current stock to a channel and WhatsApp Community announcement group updates.
+- [x] Dispatch status on invoices and Bills of Supply (Not dispatched, Ready to dispatch, Dispatched), next to Payment status, with a Ready to dispatch filter and list.
 
 ## Now
 - [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
 
 ## Next
-- [ ] Dispatch state on an invoice (not dispatched / ready / dispatched) and a "ready to dispatch" list.
 - [ ] Daybook under Reports: a day starts at 6am and stays open until the user closes it; the close shows sales, purchases, expenses, cash and bank movement and confirms counted cash on hand against expected cash.
 - [ ] Code cleanup, limited to code this backlog already touches.
 
@@ -45,10 +45,8 @@ data are curcial thus data storage is also curcial
 - [x] Bug: smoke #53 only checks that some notification badge is non-zero; low-stock or filing notices can make it pass while the overdue invoice is missing, and seedOverdue ignores a failed POST.
 - [x] Bug: the notification calculation in App.jsx swallows every error silently, so a broken calculation looks the same as "nothing needs you".
 
-if i have multipal client which wants to use the same software, but have different configuration. How do solve it?
-
-product history part where on bill number, if click on that then print preview of invoice or bos popup opens up.
-
-telegram bot template need a decription
-
-npm audit reports 17 advisories (12 high) in the whatsapp-web.js dependency chain — unzipper (Zip Slip), minimatch (DoS), zod via chromium-bidi. Those are vulnerabilities in third-party packages, not malware, and the suggested fix is a breaking downgrade.
+## Open questions
+- [ ] Multiple clients want the same V-Bill install with different configuration. Decide whether "client" means another business profile in one install or a separate install and books folder per client. Today businesses in one install have their own profile, numbering and some browser settings, while products, suppliers and some app settings are shared. If one install must serve different clients, list which shared settings need a per-business copy.
+- [ ] Product history: clicking a bill number in a product's history opens that bill's print preview (Tax Invoice or Bill of Supply) in a popup; today the bill number is plain text.
+- [ ] Telegram bot template: add a description of each placeholder ({title}, {date}, {name}, {stock}, {unit}) and an example rendered post, in Settings > Features > Stock channels and in the setup docs.
+- [ ] npm audit reports 17 advisories (12 high) in the whatsapp-web.js dependency chain: unzipper (Zip Slip), minimatch (DoS) and zod via chromium-bidi. They are vulnerabilities in third-party packages, not malware. Decide whether to accept the risk, pin overrides, or take the breaking downgrade.

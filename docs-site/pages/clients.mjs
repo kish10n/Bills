@@ -195,7 +195,7 @@ export default [
 
 <section id="client-invoices">
 <h3>The invoice rows</h3>
-<p>Each row has the <b>Date</b>, <b>Invoice No.</b>, <b>Type</b> (Tax Invoice, Quotation, Credit Note and so on), <b>Amount</b>, <b>Status</b> (where you mark it paid) and these buttons, in the same order as on the Dashboard:</p>
+<p>Each row has the <b>Date</b>, <b>Invoice No.</b>, <b>Type</b> (Tax Invoice, Quotation, Credit Note and so on), <b>Amount</b>, <b>Payment status</b> (where you mark it paid), <b>Dispatch status</b> (Not dispatched, Ready to dispatch or Dispatched) and these buttons, in the same order as on the Dashboard:</p>
 <div class="table-wrap"><table>
   <tr><th>Button</th><th>What it does</th></tr>
   <tr><td>👁 View</td><td>Shows the invoice as it prints, without opening the editor, as on the <a href="dashboard.html#print-preview">Dashboard</a>.</td></tr>
@@ -216,14 +216,15 @@ export default [
 </section>
 
 <section id="client-status">
-<h3>Changing the status</h3>
-<p>The coloured box in the <b>Status</b> column is a dropdown: <b>Unpaid</b>, <b>Partial</b>, <b>Paid</b> or <b>Overdue</b>. It works as on the Dashboard:</p>
+<h3>Changing the payment and dispatch status</h3>
+<p>The coloured box in the <b>Payment status</b> column is a dropdown: <b>Unpaid</b>, <b>Partial</b>, <b>Paid</b> or <b>Overdue</b>. It works as on the Dashboard:</p>
 <ul>
   <li><strong>Paid</strong> records a payment for the rest of the balance, so the client's Paid and Outstanding update.</li>
   <li><strong>Unpaid</strong> on a paid invoice takes back the payment that marking it Paid recorded. Payments you recorded yourself stay.</li>
   <li><strong>Partial</strong> and <strong>Overdue</strong> only change the label. To record part of a payment with its amount and mode, use the ${ui('₹')} button on the <a href="dashboard.html#payments">Dashboard</a>.</li>
 </ul>
-<p>A cancelled invoice shows <b>Cancelled</b> and cannot be changed here; undo the cancel from the Dashboard. See <a href="dashboard.html#status">Status</a>.</p>
+<p>The <b>Dispatch status</b> column has a second coloured box on Tax Invoices, Bills of Supply and Composition bills: <b>Not dispatched</b>, <b>Ready to dispatch</b> or <b>Dispatched</b>. Pick a state and it saves at once; it changes only that label, not stock, payments or the invoice PDF. Other documents show —. See <a href="dashboard.html#dispatch-status">Dispatch status</a>.</p>
+<p>A cancelled invoice shows <b>Cancelled</b> and its dispatch status cannot be changed here; undo the cancel from the Dashboard. See <a href="dashboard.html#status">Payment status</a>.</p>
 </section>
 
 <section id="client-actions">

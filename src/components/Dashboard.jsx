@@ -25,6 +25,7 @@ import { useCostCentres } from './useCostCentres';
 import { CostCentreFilter } from './CostCentrePicker';
 import { matchesCentre, centreFields, centreLabel, UNTAGGED } from '../utils/costCentres';
 import { isSalesOrder, orderSummary, dispatchDraft, SO_STATUS_LABELS, salesOrderOf, releaseChallansPlan, reabsorbChallansPlan } from '../utils/salesOrders';
+import { DISPATCH_STATUSES, DISPATCH_STATUS_LABEL, DISPATCH_STATUS_COLORS, dispatchStatusOf, isDispatchDoc, withDispatchStatus } from '../utils/dispatchStatus';
 import { isStockShortError } from '../utils/invoiceGuard';
 import { periodRange, inPeriod } from '../utils/period';
 import { openingOf, openingDue, clientTotalDue, remindersByClient } from '../utils/clientLedger';
@@ -106,7 +107,16 @@ const SORT_GETTERS = {
   amount: (b) => Number(b.totalAmount) || 0,
   dueDate: (b) => b.data?.details?.dueDate,
   paid: (b) => Number(b.paidAmount) || 0,
-  status: (b) => STATUS_CONFIG[b.status || 'unpaid']?.label || b.status,
+  paymentStatus: (b) => {
+    const status = b.status || 'unpaid';
+    if (status === 'cancelled') return STATUS_CONFIG.cancelled.label;
+    if (isSalesOrder(b)) return '';
+    if (!SALES_INVOICE_TYPES.includes(b.invoiceType || 'tax-invoice')) {
+      return b.convertedTo ? 'Converted' : b.invoiceType === 'credit-note' ? 'Issued' : 'Open';
+    }
+    return STATUS_CONFIG[status]?.label || status;
+  },
+  dispatchStatus: (b) => DISPATCH_STATUS_LABEL[dispatchStatusOf(b)] || '',
 };
 
 // v1.10.6 — audit L4: was a local copy of getFYOptions. Now imported
@@ -330,13 +340,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   });
   const [typeFilter, setTypeFilter] = useState(() => lastFilters.type || 'all');
   const [statusFilter, setStatusFilter] = useState(() => lastFilters.status || 'all');
+  const [dispatchFilter, setDispatchFilter] = useState(() => lastFilters.dispatch || 'all');
   const [fyFilter, setFyFilter] = useState(() => (getFYOptions().some((f) => f.value === lastFilters.fy) ? lastFilters.fy : 'all'));
   const [dateFrom, setDateFrom] = useState(() => lastFilters.from || '');
   const [dateTo, setDateTo] = useState(() => lastFilters.to || '');
   // v1.10.83 (#112) - '' = all; see utils/costCentres.js.
   const [centreFilter, setCentreFilter] = useState(() => lastFilters.centre || '');
-  const currentFilters = useMemo(() => ({ type: typeFilter, status: statusFilter, fy: fyFilter, from: dateFrom, to: dateTo, centre: centreFilter }),
-    [typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter]);
+  const currentFilters = useMemo(() => ({ type: typeFilter, status: statusFilter, dispatch: dispatchFilter, fy: fyFilter, from: dateFrom, to: dateTo, centre: centreFilter }),
+    [typeFilter, statusFilter, dispatchFilter, fyFilter, dateFrom, dateTo, centreFilter]);
   useEffect(() => { writeJson(FILTERS_KEY, currentFilters); }, [currentFilters]);
   // v1.10.86 - named filter sets, shown as buttons above the list.
   const [savedFilters, setSavedFiltersState] = useState(() => {
@@ -345,11 +356,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   });
   const setSavedFilters = (next) => { setSavedFiltersState(next); writeJson(SAVED_FILTERS_KEY, next); };
   const applyFilters = (f) => {
-    setTypeFilter(f.type || 'all'); setStatusFilter(f.status || 'all');
+    setTypeFilter(f.type || 'all'); setStatusFilter(f.status || 'all'); setDispatchFilter(f.dispatch || 'all');
     setFyFilter(getFYOptions().some((x) => x.value === f.fy) ? f.fy : 'all');
     setDateFrom(f.from || ''); setDateTo(f.to || ''); setCentreFilter(f.centre || '');
   };
-  const sameFilters = (f) => ['type', 'status', 'fy', 'from', 'to', 'centre'].every((k) => (f[k] || '') === (currentFilters[k] || ''));
+  const sameFilters = (f) => ['type', 'status', 'fy', 'from', 'to', 'centre'].every((k) => (f[k] || '') === (currentFilters[k] || ''))
+    && (f.dispatch || 'all') === (currentFilters.dispatch || 'all');
   const saveCurrentFilters = async () => {
     const name = String(await promptAction({ title: 'Name these filters', message: 'A button with this name will put these filters back in one click.', placeholder: 'e.g. Overdue this year', confirmLabel: 'Save' }) || '').trim().slice(0, 40);
     if (!name) return;
@@ -399,7 +411,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // v1.10.74 - the comment above was never wired up, so bulk actions could hit
   // ticked rows hidden by a filter. Reset during render (React's "adjust state
   // on prop change" pattern) when any filter changes.
-  const filterKey = [search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter, folder].join('|');
+  const filterKey = [search, typeFilter, statusFilter, dispatchFilter, fyFilter, dateFrom, dateTo, centreFilter, folder].join('|');
   const [selectionFilterKey, setSelectionFilterKey] = useState(filterKey);
   if (selectionFilterKey !== filterKey) {
     setSelectionFilterKey(filterKey);
@@ -410,11 +422,18 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   const [visibleColumns, setVisibleColumns] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('gst_dashboardColumns') || 'null');
-      if (saved && typeof saved === 'object') return saved;
+      if (saved && typeof saved === 'object') {
+        const { status: oldStatus, ...rest } = saved;
+        return {
+          ...rest,
+          paymentStatus: rest.paymentStatus ?? oldStatus ?? true,
+          dispatchStatus: rest.dispatchStatus ?? oldStatus ?? true,
+        };
+      }
     } catch { /* ignore */ }
     return {
       date: true, invoice: true, type: true, client: true, amount: true,
-      status: true, actions: true, printed: false, currency: false, dueDate: false,
+      paymentStatus: true, dispatchStatus: true, actions: true, printed: false, currency: false, dueDate: false,
     };
   });
   const [showColumnPicker, setShowColumnPicker] = useState(false);
@@ -617,6 +636,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     if (search.trim()) result = result.filter((b) => billMatchesSearch(b, search));
     if (typeFilter !== 'all') result = result.filter(b => (b.invoiceType || 'tax-invoice') === typeFilter);
     if (statusFilter !== 'all') result = result.filter(b => (b.status || 'unpaid') === statusFilter);
+    if (dispatchFilter !== 'all') result = result.filter(b => dispatchStatusOf(b) === dispatchFilter);
     // The folder tabs: Invoices = not cancelled, Cancelled = only cancelled.
     if (folder === 'invoices') result = result.filter((b) => !isCancelledBill(b) && !(soOn && isSalesOrder(b)));
     else if (folder === 'orders') result = result.filter((b) => !isCancelledBill(b) && isSalesOrder(b));
@@ -629,7 +649,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     if (dateTo) result = result.filter(b => b.invoiceDate <= dateTo);
     if (centreFilter) result = result.filter(b => matchesCentre(b, centreFilter));
     setFiltered(result);
-  }, [bills, search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter, folder, soOn]);
+  }, [bills, search, typeFilter, statusFilter, dispatchFilter, fyFilter, dateFrom, dateTo, centreFilter, folder, soOn]);
   // v1.10.86 (#197) - the search text is exactly one invoice's number, order ID
   // or AWB (a scanned return label): looked up in all of this business's
   // bills, whatever the filters, since a return can come in a later year.
@@ -796,6 +816,20 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     toast(updated.status === newStatus
       ? `Marked as ${STATUS_CONFIG[newStatus].label}`
       : `Payments recorded with a receipt remain, so it is ${STATUS_CONFIG[updated.status]?.label || updated.status}`, 'info');
+    loadBills();
+  };
+
+  const changeDispatchStatus = async (bill, value) => {
+    if (!isDispatchDoc(bill) || isCancelledBill(bill)) return;
+    const updated = withDispatchStatus(bill, value);
+    try {
+      await saveBill(updated, { overwrite: true });
+    } catch {
+      toast('Could not change the dispatch status', 'error');
+      loadBills();
+      return;
+    }
+    toast(`Dispatch status: ${DISPATCH_STATUS_LABEL[value]}`, 'info');
     loadBills();
   };
 
@@ -1525,15 +1559,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   };
 
   const clearFilters = () => {
-    setSearch(''); setTypeFilter('all'); setStatusFilter('all'); setFyFilter('all'); setDateFrom(''); setDateTo(''); setCentreFilter('');
+    setSearch(''); setTypeFilter('all'); setStatusFilter('all'); setDispatchFilter('all'); setFyFilter('all'); setDateFrom(''); setDateTo(''); setCentreFilter('');
   };
 
   // v1.10.4 — trivial boolean, still cheap but consistent with the rest.
   // v1.10.86 - any filter but the search (what Save these filters keeps).
-  const hasListFilters = typeFilter !== 'all' || statusFilter !== 'all' || fyFilter !== 'all' || !!dateFrom || !!dateTo || !!centreFilter;
+  const hasListFilters = typeFilter !== 'all' || statusFilter !== 'all' || dispatchFilter !== 'all' || fyFilter !== 'all' || !!dateFrom || !!dateTo || !!centreFilter;
   const hasFilters = useMemo(
-    () => Boolean(search || typeFilter !== 'all' || statusFilter !== 'all' || fyFilter !== 'all' || dateFrom || dateTo || centreFilter),
-    [search, typeFilter, statusFilter, fyFilter, dateFrom, dateTo, centreFilter]);
+    () => Boolean(search || typeFilter !== 'all' || statusFilter !== 'all' || dispatchFilter !== 'all' || fyFilter !== 'all' || dateFrom || dateTo || centreFilter),
+    [search, typeFilter, statusFilter, dispatchFilter, fyFilter, dateFrom, dateTo, centreFilter]);
 
   const sendReminder = (bill) => {
     // Only sales are owed money: a quotation, proforma, challan or credit note
@@ -1880,14 +1914,18 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             <option value="all">All Types</option>
             {Object.entries(INVOICE_TYPES).map(([key, val]) => <option key={key} value={key}>{val.label}</option>)}
           </select>
-          <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-            <option value="all">All Status</option>
+          <select className="filter-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)} aria-label="Payment status">
+            <option value="all">All Payment Status</option>
             <option value="unpaid">Unpaid</option>
             <option value="partial">Partial</option>
             <option value="paid">Paid</option>
             <option value="overdue">Overdue</option>
             {/* v1.10.74 - rows can be Cancelled, so the filter needs it too */}
             <option value="cancelled">Cancelled</option>
+          </select>
+          <select className="filter-select" value={dispatchFilter} onChange={e => setDispatchFilter(e.target.value)} aria-label="Dispatch status">
+            <option value="all">All Dispatch Status</option>
+            {DISPATCH_STATUSES.map(s => <option key={s} value={s}>{DISPATCH_STATUS_LABEL[s]}</option>)}
           </select>
           {/* v1.10.86 - From / To and cost centre in one "Dates & more" box, so the row fits on one line. */}
           <FilterPopover label={ccOn ? 'Dates & more' : 'Dates'} count={[dateFrom, dateTo, ccOn && centreFilter].filter(Boolean).length}>
@@ -1924,6 +1962,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             <span>Showing only: <strong>{[
               typeFilter !== 'all' && (INVOICE_TYPES[typeFilter]?.label || typeFilter),
               statusFilter !== 'all' && (STATUS_CONFIG[statusFilter]?.label || statusFilter),
+              dispatchFilter !== 'all' && `Dispatch: ${DISPATCH_STATUS_LABEL[dispatchFilter]}`,
               fyFilter !== 'all' && `FY ${fyFilter}`,
               dateFrom && `from ${parseLocalDate(dateFrom).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`,
               dateTo && `to ${parseLocalDate(dateTo).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`,
@@ -1977,7 +2016,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
               {[
                 ['date', 'Date'], ['invoice', 'Invoice #'], ['type', 'Type'],
                 ['client', 'Client'], ['amount', 'Amount'], ['currency', 'Currency'],
-                ['status', 'Status'], ['dueDate', 'Due date'],
+                ['paymentStatus', 'Payment status'], ['dispatchStatus', 'Dispatch status'], ['dueDate', 'Due date'],
                 ['printed', 'Print count'], ['actions', 'Actions'],
               ].map(([key, label]) => (
                 <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.8rem', cursor: 'pointer' }}>
@@ -2098,7 +2137,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                   {visibleColumns.dueDate && <SortTh col="dueDate" label="Due Date" sort={sort} onSort={toggleSort} />}
                   {visibleColumns.printed && <th>Printed</th>}
                   <SortTh col="paid" label="Paid" className="col-center" sort={sort} onSort={toggleSort} />
-                  {visibleColumns.status && <SortTh col="status" label="Status" className="col-center" sort={sort} onSort={toggleSort} />}
+                  {visibleColumns.paymentStatus && <SortTh col="paymentStatus" label="Payment status" className="col-center" sort={sort} onSort={toggleSort} />}
+                  {visibleColumns.dispatchStatus && <SortTh col="dispatchStatus" label="Dispatch status" className="col-center" sort={sort} onSort={toggleSort} />}
                   {visibleColumns.actions && <th className="col-center col-sticky-actions">Actions</th>}
                 </tr>
               </thead>
@@ -2142,25 +2182,13 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                       {visibleColumns.dueDate && <td className="text-muted">{bill.data?.details?.dueDate ? new Date(bill.data.details.dueDate).toLocaleDateString('en-IN') : <span className="cell-empty">—</span>}</td>}
                       {visibleColumns.printed && <td className="text-muted" style={{ textAlign: 'center' }}>{Number(bill.printedCount) || 0}×</td>}
                       <td className="text-muted col-center">{(bill.paidAmount || 0) > 0 ? formatCurrency(bill.paidAmount, billCurrency) : <span className="cell-empty">—</span>}</td>
-                      {visibleColumns.status && <td className="col-center">
+                      {visibleColumns.paymentStatus && <td className="col-center">
                         {/* v1.10.77 (#86) - a cancelled document is read-only: its status
                             menu is locked, with Undo to bring it back. */}
                         {status === 'cancelled' ? (
                           <span className="type-badge" style={{ background: sc.bg, color: sc.color }}>Cancelled</span>
                         ) : order ? (
-                          // v1.10.85 (#135) - dispatch status, how much has gone, and the
-                          // challans / invoices made from the order.
-                          <span title={order.docs.map((x) => `${x.number}${x.convertedTo ? ` (invoiced as ${x.convertedTo})` : ''}`).join(', ')}>
-                            <span className="type-badge" style={{ background: SO_STATUS_COLORS[order.status].bg, color: SO_STATUS_COLORS[order.status].color }}>{SO_STATUS_LABELS[order.status]}</span>
-                            <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                              {order.dispatched} of {order.ordered} sent{order.invoiced > 0 ? `, ${order.invoiced} invoiced` : ''}
-                            </span>
-                            {order.docs.length > 0 && (
-                              <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)', maxWidth: 190, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
-                                {order.docs.map((x) => x.number).join(', ')}
-                              </span>
-                            )}
-                          </span>
+                          <span className="cell-empty">—</span>
                         ) : !tracksPayment ? (
                           <span className="type-badge" title={bill.convertedTo ? `Converted to ${bill.convertedTo}` : ''}>
                             {bill.convertedTo ? 'Converted' : bill.invoiceType === 'credit-note' ? 'Issued' : 'Open'}
@@ -2175,6 +2203,37 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                         </select>
                         {daysOverdue > 0 && <span style={{ fontSize: '0.7rem', color: '#dc2626', display: 'block', marginTop: 2 }}>{daysOverdue}d overdue</span>}
                         </>}
+                      </td>}
+                      {visibleColumns.dispatchStatus && <td className="col-center">
+                        {order ? (
+                          // v1.10.85 (#135) - dispatch status, how much has gone, and the
+                          // challans / invoices made from the order.
+                          <span title={order.docs.map((x) => `${x.number}${x.convertedTo ? ` (invoiced as ${x.convertedTo})` : ''}`).join(', ')}>
+                            <span className="type-badge" style={{ background: SO_STATUS_COLORS[order.status].bg, color: SO_STATUS_COLORS[order.status].color }}>{SO_STATUS_LABELS[order.status]}</span>
+                            <span style={{ display: 'block', fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                              {order.dispatched} of {order.ordered} sent{order.invoiced > 0 ? `, ${order.invoiced} invoiced` : ''}
+                            </span>
+                            {order.docs.length > 0 && (
+                              <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)', maxWidth: 190, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                                {order.docs.map((x) => x.number).join(', ')}
+                              </span>
+                            )}
+                          </span>
+                        ) : isDispatchDoc(bill) ? (() => {
+                          const ds = dispatchStatusOf(bill);
+                          const dc = DISPATCH_STATUS_COLORS[ds];
+                          return (
+                            <select className="status-select" value={ds}
+                              style={{ background: dc.bg, color: dc.color, borderColor: dc.color + '44' }}
+                              onChange={e => changeDispatchStatus(bill, e.target.value)}
+                              disabled={status === 'cancelled'}
+                              title={status === 'cancelled' ? 'Undo the cancel from the Dashboard to change it.' : undefined}>
+                              {DISPATCH_STATUSES.map(s => <option key={s} value={s}>{DISPATCH_STATUS_LABEL[s]}</option>)}
+                            </select>
+                          );
+                        })() : (
+                          <span className="cell-empty">—</span>
+                        )}
                       </td>}
                       {visibleColumns.actions && <td className="col-sticky-actions" style={selectedIds.has(bill.id) ? { backgroundImage: 'linear-gradient(var(--info-bg), var(--info-bg))' } : undefined}>
                         {/* v1.10.80 (#100) - View (read-only preview) and Edit up front,

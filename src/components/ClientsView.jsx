@@ -12,6 +12,7 @@ import { askPaidMode } from './askPaidMode';
 import { billInInr, baseCurrencyOf } from '../utils/fx';
 import { toast } from './Toast';
 import { clientVisits } from '../utils/phoneClients';
+import { DISPATCH_STATUSES, DISPATCH_STATUS_LABEL, DISPATCH_STATUS_COLORS, dispatchStatusOf, isDispatchDoc, withDispatchStatus } from '../utils/dispatchStatus';
 // v1.10.85 (#157, #148) - PDF preview, payment history, items, credit limit.
 import { clientPaymentHistory, latestPaymentDate, statementItems, itemLabel, clientAccount, statementShareMessage, agingShareMessage, balanceReminderMessage, clientKey, openingDue, clientTotalDue } from '../utils/clientLedger';
 import PdfPreviewModal from './PdfPreviewModal';
@@ -774,6 +775,20 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
     loadData();
   };
 
+  const changeDispatchStatus = async (bill, value) => {
+    if (!isDispatchDoc(bill) || isCancelledBill(bill)) return;
+    const updated = withDispatchStatus(bill, value);
+    try {
+      await saveBill(updated, { overwrite: true });
+    } catch {
+      toast('Could not change the dispatch status', 'error');
+      loadData();
+      return;
+    }
+    toast(`Dispatch status: ${DISPATCH_STATUS_LABEL[value]}`, 'info');
+    loadData();
+  };
+
   const openAddClient = (prefill) => {
     setModalClient(prefill || null);
     setEditingClientId(null);
@@ -1079,14 +1094,15 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                       </div>
                     ) : (
                       <div className="table-scroll">
-                        <table className="data-table" style={{ marginBottom: 0, minWidth: '750px' }}>
+                        <table className="data-table" style={{ marginBottom: 0, minWidth: '950px' }}>
                           <thead>
                             <tr>
                               <th>Date</th>
                               <th>Invoice No.</th>
                               <th>Type</th>
                               <th style={{ textAlign: 'right' }}>Amount</th>
-                              <th>Status</th>
+                              <th>Payment status</th>
+                              <th>Dispatch status</th>
                               <th className="col-center">Actions</th>
                             </tr>
                           </thead>
@@ -1127,6 +1143,22 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
                                         Last paid {parseLocalDate(latestPaymentDate(bill)).toLocaleDateString('en-IN')}
                                       </div>
                                     )}
+                                  </td>
+                                  <td>
+                                    {isDispatchDoc(bill) ? (() => {
+                                      const ds = dispatchStatusOf(bill);
+                                      const dc = DISPATCH_STATUS_COLORS[ds];
+                                      return (
+                                        <select className="status-select" value={ds}
+                                          style={{ background: dc.bg, color: dc.color, borderColor: dc.color + '44', fontSize: '0.75rem', padding: '0.2rem 0.4rem', borderRadius: '4px', border: '1px solid', cursor: cancelled ? 'default' : 'pointer', fontWeight: 600 }}
+                                          onClick={e => e.stopPropagation()}
+                                          onChange={e => changeDispatchStatus(bill, e.target.value)}
+                                          disabled={cancelled}
+                                          title={cancelled ? 'Undo the cancel from the Dashboard' : undefined}>
+                                          {DISPATCH_STATUSES.map(s => <option key={s} value={s}>{DISPATCH_STATUS_LABEL[s]}</option>)}
+                                        </select>
+                                      );
+                                    })() : <span className="cell-empty">—</span>}
                                   </td>
                                   <td>
                                     {/* v1.10.86 - the same row buttons as the Dashboard: View · Edit · More

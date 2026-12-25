@@ -77,7 +77,7 @@ export default [
 <p>An invoice is <b>overdue</b> when its due date has passed and it is not fully paid. Each time the Dashboard opens, every Unpaid or Partial tax invoice, bill of supply or composition bill whose <b>Due Date</b> is before today is marked Overdue for you. Quotations, proformas, challans and credit notes are never overdue, and neither is a cancelled invoice or one with no due date.</p>
 <p>When at least one invoice is overdue, a red banner shows above the totals, for example <b>3 overdue invoices — ₹41,300 outstanding</b>. The amount is what is still owed on them (less any TDS the client deducts); foreign-currency invoices are added after a ${ui('+')}, never mixed with rupees.</p>
 <ul>
-  <li>Click anywhere on the banner (or <b>View all →</b>) to set the Status filter to <b>Overdue</b>, so the list shows only those invoices. Set the filter back to <b>All Status</b>, or click ${ui('✕')}, to see everything again.</li>
+  <li>Click anywhere on the banner (or <b>View all →</b>) to set the Payment status filter to <b>Overdue</b>, so the list shows only those invoices. Set the filter back to <b>All Payment Status</b>, or click ${ui('✕')}, to see everything again.</li>
   <li>${ui('Remind All')} opens the <a href="#remind-all">Send Payment Reminders</a> window.</li>
 </ul>
 <p>Each overdue row in the list has a light red background, and under its status it says how many days late it is, such as <b>12d overdue</b>.</p>
@@ -161,7 +161,8 @@ export default [
   <tr><td>Search client, invoice, order no, AWB, phone...</td><td>Type part of a client's name, an invoice number, the client's phone or GSTIN, or anything in the invoice's order and dispatch details (Buyer's Order No, Dispatch Doc No / AWB, courier, your own fields), such as <code>sharma</code>, <code>0012</code> or an order ID. Capital letters do not matter.</td></tr>
   <tr><td>All Years</td><td>Pick one financial year (1 April to 31 March).</td></tr>
   <tr><td>All Types</td><td>Pick one document type: Tax Invoice, Quotation, Proforma / Estimate, Bill of Supply (No GST), Composition (Bill of Supply), Credit Note or Delivery Challan.</td></tr>
-  <tr><td>All Status</td><td>Unpaid, Partial, Paid, Overdue or Cancelled. See <a href="#status">Status</a>.</td></tr>
+  <tr><td>All Payment Status</td><td>Unpaid, Partial, Paid, Overdue or Cancelled. See <a href="#status">Payment status</a>.</td></tr>
+  <tr><td>All Dispatch Status</td><td>Not dispatched, Ready to dispatch or Dispatched. Pick Ready to dispatch for the ready-to-dispatch list: Tax Invoices, Bills of Supply and Composition bills with that dispatch status. See <a href="#dispatch-status">Dispatch status</a>.</td></tr>
   <tr><td>${ui('Dates & more')}</td><td>Opens a small box with <b>From</b> / <b>To</b>, a range of invoice dates (fill in one or both), and, when <a href="reports.html#cost-centres">cost centres</a> are on, <b>Cost centre</b>: one branch, site or project, or <b>No cost centre</b> to find invoices not yet tagged. The button shows how many of these are set, such as <b>Dates & more (2)</b>. Click outside the box or press Esc to close it. With cost centres off the button is called ${ui('Dates')}.</td></tr>
   <tr><td>${ui('✕')}</td><td>Shows once any filter is set. Clears all of them at once.</td></tr>
   <tr><td>${ui('Print')}</td><td>Puts the invoices in the list into one PDF: All shown, Unpaid only, Overdue or Paid. See <a href="#quick-print">Printing many invoices as one PDF</a>.</td></tr>
@@ -169,7 +170,7 @@ export default [
   <tr><td>Saved filters</td><td>Buttons for filter sets you saved, and ${ui('Save these filters')}, in a row under the filters. See <a href="#saved-filters">Saved filters</a>.</td></tr>
 </table>
 <p>The filters you set (all but the search) are remembered: the Dashboard opens with them next time. Click ${ui('✕')} to see everything again.</p>
-<p><b>Sorting:</b> click a column header (Date, Invoice No., Type, Client, Amount, Due Date, Paid or Status) to sort the list by it: the first click sorts A to Z (oldest or lowest first), the second Z to A (newest or highest first), the third puts the usual order back. A small arrow on the header shows the sort. Each list remembers its sort on this computer and browser.</p>
+<p><b>Sorting:</b> click a column header (Date, Invoice No., Type, Client, Amount, Due Date, Paid, Payment status or Dispatch status) to sort the list by it: the first click sorts A to Z (oldest or lowest first), the second Z to A (newest or highest first), the third puts the usual order back. A small arrow on the header shows the sort. Each list remembers its sort on this computer and browser.</p>
 <p>What you see on a row:</p>
 <ul>
   <li>A green <b>IRN</b> beside the invoice number: the invoice is registered on the e-invoice portal. Point at it to see the IRN.</li>
@@ -233,7 +234,8 @@ export default [
   <tr><td>Client</td><td>The client's name and the private-note icon</td><td>Shown</td></tr>
   <tr><td>Amount</td><td>The invoice total</td><td>Shown</td></tr>
   <tr><td>Currency</td><td>INR, USD and so on, in its own column</td><td>Hidden</td></tr>
-  <tr><td>Status</td><td>The status dropdown (see <a href="#status">Status</a>)</td><td>Shown</td></tr>
+  <tr><td>Payment status</td><td>The payment status dropdown (see <a href="#status">Payment status</a>)</td><td>Shown</td></tr>
+  <tr><td>Dispatch status</td><td>The dispatch dropdown on Tax Invoices, Bills of Supply and Composition bills (see <a href="#dispatch-status">Dispatch status</a>)</td><td>Shown</td></tr>
   <tr><td>Due date</td><td>The due date, or —</td><td>Hidden</td></tr>
   <tr><td>Print count</td><td>How many times it was printed or downloaded, such as 2×</td><td>Hidden</td></tr>
   <tr><td>Actions</td><td>The buttons for each invoice (see <a href="#row-actions">What you can do with an invoice</a>)</td><td>Shown</td></tr>
@@ -248,7 +250,7 @@ export default [
 </section>
 
 <section id="status">
-<h2>Status</h2>
+<h2>Payment status</h2>
 <p>Each sale is <b>Unpaid</b>, <b>Partial</b> (part paid), <b>Paid</b>, <b>Overdue</b> or <b>Cancelled</b>, shown in a coloured dropdown on its row. Recording payments sets it for you: nothing received is Unpaid, some is Partial, the full balance is Paid. Each time the Dashboard opens, unpaid and part-paid invoices past their due date become Overdue, and the row shows how many days late they are.</p>
 <p>You can also change it yourself from the dropdown:</p>
 <table>
@@ -259,6 +261,12 @@ export default [
   <tr><td>Cancelled</td><td>Cancels it at once, without asking, and puts its stock back. See <a href="#cancel">Cancelling an invoice</a>.</td></tr>
 </table>
 <p>Only sales get paid, so only Tax Invoices, Bills of Supply and Composition bills have this dropdown. Quotations, proformas and delivery challans show <b>Open</b>, or <b>Converted</b> once turned into an invoice; credit notes show <b>Issued</b>. A cancelled one shows <b>Cancelled</b>; ${ui('Undo cancel')} is with its actions.</p>
+</section>
+
+<section id="dispatch-status">
+<h2>Dispatch status</h2>
+<p>Tax Invoices, Bills of Supply and Composition bills also have a <b>Dispatch status</b> dropdown, next to <b>Payment status</b>: <b>Not dispatched</b>, <b>Ready to dispatch</b> or <b>Dispatched</b>. New bills and older bills saved before this start as Not dispatched. Pick a state on the row and it saves at once: it changes only that label, not stock, payments, the invoice PDF, GST returns or purchase records.</p>
+<p>To see what is waiting to go out, pick <b>Ready to dispatch</b> in the <b>All Dispatch Status</b> filter above the list: that is the ready-to-dispatch list. Saved filters keep the dispatch filter too. Sales orders show their own dispatch progress in the Dispatch status column; quotations, proformas, delivery challans and credit notes show —. A cancelled invoice keeps its saved dispatch status and cannot be changed until you undo the cancel. Duplicating an invoice starts the copy as Not dispatched.</p>
 </section>
 
 <section id="payments">
