@@ -1179,7 +1179,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       </div>
 
       <div id="section-channels" className="glass-panel p-6 mb-6" style={{ order: 6 }}>
-        <StockChannelsSettings />
+        <StockChannelsSettings businessName={profile.businessName || ''} />
       </div>
 
       {/* ---- Thermal Printer Settings ---- */}

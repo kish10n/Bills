@@ -1,6 +1,8 @@
 // v1.10.86 - WhatsApp with the PDF: on the PC the server copies the PDF file
 // to the clipboard (src/utils/pdfClipboard.js, POST /api/control-panel/copy-pdf)
-// and the page opens the chat (src/utils/share.js sendPdfOnWhatsApp).
+// and the page opens the chat (src/utils/share.js sendPdfOnWhatsApp) straight on
+// WhatsApp Web in the named vbill-whatsapp tab. On a phone the Share sheet gets
+// the PDF.
 //
 // Run: `node scripts/whatsapp-pdf-test.mjs`
 
@@ -9,7 +11,7 @@ import os from 'os';
 import path from 'path';
 import { sanitizePdfName, isPdfBytes, cleanShareTmp, clipboardCommand, PDF_CLIP_MAX } from '../src/utils/pdfClipboard.js';
 import { isPcOnly } from '../src/utils/deviceAccess.js';
-import { sendPdfOnWhatsApp } from '../src/utils/share.js';
+import { openWhatsAppShare, sendPdfOnWhatsApp } from '../src/utils/share.js';
 
 let passed = 0, failed = 0;
 function ok(cond, label, got) {
@@ -57,6 +59,7 @@ ok(isPcOnly({ path: '/api/control-panel/copy-pdf', method: 'POST' }), 'copy-pdf 
 ok(isPcOnly({ path: '/API/Control-Panel/Copy-PDF/', method: 'POST' }), 'copy-pdf is PC-only in any case / trailing slash');
 
 // --- the page side (browser globals stubbed)
+const WA_TAB = 'vbill-whatsapp';
 const toasts = [];
 const toast = (m, t, d, a) => toasts.push({ m, t, d, a });
 const blob = new Blob(['%PDF-1.4 test'], { type: 'application/pdf' });
@@ -64,7 +67,7 @@ const opened = [];
 const fakeTab = { location: { href: '' }, document: { title: '', body: {} }, close() { this.closed = true; } };
 let fetchOk = true, fetched = null, downloads = 0;
 const setGlobal = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
-setGlobal('window', { open: (u, t, f) => { opened.push(u); return u === '' ? fakeTab : null; } });
+setGlobal('window', { open: (u, t, f) => { opened.push({ u, t, f }); return u === '' ? fakeTab : null; } });
 setGlobal('location', { protocol: 'http:' });
 setGlobal('navigator', { platform: 'Win32' });
 setGlobal('fetch', async (url, opts) => { fetched = { url, opts }; return { ok: true, json: async () => ({ ok: fetchOk }) }; });
@@ -74,7 +77,7 @@ URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {};
 const prepare = async () => ({ blob, fileName: 'Invoice INV-1.pdf', message: 'Hi' });
 let r = await sendPdfOnWhatsApp({ phone: '+91 98765 43210', prepare, toast });
 ok(r === 'copied' && fetched.url === '/api/control-panel/copy-pdf?name=Invoice%20INV-1.pdf' && fetched.opts.body === blob, 'PC: the PDF is sent to be copied', JSON.stringify(fetched));
-ok(opened[0] === '' && fakeTab.location.href === 'https://api.whatsapp.com/send?phone=919876543210&text=Hi', 'PC: the tab opened at the click goes to the chat', fakeTab.location.href);
+ok(opened[0].u === '' && opened[0].t === WA_TAB && fakeTab.location.href === 'https://web.whatsapp.com/send?phone=919876543210&text=Hi', 'PC: the named WhatsApp tab goes straight to the Web chat', JSON.stringify({ o: opened[0], href: fakeTab.location.href }));
 ok(/PDF copied\. In the WhatsApp chat press Ctrl\+V, then Send\./.test(toasts.at(-1).m) && toasts.at(-1).d >= 8000 && downloads === 0, 'PC: Ctrl+V notice, long enough, no download', JSON.stringify(toasts.at(-1)));
 
 fetchOk = false;
@@ -82,8 +85,21 @@ r = await sendPdfOnWhatsApp({ phone: '', prepare, toast });
 ok(r === 'downloaded' && downloads === 1 && /PDF downloaded/.test(toasts.at(-1).m), 'copy failed: the PDF is downloaded instead', JSON.stringify(toasts.at(-1)));
 
 fakeTab.closed = false;
+fakeTab.location.href = '';
 r = await sendPdfOnWhatsApp({ phone: '', prepare: async () => null, toast });
-ok(r === 'failed' && fakeTab.closed, 'prepare stopped (save failed): the tab is closed', r);
+ok(r === 'failed' && fakeTab.closed, 'prepare stopped (save failed): a blank tab is closed', r);
+
+fakeTab.closed = false;
+fakeTab.location.href = 'https://web.whatsapp.com/send?phone=919876543210&text=Hi';
+r = await sendPdfOnWhatsApp({ phone: '', prepare: async () => null, toast });
+ok(r === 'failed' && !fakeTab.closed, 'prepare stopped (save failed): a live WhatsApp tab stays open', r);
+
+fakeTab.closed = false;
+const hrefDesc = Object.getOwnPropertyDescriptor(fakeTab.location, 'href');
+Object.defineProperty(fakeTab.location, 'href', { configurable: true, get() { throw new Error('cross-origin'); }, set() {} });
+r = await sendPdfOnWhatsApp({ phone: '', prepare: async () => null, toast });
+Object.defineProperty(fakeTab.location, 'href', hrefDesc);
+ok(r === 'failed' && !fakeTab.closed, 'prepare stopped (save failed): a cross-origin WhatsApp tab stays open', r);
 
 // Phone: the Share sheet with the file.
 setGlobal('location', { protocol: 'https:' });
@@ -91,6 +107,18 @@ let shared = null;
 setGlobal('navigator', { platform: 'Linux armv8l', canShare: () => true, share: async (d) => { shared = d; } });
 r = await sendPdfOnWhatsApp({ phone: '', prepare, toast });
 ok(r === 'shared' && shared.files[0].name === 'Invoice INV-1.pdf' && shared.text === 'Hi', 'phone: the Share sheet gets the PDF', JSON.stringify(shared));
+
+// Text-only shares: PC reuses the named Web tab, phone keeps the api link in a new tab.
+setGlobal('location', { protocol: 'http:' });
+opened.length = 0;
+fakeTab.location.href = '';
+const shareTab = openWhatsAppShare('919876543210', 'Hi');
+ok(shareTab === fakeTab && opened.at(-1).u === '' && opened.at(-1).t === WA_TAB && fakeTab.location.href === 'https://web.whatsapp.com/send?phone=919876543210&text=Hi', 'PC text share: the named WhatsApp tab goes straight to the Web chat', JSON.stringify({ o: opened.at(-1), href: fakeTab.location.href }));
+
+setGlobal('location', { protocol: 'https:' });
+openWhatsAppShare('919876543210', 'Hi');
+const phoneOpen = opened.at(-1);
+ok(phoneOpen.u === 'https://api.whatsapp.com/send?phone=919876543210&text=Hi' && phoneOpen.t === '_blank' && phoneOpen.f === 'noopener,noreferrer', 'phone text share: api.whatsapp.com in a new, noopener tab', JSON.stringify(phoneOpen));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -9,7 +9,7 @@ export const SITE = {
   // social previews and llms.txt, which all need full addresses.
   url: 'https://dicecodes.com/free-gst-software-documentation/',
   publisher: { name: 'Codegravy Infotech', url: 'https://github.com/kish10n/Bills' },
-  version: '2.0.1',
+  version: '2.1.0',
   repo: 'https://github.com/kish10n/Bills',
   // Always the newest release: GitHub resolves this to the latest release's
   // file of exactly this name (see docs/RELEASE_CHECKLIST.md, step 4b).

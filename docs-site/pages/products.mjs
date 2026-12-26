@@ -55,7 +55,7 @@ export default [
 
 <section id="catalog-pdf">
 <h3>Catalog PDF</h3>
-<p>${ui('Catalog PDF')} beside the table title builds a picture catalog of the products shown, in the current search, filter and sort order, with a business header, product photos, name, brand or category, description, selling price and unit. Products without a photo print a neutral placeholder. The footer notes that prices exclude GST. The PDF opens in a preview where you can download, print, share on WhatsApp or email it.</p>
+<p>${ui('Catalog PDF')} beside the table title builds a picture catalog of the products shown, in the current search, filter and sort order, with a business header, product photos, name, brand or category, selling price and unit. Products without a photo print a neutral placeholder. The footer notes that prices exclude GST. The PDF opens in a preview where you can download, print, share on WhatsApp or email it.</p>
 <p>The catalog uses A4 portrait pages with three cards per row, up to twelve products per page, and page numbers. A product without a photo shows a grey "Image not available" box.</p>
 </section>
 

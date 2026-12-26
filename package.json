@@ -1,6 +1,6 @@
 {
   "name": "v-bill",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Free, open-source GST invoice & billing software for India. Tax Invoice, Proforma, Credit Note, Bill of Supply, Delivery Challan, GSTR-1 / GSTR-3B JSON exports, GSTR-2B reconciliation, e-Way Bill, TDS / TCS reports (Form 26Q / 27EQ), multi-currency for 22 countries, per-line custom units, rich-text Terms with 13 India presets, granular backup with optional Google Drive sync. Offline-first PWA. Developed by Codegravy Infotech.",
   "author": "Codegravy Infotech",
   "license": "MIT",
@@ -102,6 +102,7 @@
     "test:linux": "node scripts/test-linux-packages.mjs",
     "app:refresh": "node scripts/refresh-my-app.mjs",
     "release:check": "node scripts/release-check.mjs",
+    "release:prepare": "node scripts/prepare-release.mjs",
     "release:exe": "node scripts/build-installer.mjs",
     "release:winget": "node scripts/winget-manifest.mjs",
     "docs:zip": "node scripts/build-docs-zip.mjs",
@@ -140,5 +141,9 @@
     "sharp": "^0.35.5",
     "vite": "^7.3.8",
     "vite-plugin-pwa": "^1.3.0"
+  },
+  "overrides": {
+    "archiver": "^8.0.0",
+    "unzipper": "^0.12.5"
   }
 }

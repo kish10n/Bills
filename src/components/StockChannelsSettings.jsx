@@ -13,11 +13,24 @@ import {
   sendChannelTestPost,
   getChannelStatus,
 } from '../store';
-import { DEFAULT_SCHEDULE, DEFAULT_TEMPLATE } from '../utils/channelPosting';
+import {
+  DEFAULT_SCHEDULE,
+  DEFAULT_TEMPLATE,
+  channelTitle,
+  formatChannelDate,
+  renderChannelTemplate,
+} from '../utils/channelPosting';
 
 const muted = { fontSize: '0.85rem', color: 'var(--text-muted)' };
 const hint = { fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.25rem 0 0' };
-const PLACEHOLDERS = '{title}, {date}, {name}, {stock}, {unit}';
+const PLACEHOLDER_LIST = [
+  ['{title}', 'Your custom title above; if blank, the open business name, then "Stock update".'],
+  ['{date}', "Today's date, like 26 Dec 2026."],
+  ['{name}', "The product's name."],
+  ['{stock}', 'Stock on hand now, trailing zeros removed.'],
+  ['{unit}', "The product's unit, like kg or pcs."],
+];
+const SAMPLE_PRODUCT = { name: 'Sugar', stock: '12', unit: 'kg' };
 const LINKING_STATES = ['starting', 'qr', 'listing'];
 
 const formFromConfig = (cfg) => ({
@@ -61,7 +74,7 @@ const linkLabel = (whatsapp, linked) => {
   }
 };
 
-export default function StockChannelsSettings() {
+export default function StockChannelsSettings({ businessName = '' }) {
   const [config, setConfig] = useState(null);
   const [form, setForm] = useState(null);
   const [status, setStatus] = useState(null);
@@ -248,6 +261,12 @@ export default function StockChannelsSettings() {
     ? `${status.trigger === 'test' ? 'Send test post' : 'Scheduled'} — ${formatWhen(status.finishedAt || status.startedAt)}`
     : 'Not run yet';
 
+  const previewText = renderChannelTemplate(form.template, {
+    title: channelTitle(form.title, businessName),
+    date: formatChannelDate(new Date()),
+    ...SAMPLE_PRODUCT,
+  });
+
   return (
     <>
       <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>
@@ -280,11 +299,31 @@ export default function StockChannelsSettings() {
           value={form.template}
           onChange={(e) => setField('template', e.target.value)}
         />
+        <p style={hint}>Placeholders:</p>
+        <ul style={{ ...hint, margin: '0.2rem 0 0', paddingLeft: '1.1rem', display: 'grid', gap: 2 }}>
+          {PLACEHOLDER_LIST.map(([placeholder, meaning]) => (
+            <li key={placeholder}><code>{placeholder}</code>: {meaning}</li>
+          ))}
+        </ul>
         <p style={hint}>
-          Placeholders: {PLACEHOLDERS}. Leave blank to use the default:
+          Unknown {'{braces}'} stay as typed. Leave blank to use the default:
           <br />
           <code style={{ whiteSpace: 'pre-wrap' }}>{DEFAULT_TEMPLATE}</code>
         </p>
+        <p style={{ ...hint, margin: '0.5rem 0 0.25rem' }}>Example post for one product (sample values):</p>
+        <pre
+          style={{
+            whiteSpace: 'pre-wrap',
+            margin: 0,
+            padding: '0.5rem 0.6rem',
+            borderRadius: 6,
+            border: '1px solid var(--border)',
+            fontSize: '0.82rem',
+            maxWidth: '60ch',
+          }}
+        >
+          {previewText}
+        </pre>
       </div>
 
       <div className="settings-row">

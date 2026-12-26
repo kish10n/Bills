@@ -68,25 +68,55 @@ export function sanitizeWhatsAppPhone(phone) {
   return String(phone).replace(/\D/g, '');
 }
 
-/**
- * Open WhatsApp with the given phone (optional) and prefilled message.
- * Opens in a new tab so the user's current invoice / modal / draft state
- * isn't lost — reported as GH #12: "push reminder and whatsapp in new
- * tab not the tab or windows we are working on".
- *
- * @param {string|null|undefined} phone — recipient phone; empty → generic share
- * @param {string} message — plain text (WhatsApp caption); may include *bold*
- * @returns {Window|null} — the new tab handle, or null if blocked
- */
-export function whatsAppUrl(phone, message) {
+// The PC share tab's target name. WhatsApp Web sends Cross-Origin-Opener-Policy:
+// same-origin, so browsers clear this name and open a new tab on the next share.
+const WHATSAPP_TAB = 'vbill-whatsapp';
+
+function whatsAppSendUrl(host, phone, message) {
   const clean = sanitizeWhatsAppPhone(phone);
   const encoded = encodeURIComponent(message || '');
   return clean
-    ? `https://api.whatsapp.com/send?phone=${clean}&text=${encoded}`
-    : `https://api.whatsapp.com/send?text=${encoded}`;
+    ? `${host}?phone=${clean}&text=${encoded}`
+    : `${host}?text=${encoded}`;
 }
 
+export function whatsAppUrl(phone, message) {
+  return whatsAppSendUrl('https://api.whatsapp.com/send', phone, message);
+}
+
+// Straight to WhatsApp Web: skips the api.whatsapp.com page that triggers the
+// browser's "Open WhatsApp?" prompt.
+function whatsAppWebUrl(phone, message) {
+  return whatsAppSendUrl('https://web.whatsapp.com/send', phone, message);
+}
+
+// The first share opens the named tab; a later share reuses it only while the
+// browser still keeps the name.
+function openWhatsAppTab() {
+  const tab = window.open('', WHATSAPP_TAB);
+  if (!tab) return null;
+  try { tab.opener = null; } catch { /* an existing WhatsApp tab is cross-origin */ }
+  return tab;
+}
+
+/**
+ * Open WhatsApp with the given phone (optional) and prefilled message.
+ * On the PC the chat opens straight on WhatsApp Web in the named tab. Elsewhere
+ * it opens in a new tab so the user's current invoice / modal / draft state
+ * isn't lost — reported as GH #12: "push reminder and whatsapp in new tab not
+ * the tab or windows we are working on".
+ *
+ * @param {string|null|undefined} phone — recipient phone; empty → generic share
+ * @param {string} message — plain text (WhatsApp caption); may include *bold*
+ * @returns {Window|null} — the tab handle, or null if blocked
+ */
 export function openWhatsAppShare(phone, message) {
+  if (isPcPage()) {
+    const tab = openWhatsAppTab();
+    if (!tab) return null;
+    tab.location.href = whatsAppWebUrl(phone, message);
+    return tab;
+  }
   return window.open(whatsAppUrl(phone, message), '_blank', 'noopener,noreferrer');
 }
 
@@ -140,10 +170,9 @@ export async function copyPdfToClipboard(blob, fileName) {
 }
 
 function openWaitingTab() {
-  const tab = window.open('', '_blank');
+  const tab = openWhatsAppTab();
   if (!tab) return null;
   try {
-    tab.opener = null;
     tab.document.title = 'Opening WhatsApp...';
     tab.document.body.innerHTML = `<h2>Getting the PDF ready...</h2><p>When the WhatsApp chat opens, press <b>${pasteKey()}</b> in the message box to attach the PDF, then Send.</p>`;
   } catch { /* still usable for the chat */ }
@@ -157,7 +186,15 @@ export async function sendPdfOnWhatsApp({ phone, prepare, toast = () => {} }) {
   let got;
   try { got = await prepare(); } catch { got = undefined; }
   if (!got?.blob) {
-    if (tab) tab.close();
+    if (tab) {
+      // Close only the fresh blank tab: a later share's tab is the live WhatsApp
+      // chat (and cross-origin, so reading its location throws).
+      let fresh = false;
+      try {
+        fresh = !tab.location.href || tab.location.href === 'about:blank';
+      } catch { /* cross-origin: a live WhatsApp tab */ }
+      if (fresh) tab.close();
+    }
     if (got !== null) toast('Could not make the PDF.', 'error');
     return 'failed';
   }
@@ -173,8 +210,7 @@ export async function sendPdfOnWhatsApp({ phone, prepare, toast = () => {} }) {
   }
   const copied = pc && await copyPdfToClipboard(blob, fileName);
   if (!copied) downloadBlob(blob, fileName);
-  const url = whatsAppUrl(phone, message);
-  if (tab) tab.location.href = url;
+  if (tab) tab.location.href = whatsAppWebUrl(phone, message);
   else openWhatsAppShare(phone, message);
   const contact = phone ? '' : ' (choose the contact there)';
   // No tab handle: the chat may have been blocked as a pop-up, so it has a button too.

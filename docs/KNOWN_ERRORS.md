@@ -730,6 +730,19 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 ---
 
+## ERR-126 - Every PC WhatsApp share opened a new tab, and the browser asked each time
+
+**Version:** since the unified WhatsApp opener (v1.10.31) - fixed after v2.1.0 (unreleased)
+**Reported by:** Kishan, `todo.text` (26 Dec 2026)
+
+**Symptom.** "on whatsapp share it ask everytime, possible to save in session so it opens it faster". Every share opened a new WhatsApp Web tab that loaded from scratch while the old one kept running, and the browser asked "Open WhatsApp?" each time.
+
+**Cause.** `window.open(url, '_blank', 'noopener,noreferrer')` in `openWhatsAppShare` (`src/utils/share.js`) forces a fresh nameless tab per share, and the `api.whatsapp.com` hop triggers the external-protocol prompt each time.
+
+**Rule.** PC shares open one named `vbill-whatsapp` tab and navigate it straight to `web.whatsapp.com/send?phone=&text=`. A failed PDF prepare may close the tab only while it is still blank.
+
+**Guard.** `scripts/whatsapp-pdf-test.mjs` asserts the `web.whatsapp.com` URL, the `vbill-whatsapp` target, and that a failed prepare closes a blank tab while leaving a live or cross-origin WhatsApp tab open.
+
 ## ERR-125 - Impossible backup dates like 2026-02-31 could be deleted or restored
 
 **Version:** since backup delete/restore - fixed after v2.0.1 (unreleased)

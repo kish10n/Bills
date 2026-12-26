@@ -492,7 +492,21 @@ export default [
 <section id="stock-channels">
 <h2>Stock channels</h2>
 <p>On the ${ui("Features")} tab, under Reminders. Posts your current stock to one Telegram channel and one WhatsApp Community announcement group, one message per product in stock, sorted by product name. It is one setting for the whole app because products and stock are shared by all businesses.</p>
-<p>The card holds a custom title (used as {title}; if blank the open business name is used, then "Stock update"), a message template with {title}, {date}, {name}, {stock} and {unit}, and the Telegram bot token and channel (${ui("Check Telegram")} verifies them without posting). WhatsApp needs the acknowledgement that WhatsApp may ban the linked number, then ${ui("Link WhatsApp")} shows a QR to scan once; pick the Community announcement group from the list of groups that account can post to. ${ui("Unlink WhatsApp")} removes the saved session. Each product with an image is sent as a photo with the template as caption when the text is up to 1024 characters; longer text goes as text only, and text over 4096 characters skips that product and is shown in the status and Problem log.</p>
+<p>The card holds a custom title (used as {title}; if blank the open business name is used, then "Stock update"), a message template, and the Telegram bot token and channel (${ui("Check Telegram")} verifies them without posting). WhatsApp needs the acknowledgement that WhatsApp may ban the linked number, then ${ui("Link WhatsApp")} shows a QR to scan once; pick the Community announcement group from the list of groups that account can post to. ${ui("Unlink WhatsApp")} removes the saved session. Each product with an image is sent as a photo with the template as caption when the text is up to 1024 characters; longer text goes as text only, and text over 4096 characters skips that product and is shown in the status and Problem log.</p>
+<p>Placeholders in the message template:</p>
+<div class="table-wrap"><table>
+  <tr><th>Placeholder</th><th>What it becomes</th></tr>
+  <tr><td><code>{title}</code></td><td>Your custom title; if blank, the open business name, then "Stock update".</td></tr>
+  <tr><td><code>{date}</code></td><td>Today's date, like <code>26 Dec 2026</code>.</td></tr>
+  <tr><td><code>{name}</code></td><td>The product's name.</td></tr>
+  <tr><td><code>{stock}</code></td><td>Stock on hand now, trailing zeros removed.</td></tr>
+  <tr><td><code>{unit}</code></td><td>The product's unit, like <code>kg</code> or <code>pcs</code>.</td></tr>
+</table></div>
+<p>Unknown braces stay as typed. A blank template uses the default <code>{title}\\n{date}\\n\\n{name} — {stock} {unit}</code>. Example post for one product with the default template:</p>
+<pre><code>Stock update
+26 Dec 2026
+
+Sugar — 12 kg</code></pre>
 <p>The shared schedule has three modes: Off; Every N hours inside a start and end time (whole hours, counted from the start time); and Daily at one or more times. Times use this PC's clock and only fire while V-Bill is running; times missed while the app or PC was off are skipped. Offline mode skips scheduled posts. ${ui("Save")} saves the card; ${ui("Send test post")} sends the first in-stock product once to each configured destination.</p>
 <h3>Something wrong?</h3>
 <ul>

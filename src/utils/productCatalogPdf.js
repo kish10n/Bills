@@ -216,14 +216,6 @@ function drawCard(doc, product, cardX, cardY, image, currency) {
     if (metaLine) doc.text(metaLine, contentX, cardY + 42.6);
   }
 
-  const desc = String(product.description || '').trim();
-  if (desc) {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    doc.setTextColor(...GREY);
-    fitLines(doc, desc, contentW, 2).forEach((line, i) => doc.text(line, contentX, cardY + 46.3 + i * 3.2));
-  }
-
   const amount = Number(product.sellingPrice ?? product.rate) || 0;
   const number = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
   const priceText = `${currency === 'INR' ? 'Rs. ' : `${currency} `}${number}`;

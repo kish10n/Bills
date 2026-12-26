@@ -10,13 +10,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Stock channel template help.** Settings → Features → Stock channels explains each placeholder (`{title}`, `{date}`, `{name}`, `{stock}`, `{unit}`) and shows a live example post as you edit the template. The Setup guide has the same descriptions and an example post.
+
+### Changed
+- **Catalog PDF.** Product cards no longer print the product description; the name, brand or category, price and unit stay.
+
+### Security
+- **WhatsApp package advisories (`npm audit`).** `overrides` now pin `unzipper` 0.12.5 (Zip Slip) and `archiver` 8.0.0 (moderate `archiver-utils`/`zip-stream` chain) under `whatsapp-web.js`, and `semver` moved to 6.3.2 / 7.8.6. Both libraries are optional dependencies loaded only by WhatsApp's RemoteAuth; V-Bill uses LocalAuth, so the runtime is unchanged. The remaining findings are accepted as third-party chain risk: `extract-zip` has no fixed version, `zod` is fixed only in 4.x while `chromium-bidi` requires 3.x, and the proxy/FTP (`basic-ftp`, `get-uri`, `pac-proxy-agent`, `proxy-agent`) and Bidi paths are never configured on a loopback-only server. `minimatch`/`glob` stay flagged under dev-only `workbox-build` and the unused `archiver` → `readdir-glob` path, where the fix needs Node 20+ (`minimatch` 11); not forced because V-Bill ships to Node 18+.
+
+## [2.1.0] - 2026-12-25
+
+### Added
+- **Dispatch status.** Mark Tax Invoices, Bills of Supply and Composition bills as Not dispatched, Ready to dispatch or Dispatched from the Dashboard or a client's invoice list. The Dashboard has a new Dispatch status column and filter; choosing Ready to dispatch shows the ready-to-dispatch list. The old Status column is now Payment status.
 - **Product history bill links.** Click a bill number in a product's Sales history to open that bill's print preview with Print and Download PDF.
+
+### Changed
+- **Docker image.** The published container image is now `ghcr.io/kish10n/v-bill`.
 
 ### Fixed
 - **Damaged stored records no longer break screens.** A wrong-shape payment or item list in one saved bill is skipped instead of crashing client credit, client ledgers, the cash book, Overview, product reports and product history. The server refuses wrong-shape bills, profiles, products, clients and recurring templates with an error and writes nothing.
 - **Calendar-true dates.** Backup delete and restore, client opening-balance dates and bank-statement line dates reject impossible days like 2026-02-31. An impossible invoice due date no longer rolls into the next month in the Aging buckets.
 - **Business-only settings restored.** Settings kept only in a business's own copy in `local-prefs.json` are restored after browser storage is cleared.
 - **Google Drive PDF upload errors.** A non-JSON error response now shows the readable "Upload failed" message instead of a JSON parse error.
+
+### How to update
+
+**Current version:** 2.0.1  →  **New version:** 2.1.0
+
+#### Updating by hand
+1. Download `V-Bill-v2.1.0.zip` from the Releases page:
+   https://github.com/kish10n/Bills/releases
+2. Close the app completely (click **Stop Server** first if it is running).
+3. Extract the ZIP over your existing V-Bill folder, replacing files when your computer asks.
+4. Start V-Bill from the launcher again.
+
+#### Is my data safe?
+Yes. Invoices, clients, products and settings live in the data folder, which an update never touches. The updater also takes an automatic backup to `Documents\V-Bill Backups\` before it changes anything.
+
+#### Installed the Linux .deb, the AppImage or Docker?
+Download the new file from the Releases page and install it like the first time (.deb: double-click it, or `sudo apt install ./v-bill_2.1.0_amd64.deb`; AppImage: use the new file instead of the old one). Your books in `~/.local/share/v-bill-data` are kept.
+
+#### Something went wrong?
+Open an issue with a screenshot of the error:
+https://github.com/kish10n/Bills/issues
+
+If this app helps you, please ⭐ [star the repo](https://github.com/kish10n/Bills); it helps other businesses find it.
+
+### Downloads
+
+| Your computer | Download this |
+|---|---|
+| Windows | `V-Bill-Windows-Setup.exe` |
+| Mac | `V-Bill.zip` (same as always) |
+| Linux: Ubuntu, Linux Mint, Debian | `v-bill_2.1.0_amd64.deb` |
+| Linux: any other (64-bit) | `V-Bill-Linux-x86_64.AppImage` |
+| NAS / home server (Docker) | Docker image `ghcr.io/kish10n/v-bill:2.1.0` |
+
+---
 
 ## [2.0.1] - 2026-12-19
 
@@ -91,6 +141,9 @@ Your data folder is not touched.
 ## [Unreleased] - planned for Saturday 19 December 2026 (v1.10.90)
 
 ### Fixed
+- **PC WhatsApp shares reuse one tab.** On a computer, every share opened a new browser
+  tab and the browser asked "Open WhatsApp?" each time. Now one WhatsApp tab is kept and
+  the client's chat opens in it directly, with no extra question (ERR-126).
 - **Back up now** shows a progress bar and the folder it is saving to, then the
   ZIP file's name, size and place with an **Open folder** button. Close the bell
   or reload the page and the same backup is still there; a second click no

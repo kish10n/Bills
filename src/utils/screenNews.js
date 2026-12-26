@@ -17,16 +17,19 @@
 export const SCREEN_NEWS_KEY = 'vbill_screenNews';
 
 export const SCREEN_NEWS = {
-  version: '2.0.1',
+  version: '2.1.0',
   screens: {
-    products: [
-      'Click a product row to see its sales and purchase bills with totals',
-      'Each bill shows its date, party, number, quantity, rate and amount',
+    dashboard: [
+      'New Dispatch status column and filter: pick Ready to dispatch for that list',
+      'Payment status is now separate from Dispatch status',
     ],
-    settings: [
-      'Pair phones, tablets and computers with a QR code or copied link',
-      'Follow the numbered host setup steps in the Use on another device card',
-      'Stock channels: post current stock to Telegram or WhatsApp on a schedule',
+    clients: [
+      'Client invoice lists now show Payment status and Dispatch status separately',
+      "Change a bill's Dispatch status from the client's invoice list",
+    ],
+    products: [
+      "Click a bill number in a product's history to open its print preview",
+      'Print the bill or download its PDF from that preview',
     ],
   },
 };

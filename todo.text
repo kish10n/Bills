@@ -52,5 +52,11 @@ data are curcial thus data storage is also curcial
 
 ## Open questions
 - [ ] Multiple clients want the same V-Bill install with different configuration. Decide whether "client" means another business profile in one install or a separate install and books folder per client. Today businesses in one install have their own profile, numbering and some browser settings, while products, suppliers and some app settings are shared. If one install must serve different clients, list which shared settings need a per-business copy.
-- [ ] Telegram bot template: add a description of each placeholder ({title}, {date}, {name}, {stock}, {unit}) and an example rendered post, in Settings > Features > Stock channels and in the setup docs.
+- [x] Telegram bot template: add a description of each placeholder ({title}, {date}, {name}, {stock}, {unit}) and an example rendered post, in Settings > Features > Stock channels and in the setup docs.
+- [x] Remove product description from product catalog PDF cards.
 - [ ] npm audit reports 17 advisories (12 high) in the whatsapp-web.js dependency chain: unzipper (Zip Slip), minimatch (DoS) and zod via chromium-bidi. They are vulnerabilities in third-party packages, not malware. Decide whether to accept the risk, pin overrides, or take the breaking downgrade.
+
+on product delete on mouse click there is no pop but with keyboard click it does
+
+- [x] on whatsapp share it ask everytime, possible to save in session so it opens it faster
+
