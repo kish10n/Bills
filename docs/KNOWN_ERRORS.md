@@ -739,9 +739,9 @@ and confirm the browser opens on `http://localhost:47371` with no warning.
 
 **Cause.** `window.open(url, '_blank', 'noopener,noreferrer')` in `openWhatsAppShare` (`src/utils/share.js`) forces a fresh nameless tab per share, and the `api.whatsapp.com` hop triggers the external-protocol prompt each time.
 
-**Rule.** PC shares open one named `vbill-whatsapp` tab and navigate it straight to `web.whatsapp.com/send?phone=&text=`. A failed PDF prepare may close the tab only while it is still blank.
+**Rule.** PC shares go through the linked WhatsApp session (QR and acknowledgement in Settings → Features → Stock channels) after a confirm dialog. When the session is not linked or the client has no phone, the chat opens straight at `web.whatsapp.com/send?phone=&text=` in a fresh tab. A failed PDF prepare may close the tab only while it is still blank.
 
-**Guard.** `scripts/whatsapp-pdf-test.mjs` asserts the `web.whatsapp.com` URL, the `vbill-whatsapp` target, and that a failed prepare closes a blank tab while leaving a live or cross-origin WhatsApp tab open.
+**Guard.** `scripts/whatsapp-pdf-test.mjs` (confirm-then-send, not-linked fallback to the Web tab, blank-tab close guard) and `scripts/stock-channels-server-test.mjs` (send route with a fake WhatsApp module: chat id `<digits>@c.us`, caption, PDF attach, not-linked error).
 
 ## ERR-125 - Impossible backup dates like 2026-02-31 could be deleted or restored
 

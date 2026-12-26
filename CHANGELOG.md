@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Catalog PDF.** Product cards no longer print the product description; the name, brand or category, price and unit stay.
+- **WhatsApp sharing on a computer.** With WhatsApp linked in Settings → Features → Stock channels, the WhatsApp button sends the message and PDF to the client's chat after a confirm, with no browser tab. Not linked, the chat opens straight on web.whatsapp.com: no api.whatsapp.com page and no "Open WhatsApp?" prompt each time (ERR-126).
 
 ### Security
 - **WhatsApp package advisories (`npm audit`).** `overrides` now pin `unzipper` 0.12.5 (Zip Slip) and `archiver` 8.0.0 (moderate `archiver-utils`/`zip-stream` chain) under `whatsapp-web.js`, and `semver` moved to 6.3.2 / 7.8.6. Both libraries are optional dependencies loaded only by WhatsApp's RemoteAuth; V-Bill uses LocalAuth, so the runtime is unchanged. The remaining findings are accepted as third-party chain risk: `extract-zip` has no fixed version, `zod` is fixed only in 4.x while `chromium-bidi` requires 3.x, and the proxy/FTP (`basic-ftp`, `get-uri`, `pac-proxy-agent`, `proxy-agent`) and Bidi paths are never configured on a loopback-only server. `minimatch`/`glob` stay flagged under dev-only `workbox-build` and the unused `archiver` → `readdir-glob` path, where the fix needs Node 20+ (`minimatch` 11); not forced because V-Bill ships to Node 18+.
@@ -141,9 +142,6 @@ Your data folder is not touched.
 ## [Unreleased] - planned for Saturday 19 December 2026 (v1.10.90)
 
 ### Fixed
-- **PC WhatsApp shares reuse one tab.** On a computer, every share opened a new browser
-  tab and the browser asked "Open WhatsApp?" each time. Now one WhatsApp tab is kept and
-  the client's chat opens in it directly, with no extra question (ERR-126).
 - **Back up now** shows a progress bar and the folder it is saving to, then the
   ZIP file's name, size and place with an **Open folder** button. Close the bell
   or reload the page and the same backup is still there; a second click no

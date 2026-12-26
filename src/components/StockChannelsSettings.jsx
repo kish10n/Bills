@@ -276,6 +276,7 @@ export default function StockChannelsSettings({ businessName = '' }) {
       <p className="page-subtitle" style={{ margin: '0 0 0.75rem', maxWidth: '72ch' }}>
         Posts your current stock to one Telegram channel and one WhatsApp Community announcement group, one
         message per product in stock, sorted by product name, with no prices. It runs only while V-Bill is running.
+        The linked WhatsApp also sends invoice and reminder shares from this PC, each after a confirm.
       </p>
 
       <div className="form-group">

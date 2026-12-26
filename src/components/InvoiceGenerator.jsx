@@ -4521,7 +4521,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
     if (!printRef.current) return;
     const problem = validateForSave();
     if (problem) { showProblem(problem); return; }
-    sendPdfOnWhatsApp({ phone: client?.phone, toast, prepare: async () => {
+    sendPdfOnWhatsApp({
+      phone: client?.phone, toast,
+      confirmSend: () => confirmAction({ title: 'Send on WhatsApp', message: `Send this invoice PDF to ${client?.phone}?`, confirmLabel: 'Send' }),
+      prepare: async () => {
       setSaving(true);
       try {
         const savedNumber = await saveForOutput();

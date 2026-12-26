@@ -120,6 +120,63 @@ export function openWhatsAppShare(phone, message) {
   return window.open(whatsAppUrl(phone, message), '_blank', 'noopener,noreferrer');
 }
 
+const LINK_HINT = 'WhatsApp is not linked. Link it in Settings → Features → Stock channels to send without opening a tab.';
+
+// Send through the linked WhatsApp session from Settings → Features → Stock
+// channels. Returns 'sent' | 'not-linked' | 'failed' (toasting the error).
+async function sendViaLinkedWhatsApp({ phone, caption, blob, fileName, toast }) {
+  try {
+    let uploadName = fileName;
+    if (blob) {
+      const r = await fetch(`/api/channels/whatsapp/pdf?name=${encodeURIComponent(fileName || '')}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: blob,
+      });
+      const body = await r.json().catch(() => null);
+      if (!r.ok || body?.ok !== true) {
+        toast(body?.error || 'Could not send the PDF on WhatsApp.', 'error');
+        return 'failed';
+      }
+      uploadName = body.fileName || fileName;
+    }
+    const r = await fetch('/api/channels/whatsapp/send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, caption, fileName: blob ? uploadName : undefined }),
+    });
+    const body = await r.json().catch(() => null);
+    if (r.ok && body?.ok === true) return 'sent';
+    const error = body?.error || '';
+    if (/not linked/i.test(error)) return 'not-linked';
+    toast(error || 'Could not send on WhatsApp.', 'error');
+    return 'failed';
+  } catch (err) {
+    toast(err?.message || 'Could not send on WhatsApp.', 'error');
+    return 'failed';
+  }
+}
+
+/**
+ * Send a text reminder on WhatsApp: through the linked session on the PC
+ * (after a confirm), else open the chat in WhatsApp Web.
+ * @returns {Promise<'sent'|'cancelled'|'opened'>}
+ */
+export async function sendTextOnWhatsApp({ phone, message, toast = () => {}, confirmSend }) {
+  if (!isPcPage() || !phone || !confirmSend) {
+    openWhatsAppShare(phone, message);
+    return 'opened';
+  }
+  if (!(await confirmSend())) return 'cancelled';
+  const outcome = await sendViaLinkedWhatsApp({ phone, caption: message, toast });
+  if (outcome === 'sent') {
+    toast(`Sent on WhatsApp to ${phone}.`, 'success');
+    return 'sent';
+  }
+  if (outcome === 'not-linked') {
+    toast(LINK_HINT, 'info', 10000);
+  }
+  openWhatsAppShare(phone, message);
+  return 'opened';
+}
+
 // v1.10.86 - every WhatsApp button that has a PDF (invoice screen, Invoices
 // list, client account, statement / aging preview, purchase orders).
 // - A phone or tablet (the app over the HTTPS phone connection): the Share
@@ -179,10 +236,17 @@ function openWaitingTab() {
   return tab;
 }
 
-export async function sendPdfOnWhatsApp({ phone, prepare, toast = () => {} }) {
+export async function sendPdfOnWhatsApp({ phone, prepare, toast = () => {}, confirmSend }) {
   const pc = isPcPage();
-  const tab = pc ? openWaitingTab() : null;
-  toast('Preparing the PDF...', 'info', 2000);
+  const automated = pc && phone && confirmSend;
+  let tab = null;
+  if (automated) {
+    if (!(await confirmSend())) return 'cancelled';
+    toast('Sending the PDF on WhatsApp...', 'info', 2000);
+  } else {
+    tab = pc ? openWaitingTab() : null;
+    toast('Preparing the PDF...', 'info', 2000);
+  }
   let got;
   try { got = await prepare(); } catch { got = undefined; }
   if (!got?.blob) {
@@ -195,7 +259,7 @@ export async function sendPdfOnWhatsApp({ phone, prepare, toast = () => {} }) {
       } catch { /* cross-origin: a live WhatsApp tab */ }
       if (fresh) tab.close();
     }
-    if (got !== null) toast('Could not make the PDF.', 'error');
+    if (automated || got !== null) toast('Could not make the PDF.', 'error');
     return 'failed';
   }
   const { blob, message } = got;
@@ -207,6 +271,17 @@ export async function sendPdfOnWhatsApp({ phone, prepare, toast = () => {} }) {
       toast('The PDF is ready.', 'info', 15000, [{ label: 'Share PDF', onClick: () => shareNatively(blob, fileName, message) }]);
       return 'blocked';
     }
+  }
+  if (automated) {
+    const outcome = await sendViaLinkedWhatsApp({ phone, caption: message, blob, fileName, toast });
+    if (outcome === 'sent') {
+      toast(`Sent on WhatsApp to ${phone}.`, 'success');
+      return 'sent';
+    }
+    if (outcome === 'not-linked') {
+      toast(LINK_HINT, 'info', 10000);
+    }
+    tab = openWhatsAppTab();
   }
   const copied = pc && await copyPdfToClipboard(blob, fileName);
   if (!copied) downloadBlob(blob, fileName);

@@ -1,5 +1,9 @@
 // Stock channel posting: channels.json config, /api/channels routes, posting
 // cycle, and the shared clock scheduler (Node-only).
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import express from 'express';
 import {
   DEFAULT_SCHEDULE,
   DEFAULT_TEMPLATE,
@@ -12,6 +16,10 @@ import {
 } from './channelPosting.js';
 import { checkTelegramChannel, sendTelegramProduct } from './telegramClient.js';
 import { createWhatsAppWorker } from './whatsappWorker.js';
+import { PDF_CLIP_MAX, cleanShareTmp, isPdfBytes, sanitizePdfName } from './pdfClipboard.js';
+
+// PC WhatsApp share PDFs wait here until the linked session sends them.
+const SHARE_TMP = path.join(os.tmpdir(), 'v-bill-share');
 
 const defaultChannels = () => ({
   version: 1,
@@ -372,6 +380,48 @@ export function installChannelPosting(app, ctx) {
       runtime.saveConfig(config);
       res.json(publicConfig(config));
     } catch (err) {
+      fail(res, err);
+    }
+  });
+
+  app.post(
+    '/api/channels/whatsapp/pdf',
+    express.raw({ type: 'application/pdf', limit: PDF_CLIP_MAX }),
+    (req, res) => {
+      try {
+        if (!isPdfBytes(req.body)) {
+          return res.status(400).json({ ok: false, error: 'not-a-pdf' });
+        }
+        fs.mkdirSync(SHARE_TMP, { recursive: true });
+        cleanShareTmp(SHARE_TMP);
+        const fileName = sanitizePdfName(String(req.query.name || ''));
+        fs.writeFileSync(path.join(SHARE_TMP, fileName), req.body);
+        res.json({ ok: true, fileName });
+      } catch (err) {
+        fail(res, err);
+      }
+    },
+  );
+
+  app.post('/api/channels/whatsapp/send', async (req, res) => {
+    try {
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const digits = String(body.phone || '').replace(/\D/g, '');
+      if (!digits) return res.status(400).json({ error: 'no phone' });
+      let pdfPath = null;
+      if (body.fileName) {
+        pdfPath = path.join(SHARE_TMP, sanitizePdfName(String(body.fileName)));
+        if (!fs.existsSync(pdfPath)) return res.status(400).json({ error: 'no pdf' });
+      }
+      await runtime.worker.sendDirect({
+        chatId: `${digits}@c.us`,
+        text: String(body.caption || ''),
+        pdfPath,
+      });
+      res.json({ ok: true });
+    } catch (err) {
+      const msg = err?.message || 'Server error';
+      if (/not linked/i.test(msg)) return res.status(409).json({ error: msg });
       fail(res, err);
     }
   });

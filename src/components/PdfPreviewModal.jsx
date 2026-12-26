@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Download, Printer, MessageCircle, Mail, FileText } from 'lucide-react';
 import { sendPdfOnWhatsApp } from '../utils/share';
+import { confirmAction } from './ConfirmModal';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 
@@ -43,7 +44,11 @@ export default function PdfPreviewModal({ doc, fileName, title, message, phone, 
 
   // v1.10.86 - a phone gets the Share sheet with the PDF; the PC copies the
   // PDF for Ctrl+V in the chat (utils/share.js sendPdfOnWhatsApp).
-  const whatsApp = () => sendPdfOnWhatsApp({ phone, toast, prepare: () => ({ blob, fileName, message }) });
+  const whatsApp = () => sendPdfOnWhatsApp({
+    phone, toast,
+    confirmSend: () => confirmAction({ title: 'Send on WhatsApp', message: `Send ${fileName} to ${phone}?`, confirmLabel: 'Send' }),
+    prepare: () => ({ blob, fileName, message }),
+  });
 
   const mail = () => {
     // Only a plain address is used, so a stray "?" or "&" can't break the link.

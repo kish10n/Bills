@@ -274,6 +274,7 @@ export default function RecurringInvoices() {
     const saved = clients.find(c => String(c.name || '').trim().toLowerCase() === String(m.clientName || '').trim().toLowerCase());
     sendPdfOnWhatsApp({
       phone: saved?.phone || '', toast,
+      confirmSend: () => confirmAction({ title: 'Send on WhatsApp', message: `Send the made invoice to ${saved?.phone}?`, confirmLabel: 'Send' }),
       prepare: async () => {
         const bill = await madeBill(m);
         return { blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: invoiceShareMessage(bill, ownerProfile) };

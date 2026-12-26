@@ -5,7 +5,7 @@ import PageHeader, { BarButton } from './PageHeader';
 import { getAllClients, getAllBills, deleteClient, saveClient, saveBill, getProfile, deleteReceipt, trashBill, getAllReceipts } from '../store';
 import { formatCurrency, INVOICE_TYPES, markPaidPatch, markUnpaidPatch, salesSign, countsAsSales, isCancelledBill, amountDue, localToday, parseLocalDate, belongsToProfile, businessKeyOf } from '../utils';
 import { getPrintSettings } from '../utils/printSettings';
-import { sendPdfOnWhatsApp, invoiceShareMessage, openWhatsAppShare } from '../utils/share';
+import { sendPdfOnWhatsApp, sendTextOnWhatsApp, invoiceShareMessage } from '../utils/share';
 import { billPdfBlob, billPdfName } from '../utils/billPdf';
 import { confirmAction } from './ConfirmModal';
 import { askPaidMode } from './askPaidMode';
@@ -831,18 +831,25 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
     // the number on the invoice or, failing that, the client's saved number.
     const phone = bill.clientPhone || bill.data?.client?.phone || savedFor(bill.clientName)?.phone;
     // v1.10.86 - with the invoice PDF (copied for Ctrl+V on the PC, the Share sheet on a phone).
-    sendPdfOnWhatsApp({ phone, toast, prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: invoiceShareMessage(bill, profileForStatement, earlierDue(bill)) }) });
+    sendPdfOnWhatsApp({
+      phone, toast,
+      confirmSend: () => confirmAction({ title: 'Send on WhatsApp', message: `Send ${bill.invoiceNumber} to ${phone}?`, confirmLabel: 'Send' }),
+      prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: invoiceShareMessage(bill, profileForStatement, earlierDue(bill)) }),
+    });
   };
 
   // v1.10.86 - "Send reminder" on a client's account: one WhatsApp message
   // with the balance and the unpaid invoices (the Dashboard's reminder is
   // per invoice), to the client's saved phone or the one on their invoices.
-  const sendClientReminder = (clientName, savedClient) => {
+  const sendClientReminder = async (clientName, savedClient) => {
     const { unpaidBills } = getClientAging(clientName);
     if (!unpaidBills.length) { toast('Nothing is pending from this client, so there is no reminder to send.', 'info'); return; }
     const unpaid = unpaidBills.map(({ bill, outstanding, opening }) => ({ number: bill.invoiceNumber, outstanding, dueDate: bill.data?.details?.dueDate || (opening ? bill.invoiceDate : ''), opening }));
     const phone = savedClient?.phone || unpaidBills.map(({ bill }) => bill.clientPhone || bill.data?.client?.phone).find(Boolean) || '';
-    openWhatsAppShare(phone, balanceReminderMessage(clientName, unpaid, profileForStatement, localToday()));
+    await sendTextOnWhatsApp({
+      phone, message: balanceReminderMessage(clientName, unpaid, profileForStatement, localToday()), toast,
+      confirmSend: () => confirmAction({ title: 'Send reminder', message: `Send the reminder to ${clientName} (${phone})?`, confirmLabel: 'Send' }),
+    });
   };
 
   const shareEmail = (bill) => {

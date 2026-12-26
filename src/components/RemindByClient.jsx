@@ -7,19 +7,26 @@ import { MessageCircle } from 'lucide-react';
 import HelpButton from './HelpButton';
 import { formatCurrency, localToday } from '../utils';
 import { balanceReminderMessage } from '../utils/clientLedger';
-import { openWhatsAppShare } from '../utils/share';
+import { sendTextOnWhatsApp } from '../utils/share';
+import { toast } from './Toast';
+import { confirmAction } from './ConfirmModal';
 
 // groups: clientLedger.js remindersByClient().
 export default function RemindByClient({ groups, profile, onClose }) {
   const [at, setAt] = useState(0);
-  const [sent, setSent] = useState(() => new Set());
+  const [results, setResults] = useState({});
   const g = groups[at];
   const last = at >= groups.length - 1;
   const msg = g ? balanceReminderMessage(g.clientName, g.unpaid, profile, localToday(), g.currency) : '';
   const total = g ? g.unpaid.reduce((s, u) => s + u.outstanding, 0) : 0;
-  const send = () => {
-    openWhatsAppShare(g.phone, msg);
-    setSent((prev) => new Set(prev).add(at));
+  const send = async () => {
+    const result = await sendTextOnWhatsApp({
+      phone: g.phone, message: msg, toast,
+      confirmSend: () => confirmAction({ title: 'Send reminder', message: `Send the reminder to ${g.clientName || 'this client'} (${g.phone})?`, confirmLabel: 'Send' }),
+    });
+    if (result === 'sent' || result === 'opened') {
+      setResults((prev) => ({ ...prev, [at]: result }));
+    }
   };
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -38,14 +45,14 @@ export default function RemindByClient({ groups, profile, onClose }) {
               <strong style={{ color: 'var(--danger)' }}>{formatCurrency(total, g.currency)}</strong>
             </div>
             <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: '0.82rem', margin: 0, padding: '0.6rem', borderRadius: 6, border: '1px solid var(--border)', maxHeight: 260, overflow: 'auto' }}>{msg}</pre>
-            {sent.has(at) && <p className="text-muted" style={{ margin: '0.4rem 0 0', fontSize: '0.78rem' }}>Opened in WhatsApp. Press Send there, then Next here.</p>}
+            {results[at] && <p className="text-muted" style={{ margin: '0.4rem 0 0', fontSize: '0.78rem' }}>{results[at] === 'sent' ? 'Sent on WhatsApp. Press Next for the next client.' : 'Opened in WhatsApp. Press Send there, then Next here.'}</p>}
           </>
         )}
         <div className="flex gap-2 justify-end mt-4" style={{ flexWrap: 'wrap' }}>
           <button title="Close the reminders" className="btn btn-secondary" onClick={onClose}>Close</button>
           {g && (
             <button title={`Open WhatsApp with this message for ${g.clientName || 'this client'}`} className="btn btn-primary" onClick={send}>
-              <MessageCircle size={14} /> {sent.has(at) ? 'Send again' : 'Send on WhatsApp'}
+              <MessageCircle size={14} /> {results[at] ? 'Send again' : 'Send on WhatsApp'}
             </button>
           )}
           {g && !last && (

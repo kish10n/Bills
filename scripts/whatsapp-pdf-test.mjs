@@ -65,12 +65,24 @@ const toast = (m, t, d, a) => toasts.push({ m, t, d, a });
 const blob = new Blob(['%PDF-1.4 test'], { type: 'application/pdf' });
 const opened = [];
 const fakeTab = { location: { href: '' }, document: { title: '', body: {} }, close() { this.closed = true; } };
-let fetchOk = true, fetched = null, downloads = 0;
+let fetchOk = true, fetched = null, downloads = 0, blockPopup = false;
+let sendResponse = { ok: true };
+const fetchCalls = [];
 const setGlobal = (k, v) => Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
-setGlobal('window', { open: (u, t, f) => { opened.push({ u, t, f }); return u === '' ? fakeTab : null; } });
+setGlobal('window', { open: (u, t, f) => { opened.push({ u, t, f }); return u === '' && !blockPopup ? fakeTab : null; } });
 setGlobal('location', { protocol: 'http:' });
 setGlobal('navigator', { platform: 'Win32' });
-setGlobal('fetch', async (url, opts) => { fetched = { url, opts }; return { ok: true, json: async () => ({ ok: fetchOk }) }; });
+setGlobal('fetch', async (url, opts) => {
+  fetchCalls.push({ url, opts });
+  if (url.startsWith('/api/channels/whatsapp/pdf')) {
+    return { ok: true, json: async () => ({ ok: true, fileName: 'Invoice INV-1.pdf' }) };
+  }
+  if (url.startsWith('/api/channels/whatsapp/send')) {
+    return { ok: true, json: async () => sendResponse };
+  }
+  fetched = { url, opts };
+  return { ok: true, json: async () => ({ ok: fetchOk }) };
+});
 setGlobal('document', { createElement: () => ({ click: () => { downloads++; }, remove() {} }), body: { appendChild() {} } });
 URL.createObjectURL = () => 'blob:x'; URL.revokeObjectURL = () => {};
 
@@ -100,6 +112,53 @@ Object.defineProperty(fakeTab.location, 'href', { configurable: true, get() { th
 r = await sendPdfOnWhatsApp({ phone: '', prepare: async () => null, toast });
 Object.defineProperty(fakeTab.location, 'href', hrefDesc);
 ok(r === 'failed' && !fakeTab.closed, 'prepare stopped (save failed): a cross-origin WhatsApp tab stays open', r);
+
+// Linked WhatsApp session: confirm, send the PDF and message, no browser tab.
+const resetToasts = () => { toasts.length = 0; };
+const channelCalls = () => fetchCalls.filter((c) => c.url.startsWith('/api/channels/'));
+
+fakeTab.location.href = '';
+opened.length = 0;
+fetchCalls.length = 0;
+resetToasts();
+sendResponse = { ok: true };
+r = await sendPdfOnWhatsApp({ phone: '919876543210', prepare, toast, confirmSend: async () => true });
+ok(r === 'sent' && channelCalls().length === 2 && opened.length === 0, 'PC linked: confirm then send, no tab opened', JSON.stringify({ r, calls: channelCalls(), opened }));
+const uploadCall = channelCalls()[0] || {};
+ok(uploadCall.url === '/api/channels/whatsapp/pdf?name=Invoice%20INV-1.pdf' && uploadCall.opts?.body === blob && uploadCall.opts?.method === 'POST', 'PC linked: uploads the PDF blob first', JSON.stringify(uploadCall));
+const sendCall = channelCalls()[1] || { opts: {} };
+ok(sendCall.url === '/api/channels/whatsapp/send' && sendCall.opts.method === 'POST' && sendCall.opts.headers?.['Content-Type'] === 'application/json' && JSON.stringify(JSON.parse(sendCall.opts.body)) === JSON.stringify({ phone: '919876543210', caption: 'Hi', fileName: 'Invoice INV-1.pdf' }), 'PC linked: send carries phone, caption and file name', JSON.stringify(sendCall));
+ok(toasts.some((t) => /Sent on WhatsApp/.test(t.m)), 'PC linked: a sent toast appears', JSON.stringify(toasts));
+
+fetchCalls.length = 0;
+opened.length = 0;
+resetToasts();
+r = await sendPdfOnWhatsApp({ phone: '919876543210', prepare, toast, confirmSend: async () => false });
+ok(r === 'cancelled' && channelCalls().length === 0 && opened.length === 0 && fakeTab.location.href === '' && !toasts.some((t) => t.t === 'error'), 'PC linked: declined confirm cancels without sending or opening a tab', JSON.stringify({ r, calls: channelCalls(), opened, toasts }));
+
+fetchCalls.length = 0;
+opened.length = 0;
+resetToasts();
+fetched = null;
+fetchOk = true;
+sendResponse = { ok: false, error: 'WhatsApp session is not linked. Link WhatsApp again in Settings.' };
+fakeTab.closed = false;
+fakeTab.location.href = '';
+r = await sendPdfOnWhatsApp({ phone: '919876543210', prepare, toast, confirmSend: async () => true });
+ok(r === 'copied' && fetched.url === '/api/control-panel/copy-pdf?name=Invoice%20INV-1.pdf' && fakeTab.location.href === 'https://web.whatsapp.com/send?phone=919876543210&text=Hi', 'PC not linked: falls back to copying the PDF and opening the Web chat', JSON.stringify({ r, fetched, href: fakeTab.location.href }));
+ok(toasts.some((t) => /Link.*Settings.*Features.*Stock channels/i.test(t.m)), 'PC not linked: the toast says where to link WhatsApp', JSON.stringify(toasts));
+
+fetchCalls.length = 0;
+opened.length = 0;
+resetToasts();
+sendResponse = { ok: false, error: 'send failed' };
+fetchOk = true;
+blockPopup = true;
+fakeTab.location.href = '';
+r = await sendPdfOnWhatsApp({ phone: '919876543210', prepare, toast, confirmSend: async () => true });
+blockPopup = false;
+ok(r === 'copied' && toasts.some((t) => t.t === 'error' && /send failed/.test(t.m)), 'PC send failed: falls back and shows the send error', JSON.stringify({ r, toasts }));
+ok(toasts.at(-1).a?.some((x) => x.label === 'Open WhatsApp'), 'PC send failed without a tab: toast offers Open WhatsApp', JSON.stringify(toasts.at(-1)));
 
 // Phone: the Share sheet with the file.
 setGlobal('location', { protocol: 'https:' });

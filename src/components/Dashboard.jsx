@@ -9,7 +9,7 @@ import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../ut
 import { withClientTds, tdsEntryAllowed } from '../utils/tdsTcs';
 import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einvoiceFileName } from '../utils/einvoice';
 import { EInvoiceReport } from './EInvoiceModal';
-import { downloadBlob, openWhatsAppShare, invoiceShareMessage, sendPdfOnWhatsApp } from '../utils/share';
+import { downloadBlob, invoiceShareMessage, sendPdfOnWhatsApp, sendTextOnWhatsApp } from '../utils/share';
 // v1.10.86 - the single-invoice PDF moved to utils/billPdf.js (Clients uses it too).
 import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName } from '../utils/billPdf';
 import PageHeader, { BarButton } from './PageHeader';
@@ -1526,10 +1526,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // v1.10.86 - the PDF goes along: copied to the clipboard on the PC (Ctrl+V in
   // the chat), the Share sheet on a phone (utils/share.js sendPdfOnWhatsApp).
   // v1.10.81 (#117) - the client's saved number is used.
-  const shareWhatsApp = (bill) => sendPdfOnWhatsApp({
-    phone: getClientPhone(bill), toast,
-    prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: buildShareMessage(bill) }),
-  });
+  const shareWhatsApp = (bill) => {
+    const phone = getClientPhone(bill);
+    return sendPdfOnWhatsApp({
+      phone, toast,
+      confirmSend: () => confirmAction({ title: 'Send on WhatsApp', message: `Send ${bill.invoiceNumber} to ${phone}?`, confirmLabel: 'Send' }),
+      prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: buildShareMessage(bill) }),
+    });
+  };
 
   // v1.10.89 - one invoice as its own PDF: the row's menu, and the bar when one row is ticked.
   const downloadBill = async (bill) => {
@@ -1569,7 +1573,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     () => Boolean(search || typeFilter !== 'all' || statusFilter !== 'all' || dispatchFilter !== 'all' || fyFilter !== 'all' || dateFrom || dateTo || centreFilter),
     [search, typeFilter, statusFilter, dispatchFilter, fyFilter, dateFrom, dateTo, centreFilter]);
 
-  const sendReminder = (bill) => {
+  const sendReminder = async (bill) => {
     // Only sales are owed money: a quotation, proforma, challan or credit note
     // never gets a payment reminder.
     if (!SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice')) {
@@ -1603,7 +1607,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       : isOverdueDate
         ? `Hi ${clientName}, this is a gentle reminder that Invoice ${bill.invoiceNumber} for ${outstandingStr} was due on ${dueDate}.${allDue} Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName}`
         : `Hi ${clientName}, this is a gentle reminder about the pending payment of ${outstandingStr} on Invoice ${bill.invoiceNumber}.${allDue} Kindly arrange the payment at your earliest convenience. Thank you! - ${businessName}`;
-    openWhatsAppShare(clientPhone, msg);
+    await sendTextOnWhatsApp({
+      phone: clientPhone, message: msg, toast,
+      confirmSend: () => confirmAction({ title: 'Send reminder', message: `Send the reminder to ${clientName} (${clientPhone})?`, confirmLabel: 'Send' }),
+    });
   };
 
   const getClientPhone = (bill) => {

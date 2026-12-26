@@ -212,9 +212,43 @@ export function createWhatsAppWorker({ appHome }) {
     }
   };
 
+  const sendDirect = async ({ chatId, text, pdfPath }) => {
+    if (!fs.existsSync(profileDir)) throw new Error(NOT_LINKED);
+    let active = null;
+    try {
+      active = await createClient();
+      await new Promise((resolve, reject) => {
+        let settled = false;
+        let timer = null;
+        const finish = (fn, value) => {
+          if (settled) return;
+          settled = true;
+          if (timer) clearTimeout(timer);
+          fn(value);
+        };
+        timer = setTimeout(() => finish(reject, new Error('WhatsApp did not connect within 60 seconds')), 60000);
+        active.on('ready', () => finish(resolve));
+        active.on('auth_failure', () => finish(reject, new Error(NOT_LINKED)));
+        Promise.resolve(active.initialize()).catch((err) => {
+          const msg = err?.message || String(err);
+          finish(reject, /auth|session|logged|link/i.test(msg) ? new Error(NOT_LINKED) : new Error(msg));
+        });
+      });
+      if (pdfPath) {
+        const { MessageMedia } = await loadModule();
+        const media = MessageMedia.fromFilePath(pdfPath);
+        await active.sendMessage(chatId, media, { caption: text ?? '' });
+      } else {
+        await active.sendMessage(chatId, text ?? '');
+      }
+    } finally {
+      await destroyClient(active);
+    }
+  };
+
   const destroy = async () => {
     await destroyClient();
   };
 
-  return { getState, startLink, unlink, sendProduct, destroy };
+  return { getState, startLink, unlink, sendProduct, sendDirect, destroy };
 }

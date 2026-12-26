@@ -295,6 +295,30 @@ test('whatsapp sendProduct rejects a missing session or auth failure', async () 
   fs.rmSync(appHome, { recursive: true, force: true });
 });
 
+test('whatsapp sendDirect sends text and PDF via the linked session and rejects unlinked', async () => {
+  const appHome = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-wa-home-'));
+  resetFake({});
+  const worker = createWhatsAppWorker({ appHome });
+  const want = 'WhatsApp session is not linked. Link WhatsApp again in Settings.';
+  await assert.rejects(
+    async () => worker.sendDirect({ chatId: '919876543210@c.us', text: 'Hi' }),
+    (err) => err.message === want,
+  );
+  fs.mkdirSync(path.join(appHome, 'whatsapp-profile'), { recursive: true });
+  resetFake({});
+  await worker.sendDirect({ chatId: '919876543210@c.us', text: 'Hi' });
+  assert.deepEqual(globalThis.__wa.sends[0], ['919876543210@c.us', 'Hi']);
+  assert.equal(globalThis.__wa.destroyed, 1);
+  const pdf = path.join(appHome, 'send.pdf');
+  fs.writeFileSync(pdf, '%PDF-1.4 test');
+  await worker.sendDirect({ chatId: '919876543210@c.us', text: 'Hi', pdfPath: pdf });
+  assert.deepEqual(globalThis.__wa.media, [pdf]);
+  assert.deepEqual(globalThis.__wa.sends[1], ['919876543210@c.us', { media: pdf }, { caption: 'Hi' }]);
+  assert.equal(globalThis.__wa.destroyed, 2);
+  await worker.destroy();
+  fs.rmSync(appHome, { recursive: true, force: true });
+});
+
 test('stock channel routes, test post, WhatsApp link and unlink on a temp VBILL_HOME server', async (t) => {
   const ROOT = path.resolve(fileURLToPath(import.meta.url), '..', '..');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-stock-channels-'));
@@ -519,12 +543,48 @@ globalThis.fetch = async (input, init) => {
   assert.equal(wa[0][0], 'g1@g.us');
   assert.match(wa[0][1], /Apple — 5 box/);
 
+  // PC WhatsApp shares use the linked session: text, then PDF upload and send.
+  clearFile(waLog);
+  r = await api('POST', '/api/channels/whatsapp/send', { phone: '919876543210', caption: 'Hi' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { ok: true });
+  assert.ok(await waitFor(() => waSends().some((s) => s[0] === '919876543210@c.us')), 'send route reached the client chat');
+  assert.deepEqual(waSends().find((s) => s[0] === '919876543210@c.us'), ['919876543210@c.us', 'Hi']);
+
+  const upload = await fetch(`${base}/api/channels/whatsapp/pdf?name=${encodeURIComponent('..\\..\\Invoice INV-1.pdf')}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: Buffer.from('%PDF-1.4 share'),
+  });
+  assert.equal(upload.status, 200);
+  const uploaded = await upload.json();
+  assert.equal(uploaded.ok, true);
+  assert.equal(uploaded.fileName, 'Invoice INV-1.pdf');
+  assert.match(uploaded.fileName, /^[A-Za-z0-9 _.-]+\.pdf$/);
+  const notPdf = await fetch(`${base}/api/channels/whatsapp/pdf?name=x.pdf`, {
+    method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: Buffer.from('MZ not a pdf'),
+  });
+  assert.equal(notPdf.status, 400);
+  assert.equal((await notPdf.json()).error, 'not-a-pdf');
+
+  clearFile(waLog);
+  r = await api('POST', '/api/channels/whatsapp/send', { phone: '919876543210', caption: 'Hi PDF', fileName: uploaded.fileName });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { ok: true });
+  assert.ok(await waitFor(() => waSends().length > 0 && typeof waSends()[0][1] === 'object'), 'PDF send reached the client chat');
+  const pdfSend = waSends()[0];
+  assert.equal(pdfSend[0], '919876543210@c.us');
+  assert.ok(String(pdfSend[1].media).endsWith(uploaded.fileName));
+  assert.deepEqual(pdfSend[2], { caption: 'Hi PDF' });
+
   r = await api('POST', '/api/channels/whatsapp/unlink', {});
   assert.equal(r.status, 200);
   assert.equal(r.json.whatsappTarget, null);
   assert.equal(r.json.whatsappTargets.length, 0);
   assert.equal(r.json.whatsappLinked, false);
   assert.equal(fs.existsSync(path.join(books, 'whatsapp-profile')), false);
+
+  r = await api('POST', '/api/channels/whatsapp/send', { phone: '919876543210', caption: 'Hi' });
+  assert.equal(r.status, 409);
+  assert.match(r.json.error, /not linked/i);
 
   // Empty stock: set every product's stock to 0 through the API, then Send test post.
   const products = (await api('GET', '/api/products')).json;
