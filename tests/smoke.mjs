@@ -1110,12 +1110,24 @@ try {
   // #156: the invoice form's WhatsApp button sends the same full message as
   // the Invoices list (client, total, status...), not the old short one.
   // v1.10.86 - on a PC it now saves the invoice and makes the PDF first, then
-  // opens the chat (the first window.open is a blank "getting ready" tab), and
-  // copies the PDF to the clipboard: blocked here so the test never touches the
-  // real clipboard of the PC it runs on (it falls back to a download).
+  // opens the chat: it opens a blank "getting ready" tab at the click and
+  // navigates that tab to web.whatsapp.com when the PDF is ready. The stub tab
+  // records the later location.href navigation. It also copies the PDF to the
+  // clipboard: blocked here so the test never touches the real clipboard of the
+  // PC it runs on (it falls back to a download).
   await page.evaluate(() => {
-    window.__realOpen = window.open; window.__opened = []; window.open = (u) => { window.__opened.push(u || ''); return null; };
-    window.__realFetch = window.fetch;
+    window.__realOpen = window.open; window.__realFetch = window.fetch; window.__opened = [];
+    window.open = (u) => {
+      let href = String(u || '');
+      return {
+        location: {
+          get href() { return href; },
+          set href(v) { href = String(v); if (href) window.__opened.push(href); },
+        },
+        document: { title: '', body: {} },
+        close() {},
+      };
+    };
     window.fetch = (u, o) => (/copy-pdf/.test(String(u)) ? Promise.resolve(new Response('{}', { status: 503 })) : window.__realFetch(u, o));
   });
   await page.getByRole('button', { name: /WhatsApp/ }).first().click();
