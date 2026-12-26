@@ -25,7 +25,7 @@ export default [
   <li><strong>No cloud server.</strong> We do not run a server that holds your books. There is nothing of yours on our side to leak or to lose.</li>
   <li><strong>Google Drive only if you set it up.</strong> If you choose to connect your own Google Drive (Settings → Data &amp; Backups → Google Drive), copies of your invoice PDFs and backups go to <i>your</i> Drive. Nothing goes there until you do. See <a href="settings.html#google-drive">Google Drive</a>.</li>
 </ul>
-<p>One honest limit: the data files are not encrypted. Anyone who can sign in to your Windows or Mac account can open that folder, the same as your other documents. Protect the computer with its own password, and see <a href="#what-you-should-do">What you should do</a>.</p>
+<p>One honest limit: the data files are not encrypted. Anyone who can sign in to your Windows or Mac account can open that folder, the same as your other documents. Protect the computer with its own password and turn on full-disk encryption: BitLocker on Windows (Settings → Privacy &amp; security → Device encryption, or Control Panel → BitLocker Drive Encryption) or FileVault on a Mac (System Settings → Privacy &amp; security → FileVault). Copies of your daily backups sent to the <a href="backup.html#backup-copy">second backup folder</a> can be encrypted with your own passphrase in Settings → Data &amp; Backups → Protect backup copies; the copy of a backup you save to Google Drive is not encrypted. See <a href="#what-you-should-do">What you should do</a>.</p>
 </section>
 
 <section id="no-internet-needed">
@@ -157,6 +157,7 @@ export default [
   <li><strong>A copy on another drive.</strong> Choose a second folder (another drive, a USB disk, a synced folder) and every daily backup is copied there too, so a failed hard disk does not take your books with it. See <a href="backup.html#backup-copy">Keeping a copy somewhere else</a>.</li>
   <li><strong>Before every update</strong>, the installer and the updater back up your data first.</li>
   <li><strong>PIN lock (optional).</strong> On a computer others use, turn on a 6 or 8 digit PIN in Settings → Privacy &amp; Security → App lock. The PIN is stored only as a scrambled check value (a salted hash), never as the digits, and after five wrong tries in a row it makes you wait 30 seconds. It locks the app's screens; it does not encrypt the files. See <a href="settings.html#lock">App lock</a>.</li>
+  <li><strong>Staff logins (optional).</strong> Turn on Staff logins in Settings → Privacy &amp; Security to give each person their own name and PIN and a role per business (Owner, Cashier or Delivery). The server checks the role on every change, each change records who made it, and a Cashier's edit of an issued bill waits for the owner in the notification bell.</li>
 </ul>
 </section>
 

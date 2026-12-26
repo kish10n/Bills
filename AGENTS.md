@@ -40,13 +40,13 @@ Access control today is the app PIN, hidden-business PIN, multi-business profile
 
 ## Permissions
 
-Target roles (not built yet): enforce server-side and record who made each tracked financial change.
+Staff logins and roles are opted in per install (Settings → Staff logins, off by default). Accounts live in `data/staff.json`; roles are per business in the business profile: Owner, Cashier, Delivery.
 
-- Owners manage staff, settings, and corrections to issued invoices; support multiple owners.
-- Billing staff issue sales documents and record ordinary payments.
-- Accountants view records and export reports.
+- Owners manage staff, settings, purchases, stock, backups and corrections to issued invoices; multiple owners are allowed.
+- Cashiers issue sales documents and record ordinary payments. Editing, cancelling or deleting an issued bill creates a pending proposal the owner approves or rejects; a proposal whose bill changed in the meantime is refused as stale.
+- Delivery reads everything and changes only a bill's dispatch status (`POST /api/bills/:id/dispatch-status`).
 
-Confirm changes to draft editing or accountant write access with the business. Money rules live in shared helpers (`salesSign`, `computeInvoiceTotals`), not per-screen filters (ERR-016).
+The server enforces roles on every mutating `/api/*` route for the PC and paired devices alike (`src/utils/staffAccess.js`, middleware in `server.js`), and records `by` / `approvedBy` on financial writes and edit-history lines. Reads stay open to every role. Money rules live in shared helpers (`salesSign`, `computeInvoiceTotals`), not per-screen filters (ERR-016).
 
 ## Checks
 

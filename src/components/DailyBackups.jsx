@@ -8,8 +8,10 @@ import { Save as SaveIcon, Trash2 } from 'lucide-react';
 import { getBackupsList, restoreBackup, triggerBackup, deleteBackup, getBackupFolder, setBackupFolder } from '../store';
 import { toast } from './Toast';
 import { record as recordHappyMoment } from '../utils/happyMoments';
-import { confirmAction } from './ConfirmModal';
+import { confirmAction, promptAction } from './ConfirmModal';
 import HelpButton from './HelpButton';
+
+const badgeStyle = { marginLeft: 6, padding: '0.05rem 0.35rem', borderRadius: 4, fontSize: '0.68rem', background: 'var(--bg-secondary)', color: 'var(--text-muted)', border: '1px solid var(--border)' };
 
 export default function DailyBackups({ onOpenTrash }) {
   const [backups, setBackups] = useState([]);
@@ -49,20 +51,38 @@ export default function DailyBackups({ onOpenTrash }) {
 
   useEffect(() => { loadAll(); }, []);
 
-  const handleRestoreBackup = async (date) => {
+  const handleRestoreBackup = async (backup) => {
+    const { date } = backup;
     if (!await confirmAction({
       title: `Restore all data from backup ${date}?`,
       message: 'This OVERWRITES your current data. A copy of your data as it is now is kept first, in data/backups/pre-restore-…, so you can go back to it if the restore looks wrong.',
       confirmLabel: 'Restore backup',
       tone: 'warning',
     })) return;
+    // v2.1.1 - a date that exists only as an encrypted copy needs its passphrase.
+    let passphrase;
+    if (backup.encrypted) {
+      passphrase = await promptAction({
+        title: `Passphrase for backup ${date}`,
+        message: 'This date is in your backup folder only as an encrypted copy. Type the passphrase that was set when it was made.',
+        inputType: 'password',
+        placeholder: 'Passphrase',
+        confirmLabel: 'Restore',
+      });
+      if (passphrase == null) return;
+    }
     try {
-      await triggerBackup().catch(() => {}); // today's daily backup, if not made yet
-      const res = await restoreBackup(date);
+      // Create today's local snapshot before restoring, except for an
+      // encrypted-only date (today included): a fresh local copy of today
+      // would be restored instead of opening the .vbenc container.
+      if (!backup.encrypted) await triggerBackup().catch(() => {});
+      const res = await restoreBackup(date, passphrase);
       toast(`Backup restored — please reload the page to see the data.${res?.snapshot ? ` Your data from before is in data/backups/${res.snapshot}.` : ''}`, 'success', 10000);
       recordHappyMoment('restore'); // v1.10.88 - the server said the restore worked
     } catch (err) {
-      toast('Restore failed: ' + err.message, 'error');
+      toast(err.body?.code === 'bad-passphrase'
+        ? 'That passphrase does not open this backup. A copy made with a forgotten passphrase cannot be opened without it.'
+        : 'Restore failed: ' + err.message, 'error', 10000);
     }
   };
 
@@ -143,6 +163,12 @@ export default function DailyBackups({ onOpenTrash }) {
             }}>
               <div>
                 <strong>{b.date}</strong>
+                {b.checkpoint && (
+                  <span title="Kept for 12 months; not removed by the 30-day cleanup" style={badgeStyle}>checkpoint</span>
+                )}
+                {b.encrypted && (
+                  <span title="Kept only as an encrypted copy in your backup folder; restoring asks for its passphrase" style={badgeStyle}>encrypted</span>
+                )}
                 <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
                   {b.createdAt ? new Date(b.createdAt).toLocaleTimeString('en-IN') : ''}
                   {b.onlyInBackupFolder ? ' · in your backup folder only' : (b.inBackupFolder ? ' · also in your backup folder' : '')}
@@ -150,7 +176,7 @@ export default function DailyBackups({ onOpenTrash }) {
               </div>
               <div style={{ display: 'flex', gap: '0.25rem' }}>
                 <button title={`Replace your current data with the backup of ${b.date}`} className="btn btn-secondary" style={{ fontSize: '0.72rem', padding: '0.2rem 0.5rem' }}
-                  onClick={() => handleRestoreBackup(b.date)}>
+                  onClick={() => handleRestoreBackup(b)}>
                   Restore
                 </button>
                 {!b.onlyInBackupFolder && (

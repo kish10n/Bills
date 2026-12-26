@@ -10,13 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Staff logins and roles.** Settings → Privacy & Security → Staff logins (off by default) adds accounts with a name and PIN and an Owner / Cashier / Delivery role per business. The server checks the role on every change: Cashiers issue sales documents and take payments, Delivery changes dispatch status only, and a Cashier's edit, cancel or delete of an issued bill waits for the owner in the notification bell (a bill that changed in the meantime is refused as stale). Every signed-in change records who made it.
 - **Stock channel template help.** Settings → Features → Stock channels explains each placeholder (`{title}`, `{date}`, `{name}`, `{stock}`, `{unit}`) and shows a live example post as you edit the template. The Setup guide has the same descriptions and an example post.
+- **Encrypted backup copies.** Settings → Data & Backups → Protect backup copies sets a passphrase (8 or more characters) for the copies of daily backups sent to another folder: each date is saved as one encrypted `.vbenc` file and restoring it asks for the passphrase. Off by default; the passphrase is not stored and the key never travels in a backup.
+- **Monthly checkpoint backups.** The first daily backup of each month is kept for 12 months and is not removed by the 30-day cleanup; the backup list marks it as a checkpoint.
 
 ### Changed
 - **Catalog PDF.** Product cards no longer print the product description; the name, brand or category, price and unit stay.
 - **WhatsApp sharing on a computer.** With WhatsApp linked in Settings → Features → Stock channels, the WhatsApp button sends the message and PDF to the client's chat after a confirm, with no browser tab. Not linked, the chat opens straight on web.whatsapp.com: no api.whatsapp.com page and no "Open WhatsApp?" prompt each time (ERR-126).
+- **Record writes flush to disk.** Saved records (invoices, clients, products, settings) are fsynced before the atomic rename, so a power cut no longer loses the last write.
 
 ### Security
+- **Disk-encryption guidance.** The security page, `SECURITY.md` and the Setup guide now say the app's data files are not encrypted and how to turn on BitLocker or FileVault; `docs/adr/0001-encryption-at-rest.md` records the decision.
 - **WhatsApp package advisories (`npm audit`).** `overrides` now pin `unzipper` 0.12.5 (Zip Slip) and `archiver` 8.0.0 (moderate `archiver-utils`/`zip-stream` chain) under `whatsapp-web.js`, and `semver` moved to 6.3.2 / 7.8.6. Both libraries are optional dependencies loaded only by WhatsApp's RemoteAuth; V-Bill uses LocalAuth, so the runtime is unchanged. The remaining findings are accepted as third-party chain risk: `extract-zip` has no fixed version, `zod` is fixed only in 4.x while `chromium-bidi` requires 3.x, and the proxy/FTP (`basic-ftp`, `get-uri`, `pac-proxy-agent`, `proxy-agent`) and Bidi paths are never configured on a loopback-only server. `minimatch`/`glob` stay flagged under dev-only `workbox-build` and the unused `archiver` → `readdir-glob` path, where the fix needs Node 20+ (`minimatch` 11); not forced because V-Bill ships to Node 18+.
 
 ## [2.1.0] - 2026-12-25

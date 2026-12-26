@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Users, Search, FileText, ChevronDown, ChevronUp, Trash2, X, MessageCircle, Mail, Plus, Edit3, Copy, Upload, Download, Eye, IndianRupee, Send, UserPlus } from 'lucide-react';
 import HelpButton from './HelpButton';
 import PageHeader, { BarButton } from './PageHeader';
-import { getAllClients, getAllBills, deleteClient, saveClient, saveBill, getProfile, deleteReceipt, trashBill, getAllReceipts } from '../store';
+import { getAllClients, getAllBills, deleteClient, saveClient, saveBill, getProfile, deleteReceipt, trashBill, getAllReceipts, setBillDispatchStatus } from '../store';
 import { formatCurrency, INVOICE_TYPES, markPaidPatch, markUnpaidPatch, salesSign, countsAsSales, isCancelledBill, amountDue, localToday, parseLocalDate, belongsToProfile, businessKeyOf } from '../utils';
 import { getPrintSettings } from '../utils/printSettings';
 import { sendPdfOnWhatsApp, sendTextOnWhatsApp, invoiceShareMessage } from '../utils/share';
@@ -12,7 +12,7 @@ import { askPaidMode } from './askPaidMode';
 import { billInInr, baseCurrencyOf } from '../utils/fx';
 import { toast } from './Toast';
 import { clientVisits } from '../utils/phoneClients';
-import { DISPATCH_STATUSES, DISPATCH_STATUS_LABEL, DISPATCH_STATUS_COLORS, dispatchStatusOf, isDispatchDoc, withDispatchStatus } from '../utils/dispatchStatus';
+import { DISPATCH_STATUSES, DISPATCH_STATUS_LABEL, DISPATCH_STATUS_COLORS, dispatchStatusOf, isDispatchDoc } from '../utils/dispatchStatus';
 // v1.10.85 (#157, #148) - PDF preview, payment history, items, credit limit.
 import { clientPaymentHistory, latestPaymentDate, statementItems, itemLabel, clientAccount, statementShareMessage, agingShareMessage, balanceReminderMessage, clientKey, openingDue, clientTotalDue } from '../utils/clientLedger';
 import PdfPreviewModal from './PdfPreviewModal';
@@ -777,9 +777,10 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
 
   const changeDispatchStatus = async (bill, value) => {
     if (!isDispatchDoc(bill) || isCancelledBill(bill)) return;
-    const updated = withDispatchStatus(bill, value);
     try {
-      await saveBill(updated, { overwrite: true });
+      // The narrow route: a Delivery login may change only this, and a
+      // Cashier's dispatch change needs no owner approval.
+      await setBillDispatchStatus(bill.id, value);
     } catch {
       toast('Could not change the dispatch status', 'error');
       loadData();

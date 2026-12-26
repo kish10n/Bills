@@ -567,7 +567,7 @@ Sugar — 12 kg</code></pre>
 
 <section id="backups">
 <h2>Backups</h2>
-<p>The first card on the ${ui("Data &amp; Backups")} tab. Since version 1.10.88 it is <b>one card with three rows</b> (it was three cards: Backup Management + Trash Bin, Backup files (ZIP) and Data Management). Each row is explained on the Backups page:</p>
+<p>The first card on the ${ui("Data &amp; Backups")} tab. Since version 1.10.88 it is <b>one card with three rows</b> (it was three cards: Backup Management + Trash Bin, Backup files (ZIP) and Data Management). Under the daily backups row is <b>Protect backup copies</b>: set a passphrase (8 or more characters) so copies of each daily backup sent to the other folder are encrypted and can only be restored with it; the backup list marks monthly checkpoints, kept for 12 months. Each row is explained on the Backups page:</p>
 <div class="table-wrap"><table>
   <tr><th>Row</th><th>What it does</th></tr>
   <tr><td><a href="backup.html#automatic-backups">Daily automatic backups</a></td><td>${ui("Backup now")}, the list of daily backups with ${ui("Restore")} and ${ui("Delete")}, and <a href="backup.html#backup-copy">a folder on another drive</a> for a second copy of each.</td></tr>
@@ -759,8 +759,8 @@ Sugar — 12 kg</code></pre>
 
 <section id="automatic-backups">
 <h2>The Backups card and the daily backups</h2>
-<p>Every day the app copies all your data, invoices, clients, products, purchases, expenses, settings and the trash, into a dated backup, and keeps the last 30 days. The first backup of the day is made a few seconds after the app starts, and a computer left on overnight makes the next one soon after midnight. You do not have to do anything.</p>
-<p>In Settings, on the ${ui("Data &amp; Backups")} tab, the <b>Backups</b> card has everything for backups in three rows (since version 1.10.88; before, they were three cards): <b>Daily automatic backups</b>, <a href="#backup-zip">Backup file (ZIP)</a> and <a href="#export-import">Choose what to export or import</a>. The first row:</p>
+<p>Every day the app copies all your data, invoices, clients, products, purchases, expenses, settings and the trash, into a dated backup, and keeps the last 30 days. The first backup of each month is kept for 12 months as a <i>checkpoint</i> and is not removed by the 30-day cleanup. The first backup of the day is made a few seconds after the app starts, and a computer left on overnight makes the next one soon after midnight. You do not have to do anything.</p>
+<p>In Settings, on the ${ui("Data &amp; Backups")} tab, the <b>Backups</b> card has everything for backups (since version 1.10.88; before, they were three cards): <b>Daily automatic backups</b> (with <b>Protect backup copies</b> under it), <a href="#backup-zip">Backup file (ZIP)</a> and <a href="#export-import">Choose what to export or import</a>. The first row:</p>
 <div class="table-wrap"><table>
   <tr><th>Part of the row</th><th>What it does</th></tr>
   <tr><td>${ui("Backup now")}</td><td>Makes today's backup straight away, for example before a big change. The message says <i>Manual backup triggered</i>.</td></tr>
@@ -781,6 +781,7 @@ Sugar — 12 kg</code></pre>
   <li><strong>Reload</strong>When it says <i>Backup restored — please reload the page</i>, press <kbd>F5</kbd>.</li>
 </ol>
 <p>Before restoring, the app saves your data as it is now in <code>data/backups/pre-restore-…</code>, so you can go back if the restore looks wrong.</p>
+<p>A <i>checkpoint</i> badge marks the first backup of each month, kept for 12 months. A row marked <i>encrypted</i> is a date that exists only as an encrypted copy in your backup folder: the app asks for its passphrase, and a copy made with a forgotten passphrase cannot be opened.</p>
 <p>${ui("Delete")} removes one backup after asking, to free space; the copy in your backup folder stays. A row marked <i>in your backup folder only</i> has no Delete button.</p>
 <div class="note tip"><strong>Only one invoice is wrong?</strong>
 <p>Restoring a day puts <b>everything</b> back to that day, including work done since. For one deleted invoice, use the <a href="#trash">Trash</a> instead.</p></div>
@@ -853,7 +854,8 @@ Sugar — 12 kg</code></pre>
   <li><strong>Type a folder</strong>On another drive, a USB disk or a synced folder, such as <code>D:\\VBill</code> or <code>E:\\</code>.</li>
   <li><strong>Save it</strong>Click ${ui("Save folder")}. The app checks it can write there and copies today's backup at once. The message says where the copies go.</li>
 </ol>
-<p>Each daily backup is then also copied into <code>V-Bill Backups\\<i>date</i></code> inside that folder, keeping 30 days. The line under the box shows where. If a copy fails (a USB disk not plugged in), the card says so in red. ${ui("Stop copying")} turns it off; copies already made stay.</p>
+<p>Each daily backup is then also copied into <code>V-Bill Backups\\<i>date</i></code> inside that folder, keeping 30 days. With a passphrase set under <b>Protect backup copies</b>, each date is saved there as one encrypted file, <code>V-Bill Backups\\<i>date</i>.vbenc</code>, instead of a folder, and restoring that date asks for the passphrase. A <i>checkpoint</i> backup (the first of each month) is kept for 12 months and is not removed by the 30-day cleanup. The line under the box shows where. If a copy fails (a USB disk not plugged in), the card says so in red. ${ui("Stop copying")} turns it off; copies already made stay.</p>
+<p><strong>Protect backup copies.</strong> Under the daily-backups row in the same card, set a passphrase (8 or more characters) for the copies sent to that folder. Do not reuse the app PIN. Changing the passphrase affects new copies only, and a copy made with a forgotten passphrase cannot be opened.</p>
 <p><b>If the computer fails</b>: install the app again, set the same folder here, and its backups appear in the list with ${ui("Restore")}.</p>
 <p>Or by hand:</p>
 <ul>

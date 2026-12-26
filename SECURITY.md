@@ -108,5 +108,9 @@ advisory, unless you would rather stay anonymous.
   checked.
 - Keep automatic backups on — the updater writes one to
   `Documents\V-Bill Backups\` before applying any update.
+- Turn on full-disk encryption (BitLocker on Windows, FileVault on Mac):
+  the app's data files are not encrypted by the app itself.
+- Copies of daily backups sent to another drive can be encrypted with a
+  passphrase in Settings → Data & Backups → Protect backup copies.
 - Your data never leaves your machine unless you explicitly export it or
   turn on Google Drive backup.

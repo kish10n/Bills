@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.jsx'
 import AppLockGate from './components/AppLock.jsx'
+import StaffGate from './components/StaffGate.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { toast } from './components/Toast.jsx'
 import { logProblem } from './utils/problemLog'
@@ -201,9 +202,11 @@ restorePrefs().catch(() => false).then((restored) => {
           PIN gate, and around the app inside it. */}
       <ErrorBoundary>
         <AppLockGate>
-          <ErrorBoundary>
-            <App />
-          </ErrorBoundary>
+          <StaffGate>
+            <ErrorBoundary>
+              <App />
+            </ErrorBoundary>
+          </StaffGate>
         </AppLockGate>
       </ErrorBoundary>
     </StrictMode>,

@@ -3,7 +3,7 @@ import { FileText, Trash2, Plus, IndianRupee, Receipt, Edit3, TrendingUp, Search
 import HelpButton from './HelpButton';
 import AccountPicker from './AccountPicker';
 import CurrencyIcon from './CurrencyIcon';
-import { getAllBills, saveBill, saveBillsBatch, getAllProducts, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill } from '../store';
+import { getAllBills, saveBill, saveBillsBatch, getAllProducts, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, setBillDispatchStatus } from '../store';
 import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
 import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx';
 import { withClientTds, tdsEntryAllowed } from '../utils/tdsTcs';
@@ -25,7 +25,7 @@ import { useCostCentres } from './useCostCentres';
 import { CostCentreFilter } from './CostCentrePicker';
 import { matchesCentre, centreFields, centreLabel, UNTAGGED } from '../utils/costCentres';
 import { isSalesOrder, orderSummary, dispatchDraft, SO_STATUS_LABELS, salesOrderOf, releaseChallansPlan, reabsorbChallansPlan } from '../utils/salesOrders';
-import { DISPATCH_STATUSES, DISPATCH_STATUS_LABEL, DISPATCH_STATUS_COLORS, dispatchStatusOf, isDispatchDoc, withDispatchStatus } from '../utils/dispatchStatus';
+import { DISPATCH_STATUSES, DISPATCH_STATUS_LABEL, DISPATCH_STATUS_COLORS, dispatchStatusOf, isDispatchDoc } from '../utils/dispatchStatus';
 import { isStockShortError } from '../utils/invoiceGuard';
 import { periodRange, inPeriod } from '../utils/period';
 import { openingOf, openingDue, clientTotalDue, remindersByClient } from '../utils/clientLedger';
@@ -821,9 +821,10 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
 
   const changeDispatchStatus = async (bill, value) => {
     if (!isDispatchDoc(bill) || isCancelledBill(bill)) return;
-    const updated = withDispatchStatus(bill, value);
     try {
-      await saveBill(updated, { overwrite: true });
+      // The narrow route: a Delivery login may change only this, and a
+      // Cashier's dispatch change needs no owner approval.
+      await setBillDispatchStatus(bill.id, value);
     } catch {
       toast('Could not change the dispatch status', 'error');
       loadBills();

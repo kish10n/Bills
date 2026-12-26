@@ -13,7 +13,7 @@ import { formatCurrency } from '../utils';
 // save and delete, kept in data/edit-history).
 const KIND_NAMES = {
   bills: 'Invoice', purchases: 'Purchase bill', expenses: 'Expense', receipts: 'Receipt',
-  'debit-notes': 'Debit note', 'cash-book': 'Cash book entry', transfers: 'Cash & bank entry', 'stock-adjustments': 'Stock adjustment', books: 'Books',
+  'debit-notes': 'Debit note', 'cash-book': 'Cash book entry', transfers: 'Cash & bank entry', 'stock-adjustments': 'Stock adjustment', books: 'Books', settings: 'Setting',
 };
 const ACTION_NAMES = { added: 'Added', changed: 'Changed', deleted: 'Deleted', restored: 'Restored from Trash', closed: 'Closed up to', opened: 'Opened',
   'backup-restored': 'Daily backup restored', imported: 'Backup imported (added)', 'imported-replace': 'Backup imported (replaced)' };
@@ -121,7 +121,7 @@ export default function BooksLockSettings() {
                 <tbody>
                   {shown.map((h, i) => (
                     <tr key={`${h.at}-${i}`}>
-                      <td>{when(h.at)}{h.from === 'phone' ? ' (device)' : ''}</td>
+                      <td>{when(h.at)}{h.from === 'phone' ? ' (device)' : ''}{h.by ? ` - ${h.by}` : ''}</td>
                       <td>{ACTION_NAMES[h.action] || h.action} {h.kind === 'books' ? '' : (KIND_NAMES[h.kind] || h.kind).toLowerCase()}</td>
                       <td>{h.number}</td>
                       <td>{h.dateBefore && h.dateBefore !== h.date ? `${h.dateBefore} -> ${h.date}` : h.date}</td>

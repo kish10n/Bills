@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react';
 import { PanelLeftOpen, PanelLeftClose, Home, FileText, Settings, Plus, Users, Package, BarChart3, Wallet, RefreshCw, Receipt, BookOpen, Moon, Sun, Download, X, ShoppingCart, ChevronDown, Building2, Pencil, HelpCircle, Search, Command, Bell, Calculator, Menu, Heart, Banknote, Truck } from 'lucide-react';
-import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT } from './store';
+import { getAllProfilesWithHidden, getProfile, switchBusiness, getEnabledModules, getMenuOrder, getMenuHidden, getMenuDots, onMenuChanged, getAllBills, getAllProducts, getAllRecurring, getStockAlertSettings, runUpdateNow, getLockStatus, visibleProfiles, hasHiddenProfiles, openHiddenCompanies, isOpenedHidden, DATA_SAVED_EVENT, getPendingApprovals, approvePending, rejectPending, getStaffSession } from './store';
 import { isModuleEnabled, localToday, DOCS_URL, trackedStock } from './utils';
 import { orderedMenu } from './utils/businessTypes';
 import SidebarMenu, { NavDot } from './components/SidebarMenu';
@@ -229,6 +229,11 @@ function App() {
   // bell icon next to dark-mode toggle in the sidebar. Each section is one
   // click away from the relevant page.
   const [notifications, setNotifications] = useState({ overdue: [], dueSoon: [], lowStock: [], filings: [], autoFire: null, recurringDue: [], expiring: [], expired: [], expiryDays: 90, backup: null });
+  // Staff approvals: a Cashier's edit or delete of an issued bill waits for an
+  // owner here (server.js PENDING APPROVALS). `staffOwner` decides if this
+  // signed-in person can approve.
+  const [pendingApprovals, setPendingApprovals] = useState([]);
+  const [staffOwner, setStaffOwner] = useState(false);
   const [showNotifs, setShowNotifs] = useState(false);
   // v1.10.86 - "New" dots on screens with new features (utils/attention.js
   // NEW_IN), until each is opened once. A new install (no What's new seen,
@@ -294,6 +299,7 @@ function App() {
     + (isLive('expiring') ? notifications.expiring.length : 0)
     + (isLive('expired') ? notifications.expired.length : 0)
     + (notifications.backup ? 1 : 0)
+    + pendingApprovals.length
     + MORE_KINDS.reduce((n, k) => n + (isLive(k) ? notifications[k].length : 0), 0);
 
   // How many sections are currently showing something that could be cleared.
@@ -301,6 +307,19 @@ function App() {
   const dismissableCount = ['overdue', 'dueSoon', 'lowStock', 'filings', 'autoFire', 'recurringDue', 'expiring', 'expired', ...MORE_KINDS]
     .filter(isLive).length + (notifications.backup ? 1 : 0);
   const clearBackupNote = () => setNotifications(n => ({ ...n, backup: null }));
+
+  const decidePending = async (id, approve) => {
+    try {
+      if (approve) await approvePending(id); else await rejectPending(id);
+      setPendingApprovals((list) => list.filter((a) => a.id !== id));
+      toast(approve ? 'Approved and applied.' : 'Rejected. The bill was not changed.', 'success');
+      window.dispatchEvent(new Event(DATA_SAVED_EVENT));
+    } catch (e) {
+      const stale = e?.status === 409 && e?.body?.code === 'approval-stale';
+      toast(stale ? (e.body.error || 'The bill changed. Ask again from the current bill.') : (e?.message || 'Could not complete that.'), 'error');
+    }
+    getPendingApprovals().then((r) => setPendingApprovals(r?.approvals || [])).catch(() => {});
+  };
 
   const markAllNotifsRead = () => {
     if (notifications.backup) { snoozeBackupReminder(localToday()); clearBackupNote(); }
@@ -360,6 +379,16 @@ function App() {
         // (v1.10.88 - unless switched off in Settings -> Features -> Reminders.)
         const backup = want('backup') ? backupReminder(readBackupCopy(today), today) : null;
         const more = findReminders({ bills, templates, clients, receipts, purchases, statements, modules, profile: prof });
+        const [approvalsRes, staffSession] = await Promise.all([
+          getPendingApprovals().catch((e) => {
+            logProblem({ kind: 'notifications', message: `Pending approvals: ${e?.message || String(e)}`, stack: e?.stack });
+            return { approvals: [] };
+          }),
+          getStaffSession().catch(() => null),
+        ]);
+        if (cancelled) return;
+        setPendingApprovals(approvalsRes?.approvals || []);
+        setStaffOwner(!!staffSession?.account?.owner);
         setNotifications({ overdue, dueSoon, lowStock, filings, autoFire, recurringDue, expiring, expired, expiryDays: Number(stockAlertCfg?.expiryDays ?? 90), backup, ...more });
       } catch (e) {
         // Offline / server down leaves previous counts; anything thrown by the
@@ -1346,6 +1375,28 @@ function App() {
               </p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                {pendingApprovals.length > 0 && (
+                  <div className="notice notice-warn" style={{ alignItems: 'flex-start' }}>
+                    <span className="notice-icon">✓</span>
+                    <div style={{ flex: 1 }}>
+                      <strong>{pendingApprovals.length} change{pendingApprovals.length !== 1 ? 's' : ''} waiting for the owner</strong>
+                      {pendingApprovals.map((a) => (
+                        <div key={a.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginTop: '0.4rem', fontSize: '0.78rem' }}>
+                          <span>
+                            {a.proposedByName || 'Staff'} {a.action === 'delete' ? 'deleted' : 'changed'} {a.billNumber || a.billId}
+                            {!staffOwner ? ' — waiting for the owner' : ''}
+                          </span>
+                          {staffOwner && (
+                            <span style={{ display: 'flex', gap: '0.35rem', flexShrink: 0 }}>
+                              <button type="button" className="btn btn-primary btn-sm" onClick={() => decidePending(a.id, true)} title="Apply this change to the bill">Approve</button>
+                              <button type="button" className="btn btn-secondary btn-sm" onClick={() => decidePending(a.id, false)} title="Refuse this change; the bill stays as it is">Reject</button>
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {isLive('autoFire') && (
                   <button title="Go to the dashboard to see these recurring invoices" type="button" className="notice notice-info" onClick={() => { setShowNotifs(false); setCurrentView('dashboard'); }} style={{ cursor: 'pointer', border: 'none', textAlign: 'left' }}>
                     <span className="notice-icon">🔁</span>

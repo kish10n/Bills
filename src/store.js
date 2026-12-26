@@ -46,6 +46,9 @@ async function apiFetch(url, options = {}) {
     // v1.10.85 - a phone removed on the PC (or whose pairing ran out): back to
     // the pairing page instead of every screen failing.
     if (res.status === 401 && body?.code === 'not-paired' && typeof location !== 'undefined') location.assign('/pair');
+    // The staff session ended (restart, PIN reset, turned off and on): the
+    // staff gate asks who is working again.
+    if (res.status === 401 && body?.code === 'staff-login' && typeof window !== 'undefined') window.dispatchEvent(new Event('vbill:staff-required'));
     const err = new Error(body?.error || `API error: ${res.status}`);
     err.status = res.status;
     err.body = body;
@@ -88,6 +91,21 @@ export const getDeviceAccess = () => apiFetch(`${API}/device-access`);
 export const setDeviceAccess = (enabled) => apiFetch(`${API}/device-access`, { method: 'POST', body: JSON.stringify({ enabled }) });
 export const newDevicePairingCode = () => apiFetch(`${API}/device-access/pairing-code`, { method: 'POST' });
 export const removePairedDevice = (id) => apiFetch(`${API}/device-access/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+// ---- Staff logins and roles (server.js STAFF LOGINS; docs/superpowers/specs/2026-12-26-staff-roles-design.md) ----
+export const getStaffSession = () => apiFetch(`${API}/staff/session`);
+export const loginStaff = (accountId, pin) => apiFetch(`${API}/staff/login`, { method: 'POST', body: JSON.stringify({ accountId, pin }) });
+export const logoutStaff = () => apiFetch(`${API}/staff/logout`, { method: 'POST', body: JSON.stringify({}) });
+export const getStaff = () => apiFetch(`${API}/staff`);
+export const createStaff = (name, pin, role) => apiFetch(`${API}/staff`, { method: 'POST', body: JSON.stringify({ name, pin, ...(role ? { role } : {}) }) });
+export const setStaffPin = (id, pin) => apiFetch(`${API}/staff/${encodeURIComponent(id)}/pin`, { method: 'POST', body: JSON.stringify({ pin }) });
+export const deleteStaff = (id) => apiFetch(`${API}/staff/${encodeURIComponent(id)}`, { method: 'DELETE' });
+export const setStaffSettings = (enabled) => apiFetch(`${API}/staff/settings`, { method: 'POST', body: JSON.stringify({ enabled }) });
+export const setStaffRole = (accountId, role) => apiFetch(`${API}/staff/roles`, { method: 'POST', body: JSON.stringify({ accountId, role: role || '' }) });
+export const getPendingApprovals = () => apiFetch(`${API}/pending-approvals`);
+export const approvePending = (id) => apiFetch(`${API}/pending-approvals/${encodeURIComponent(id)}/approve`, { method: 'POST', body: JSON.stringify({}) });
+export const rejectPending = (id) => apiFetch(`${API}/pending-approvals/${encodeURIComponent(id)}/reject`, { method: 'POST', body: JSON.stringify({}) });
+export const setBillDispatchStatus = (id, dispatchStatus) => apiFetch(`${API}/bills/${encodeURIComponent(id)}/dispatch-status`, { method: 'POST', body: JSON.stringify({ dispatchStatus }) });
 
 // ---- Invoice Number Settings ----
 const DEFAULT_INV_SETTINGS = {
@@ -446,30 +464,45 @@ export const getNextInvoiceNumber = async (prefix = 'INV', { peek = false, expli
 // bill (edit flow, bulk-status change, auto-fire re-process). Default is
 // to refuse silent overwrites — server returns 409 with an actionable
 // message that the UI can show as "Invoice number already exists".
+// A Cashier's edit or delete of an issued bill is sent to the owner for
+// approval instead of being applied: the server answers 202 { pending }. The
+// screens show the message; nothing was saved.
+const checkPendingResponse = (res) => {
+  const list = Array.isArray(res?.pending) ? res.pending : res?.pending ? [res.approval] : [];
+  if (!list.length) return res;
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('vbill:approval-pending', { detail: res }));
+  const err = new Error(res.message || 'Sent to the owner for approval');
+  err.status = 202;
+  err.code = 'pending-approval';
+  err.body = res;
+  err.approval = list[0];
+  throw err;
+};
+
 export const saveBill = async (bill, { overwrite = false, clientStock = false } = {}) => {
   const params = new URLSearchParams();
   if (overwrite) params.set('overwrite', '1');
   if (clientStock) params.set('clientStock', '1');
   const qs = params.toString() ? `?${params}` : '';
-  return apiFetch(`${API}/bills${qs}`, { method: 'POST', body: JSON.stringify(bill) });
+  return checkPendingResponse(await apiFetch(`${API}/bills${qs}`, { method: 'POST', body: JSON.stringify(bill) }));
 };
 
 // Saves several bills and the stock they move in one atomic server request.
-export const saveBillsBatch = async (writes) => apiFetch(`${API}/bills/batch`, {
+export const saveBillsBatch = async (writes) => checkPendingResponse(await apiFetch(`${API}/bills/batch`, {
   method: 'POST', body: JSON.stringify({ writes }),
-});
+}));
 
 export const getAllBills = async () => {
   return apiFetch(`${API}/bills`);
 };
 
 export const deleteBill = async (id) => {
-  return apiFetch(`${API}/bills/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  return checkPendingResponse(await apiFetch(`${API}/bills/${encodeURIComponent(id)}`, { method: 'DELETE' }));
 };
 
 // v1.9.5 — Automatic backups + trash bin
 export const getBackupsList = async () => apiFetch(`${API}/backups`);
-export const restoreBackup = async (date) => apiFetch(`${API}/backups/${encodeURIComponent(date)}/restore`, { method: 'POST', body: JSON.stringify({}) });
+export const restoreBackup = async (date, passphrase) => apiFetch(`${API}/backups/${encodeURIComponent(date)}/restore`, { method: 'POST', body: JSON.stringify(passphrase ? { passphrase } : {}) });
 export const triggerBackup = async () => apiFetch(`${API}/backups/now`, { method: 'POST', body: JSON.stringify({}) });
 // v1.10.22 — manual delete for a specific backup date.
 export const deleteBackup = async (date) => apiFetch(`${API}/backups/${encodeURIComponent(date)}`, { method: 'DELETE' });
@@ -478,6 +511,10 @@ export const deleteBackup = async (date) => apiFetch(`${API}/backups/${encodeURI
 // (e.g. on drive D:). setBackupFolder('') turns it off.
 export const getBackupFolder = async () => apiFetch(`${API}/backup-folder`);
 export const setBackupFolder = async (folder) => apiFetch(`${API}/backup-folder`, { method: 'POST', body: JSON.stringify({ path: folder }) });
+// v2.1.1 - passphrase for the copies sent to that folder (encrypted .vbenc files).
+export const getBackupEncryption = async () => apiFetch(`${API}/backup-encryption`);
+export const setBackupEncryption = async (passphrase) => apiFetch(`${API}/backup-encryption`, { method: 'POST', body: JSON.stringify({ passphrase }) });
+export const removeBackupEncryption = async () => apiFetch(`${API}/backup-encryption`, { method: 'DELETE' });
 export const getTrashedBills = async () => apiFetch(`${API}/trash`);
 export const restoreTrashedBill = async (id) => apiFetch(`${API}/trash/${encodeURIComponent(id)}/restore`, { method: 'POST', body: JSON.stringify({}) });
 export const purgeTrashedBill = async (id) => apiFetch(`${API}/trash/${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -833,16 +870,24 @@ export const switchBusiness = async (bp, current = null) => {
   const open = visibleProfiles(list);
   const closedHidden = list.some((p) => p.hidden && p.isActive && !openedHidden.has(p.id));
   let next = open.find((p) => p.id === bp.id) || bp;
-  if (now?.businessName?.trim() && !closedHidden) {
-    const kept = findSameBusiness(open, now);
-    const saved = await saveBusinessProfile({ ...now, id: current?.id || kept?.id });
-    if (saved.id === bp.id) next = saved; // already open: its latest details, not the older copy
+  const finish = (profile) => { hideCompaniesAgain(bp.id); window.dispatchEvent(new Event('vbill:profiles-changed')); return profile; };
+  try {
+    if (now?.businessName?.trim() && !closedHidden) {
+      const kept = findSameBusiness(open, now);
+      const saved = await saveBusinessProfile({ ...now, id: current?.id || kept?.id });
+      if (saved.id === bp.id) next = saved; // already open: its latest details, not the older copy
+    }
+    const { id: _id, hidden: _hidden, isActive: _active, ...loaded } = next;
+    await saveProfile(loaded);
+    return finish(loaded);
+  } catch (err) {
+    // A Cashier or Delivery login cannot save business details: switch through
+    // the server's role-checked route when the business is a saved one.
+    if (err?.status !== 403 || !next?.id) throw err;
+    const res = await apiFetch(`${API}/profile/switch`, { method: 'POST', body: JSON.stringify({ id: next.id }) });
+    const { id: _id, hidden: _hidden, isActive: _active, ...loaded } = res?.profile || next;
+    return finish(loaded);
   }
-  const { id: _id, hidden: _hidden, isActive: _active, ...loaded } = next;
-  await saveProfile(loaded);
-  hideCompaniesAgain(bp.id);
-  window.dispatchEvent(new Event('vbill:profiles-changed'));
-  return loaded;
 };
 
 // v1.10.85 (#125) - companies hidden behind their own PIN. The list from the

@@ -1624,7 +1624,12 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         clearDraft();
         setLeaveModal(false);
         onBack();
-      } catch {
+      } catch (err) {
+        if (err?.code === 'pending-approval') {
+          toast(err.message || 'Sent to the owner for approval', 'info', 6000);
+          setAutoSaveStatus('idle');
+          return;
+        }
         toast('Save failed — staying on the page so you can retry', 'error');
       }
     },
@@ -4105,7 +4110,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       if (e.key === 's' || e.key === 'S') {
         if (!isMeaningfulInvoice()) return; // nothing to save
         e.preventDefault();
-        saveInvoiceToDB().then(async (no) => { if (no) { savedToast(); await refreshSavedPdf(no); } }).catch(() => toast('Save failed', 'error'));
+        saveInvoiceToDB().then(async (no) => { if (no) { savedToast(); await refreshSavedPdf(no); } }).catch((err) => {
+          if (err?.code === 'pending-approval') toast(err.message || 'Sent to the owner for approval', 'info', 6000);
+          else toast('Save failed', 'error');
+        });
       } else if ((e.key === 'p' || e.key === 'P') && !e.altKey) { // Ctrl+Alt+P opens Products (App.jsx)
         e.preventDefault();
         // Defer to the next tick so the keydown doesn't race the PDF render.
@@ -4363,6 +4371,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       if (!saved) return;
       await printPreview();
     } catch (err) {
+      if (err?.code === 'pending-approval') { toast(err.message || 'Sent to the owner for approval', 'info', 6000); return; }
       console.error('Print failed', err);
       toast('Print failed — try Download PDF instead', 'error');
     } finally {
@@ -4498,6 +4507,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         catch { /* non-fatal — user already has the PDF downloaded */ }
       }
     } catch (err) {
+      if (err?.code === 'pending-approval') { toast(err.message || 'Sent to the owner for approval', 'info', 6000); return; }
       console.error(err);
       toast('Failed to generate PDF.', 'error');
     } finally {
@@ -5000,9 +5010,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               savedToast();
               await refreshSavedPdf(no);
             } catch (err) {
+              if (err?.code === 'pending-approval') { toast(err.message || 'Sent to the owner for approval', 'info', 6000); return; }
               if (err?.status !== 409) {  // 409 already handled by retry inside saveInvoiceToDB
                 console.error('Save failed', err);
-                toast('Save failed — try again', 'error');
+                toast(err?.body?.error || 'Save failed — try again', 'error');
               }
             } finally {
               setSaving(false);

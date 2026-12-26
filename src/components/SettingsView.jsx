@@ -28,6 +28,7 @@ import AppearanceSettings from './AppearanceSettings';
 import ReminderSettings from './ReminderSettings';
 import StockChannelsSettings from './StockChannelsSettings';
 import DeviceAccessSettings from './DeviceAccessSettings';
+import StaffSettings from './StaffSettings';
 import CostCentreSettings from './CostCentreSettings';
 import { BusinessTypePanel, FeaturesPanel, useFeatureDraft } from './FeatureSettings';
 import { BUSINESS_SETTINGS_EVENT, takeSettingsOf } from '../utils/businessSwitch';
@@ -38,6 +39,7 @@ import InvoiceStartSettings from './InvoiceStartSettings';
 import SignatureImages, { SIGN_LAYOUTS } from './SignatureImages';
 import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
 import DailyBackups from './DailyBackups';
+import BackupEncryptionSettings from './BackupEncryptionSettings';
 import { AppAndUpdates, BackupFiles, useAppStatus } from './AppSettings';
 import { QUICK_TERMS } from '../utils/termsDefaults';
 import { batchesOn } from './useBatchStock'; // v1.10.88 (#229)
@@ -1193,6 +1195,7 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
         <h3 className="section-title" style={{ marginTop: 0, marginBottom: '0.25rem' }}>Backups <HelpButton title="Backups" doc="backup#automatic-backups" size={16} style={{ marginLeft: 6 }} /></h3>
         <p className="save-note">Nothing to save: each button works when you click it. The backup folder has its own Save folder button.</p>
         <DailyBackups onOpenTrash={onOpenTrash} />
+        <BackupEncryptionSettings />
         {/* v1.10.86 - the Control Panel's Backup / Restore / folders. */}
         <BackupFiles status={appStatus} />
         <div id="section-data" className="settings-row">
@@ -1242,6 +1245,10 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       {/* v1.10.85 - use on another device on the same Wi-Fi or network (needs the PIN above). */}
       <div id="section-phone" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
         <DeviceAccessSettings />
+      </div>
+      {/* Staff logins and roles (off by default): accounts with a name and PIN, roles per business. */}
+      <div id="section-staff" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
+        <StaffSettings />
       </div>
       <div id="section-privacy" className="glass-panel p-6 mb-6" style={{ order: 7 }}>
         <PrivacyInternet />

@@ -111,6 +111,27 @@ import {
   guidePageHtml,
   guidePageCsp,
 } from "./src/utils/pairPage.js";
+import {
+  makeContainer,
+  openContainer,
+  readKeyFile,
+  writeKeyFile,
+  keyPath,
+} from "./src/utils/backupEncryption.js";
+import {
+  STAFF_COOKIE,
+  createStaffSessions,
+  staffCookie,
+  clearStaffCookie,
+} from "./src/utils/staffSessions.js";
+import { STAFF_ROLES, cleanStaffName, roleOf } from "./src/utils/staffRoles.js";
+import {
+  isOpenStaffWrite,
+  canStaffWrite,
+  roleDeniedMessage,
+} from "./src/utils/staffAccess.js";
+import { sameBillRecord, validApproval } from "./src/utils/pendingApprovals.js";
+import { DISPATCH_STATUSES } from "./src/utils/dispatchStatus.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // v1.10.84 - data/, Saved Invoices/ and Trash/ live in APP_HOME: the folder
@@ -308,6 +329,10 @@ app.use((req, res, next) => {
   return (req.path === IMPORT_ROUTE ? importBody : jsonBody)(req, res, next);
 });
 
+// Staff logins gate (defined in STAFF LOGINS AND ROLES below; registered here
+// so every mutating route, including the ones added before it, is covered).
+app.use(staffAuthGate);
+
 // Ensure data directory and sub-directories exist
 const DIRS = [
   "bills",
@@ -433,21 +458,45 @@ function errRes(res, status, code, err) {
   return res.status(status).json({ error: MESSAGES[code] || code, code });
 }
 
-// v1.10.0 — Atomic file write. Writes to `<file>.tmp` then renames
-// over the target so a mid-write crash / power loss cannot leave a
-// truncated file on disk. Critical for META_PATH which stores the
-// invoice counter — a truncated meta.json read back as `{}` reissues
-// invoice numbers from zero.
+// v1.10.0 — Atomic file write. Writes to `<file>.tmp`, flushes it to disk so
+// a power cut cannot lose the last write (not only a mid-write crash),
+// renames over the target, then best-effort flushes the folder. Critical for
+// META_PATH which stores the invoice counter — a truncated meta.json read
+// back as `{}` reissues invoice numbers from zero.
+function writeTmpSynced(tmp, data, encoding) {
+  const fd = fs.openSync(tmp, "w");
+  try {
+    if (encoding) fs.writeFileSync(fd, data, encoding);
+    else fs.writeFileSync(fd, data);
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+function fsyncDir(filePath) {
+  try {
+    const fd = fs.openSync(path.dirname(filePath), "r");
+    try {
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    /* not supported on every platform (e.g. Windows directory handles) */
+  }
+}
 function writeFileAtomic(filePath, contents) {
   const tmp = filePath + ".tmp";
-  fs.writeFileSync(tmp, contents, "utf-8");
+  writeTmpSynced(tmp, contents, "utf-8");
   fs.renameSync(tmp, filePath);
+  fsyncDir(filePath);
 }
 
 function writeBufferAtomic(filePath, buffer) {
   const tmp = filePath + ".tmp";
-  fs.writeFileSync(tmp, buffer);
+  writeTmpSynced(tmp, buffer);
   fs.renameSync(tmp, filePath);
+  fsyncDir(filePath);
 }
 
 // Errors log path — declared here so errRes() can find it. The actual
@@ -631,6 +680,422 @@ const writeHistory = (entry) => {
     console.warn("[history] could not write:", err.message);
   }
 };
+// ========================
+// STAFF LOGINS AND ROLES
+// ========================
+// Opt-in, install-wide (Settings -> Privacy & Security -> Staff logins).
+// Accounts (name + hashed 6/8 digit PIN) live in data/staff.json; roles
+// (Owner/Cashier/Delivery) are per business, in that business's profile
+// `roles: { [accountId]: role }`. When on, every mutating /api/* route on the
+// PC and on paired devices needs a staff session and a role that allows it
+// (src/utils/staffAccess.js). Reads stay open. A Cashier's write to a bill
+// that is already saved becomes a pending proposal for the owner
+// (data/pending-approvals.json). Design: docs/superpowers/specs/
+// 2026-12-26-staff-roles-design.md.
+const STAFF_PATH = path.join(DATA_DIR, "staff.json");
+const PENDING_APPROVALS_PATH = path.join(DATA_DIR, "pending-approvals.json");
+const ACTIVE_PROFILE_PATH = path.join(DATA_DIR, "profile.json");
+const readStaff = () => {
+  const raw = readJSON(STAFF_PATH, null);
+  const accounts = Array.isArray(raw?.accounts)
+    ? raw.accounts.filter(
+        (a) => a && typeof a.id === "string" && a.id && typeof a.name === "string",
+      )
+    : [];
+  return { enabled: !!raw?.enabled && accounts.length > 0, accounts };
+};
+const writeStaff = (staff) =>
+  writeJSON(STAFF_PATH, {
+    enabled: !!staff.enabled,
+    accounts: (staff.accounts || []).map((a) => ({
+      id: a.id,
+      name: a.name,
+      salt: a.salt,
+      hash: a.hash,
+      length: a.length,
+    })),
+  });
+const staffSessions = createStaffSessions();
+const staffPinTries = createTryLimiter();
+const networkStaffPinTries = createTryLimiter();
+const staffTriesFor = (req) =>
+  req.socket.encrypted ? networkStaffPinTries : staffPinTries;
+
+// The business open on screen: profile.json, else its copy in data/profiles.
+const activeBusinessRoles = () => {
+  const active = readJSON(ACTIVE_PROFILE_PATH, {}) || {};
+  if (isPlainObject(active.roles)) return active.roles;
+  const copy = copyOfBusiness(readAllFromDir("profiles"), active);
+  return isPlainObject(copy?.roles) ? copy.roles : {};
+};
+const setActiveBusinessRole = (accountId, role) => {
+  const active = readJSON(ACTIVE_PROFILE_PATH, null) || {};
+  const roles = isPlainObject(active.roles) ? { ...active.roles } : {};
+  if (role) roles[accountId] = role;
+  else delete roles[accountId];
+  writeJSON(ACTIVE_PROFILE_PATH, { ...active, roles });
+  const copy = copyOfBusiness(readAllFromDir("profiles"), active);
+  if (copy?.id) {
+    const filePath = path.join(DATA_DIR, "profiles", safeFileName(copy.id) + ".json");
+    const onFile = readJSON(filePath, null);
+    if (onFile && !onFile.hideLock) writeJSON(filePath, { ...onFile, roles });
+  }
+};
+const removeAccountFromRoles = (accountId) => {
+  const strip = (obj) => {
+    if (!isPlainObject(obj?.roles) || !(accountId in obj.roles)) return null;
+    const roles = { ...obj.roles };
+    delete roles[accountId];
+    return { ...obj, roles };
+  };
+  const active = readJSON(ACTIVE_PROFILE_PATH, null);
+  const nextActive = strip(active);
+  if (nextActive) writeJSON(ACTIVE_PROFILE_PATH, nextActive);
+  for (const file of fs.existsSync(path.join(DATA_DIR, "profiles"))
+    ? fs.readdirSync(path.join(DATA_DIR, "profiles")).filter((n) => n.endsWith(".json"))
+    : []) {
+    const filePath = path.join(DATA_DIR, "profiles", file);
+    const prof = readJSON(filePath, null);
+    if (!prof || prof.hideLock) continue;
+    const next = strip(prof);
+    if (next) writeJSON(filePath, next);
+  }
+};
+
+// Whether the account is an Owner in any business: an owner manages the
+// install-wide staff list and can open any business, so a business that has
+// no roles yet is never a dead end.
+const ownerSomewhere = (accountId) => {
+  const maps = [];
+  const active = readJSON(ACTIVE_PROFILE_PATH, null);
+  if (isPlainObject(active?.roles)) maps.push(active.roles);
+  for (const p of readAllFromDir("profiles"))
+    if (isPlainObject(p?.roles)) maps.push(p.roles);
+  return maps.some((m) => m[accountId] === "owner");
+};
+// Account ids that are Owner in any business after `accountId` has been
+// given `newRole` in the active business ("" = no role).
+const ownerIdsAfterRoleChange = (accountId, newRole) => {
+  const ids = new Set();
+  const add = (map, override) => {
+    if (!isPlainObject(map)) return;
+    for (const [id, r] of Object.entries(map)) {
+      const role = override && id === accountId ? newRole : r;
+      if (role === "owner") ids.add(id);
+    }
+  };
+  const active = readJSON(ACTIVE_PROFILE_PATH, null);
+  const profiles = readAllFromDir("profiles");
+  const copy = copyOfBusiness(profiles, active || {});
+  add(active?.roles, true);
+  for (const p of profiles) add(p.roles, !!copy?.id && p.id === copy.id);
+  return ids;
+};
+const lastOwnerProblem = "Keep at least one Owner. Give someone else the Owner role first.";
+
+const staffAccountFromRequest = (req) => {
+  const token = readCookie(req.headers.cookie, STAFF_COOKIE);
+  return token ? { token, session: staffSessions.get(token) } : { token: "", session: null };
+};
+
+const staffFromRequest = (staff, req) => {
+  const { token, session } = staffAccountFromRequest(req);
+  const account = session ? staff.accounts.find((a) => a.id === session.accountId) : null;
+  if (session && !account) staffSessions.revoke(token);
+  if (!account) return null;
+  const role = roleOf(activeBusinessRoles(), account.id);
+  return { id: account.id, name: account.name, role, isOwner: role === "owner" || ownerSomewhere(account.id) };
+};
+
+function staffAuthGate(req, res, next) {
+  const staff = readStaff();
+  if (!staff.enabled) return next();
+  req.staff = staffFromRequest(staff, req);
+  const method = String(req.method || "").toUpperCase();
+  if (method === "GET" || method === "HEAD" || method === "OPTIONS") return next();
+  const p = routePath(req).toLowerCase();
+  if (isOpenStaffWrite(p)) return next();
+  if (!req.staff)
+    return res
+      .status(401)
+      .json({ error: "Sign in to continue", code: "staff-login" });
+  const allowed = canStaffWrite(req.staff.isOwner ? "owner" : req.staff.role, method, p);
+  if (allowed) return next();
+  return res
+    .status(403)
+    .json({ error: roleDeniedMessage(req.staff.role), code: "role-denied" });
+}
+
+// Pending proposals: one list in data/pending-approvals.json.
+const readApprovals = () => {
+  const raw = readJSON(PENDING_APPROVALS_PATH, null);
+  const list = Array.isArray(raw) ? raw : Array.isArray(raw?.approvals) ? raw.approvals : [];
+  return list.filter(validApproval);
+};
+const writeApprovals = (list) =>
+  writeJSON(PENDING_APPROVALS_PATH, { approvals: list });
+const newApprovalId = () =>
+  "apr_" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex");
+const proposeApproval = ({ billId, action, req, before, after, force, permanent }) => {
+  const list = readApprovals();
+  const entry = {
+    id: newApprovalId(),
+    billId,
+    billNumber: String(before?.invoiceNumber || before?.id || billId).slice(0, 120),
+    action,
+    proposedBy: req.staff.id,
+    proposedByName: req.staff.name,
+    proposedAt: new Date().toISOString(),
+    billBefore: before,
+    billAfter: action === "edit" ? after : null,
+    ...(action === "delete" ? { force: !!force, permanent: !!permanent } : {}),
+  };
+  list.push(entry);
+  writeApprovals(list);
+  return entry;
+};
+
+// A Cashier's write to a bill that is already saved (an issued bill): keep
+// it as a pending proposal instead of applying it, before the period-lock
+// middleware can record it as a real change. New bills go on as usual.
+app.use((req, res, next) => {
+  const staff = readStaff();
+  if (!staff.enabled || !req.staff || req.staff.isOwner || req.staff.role !== "cashier") return next();
+  const method = String(req.method || "").toUpperCase();
+  const p = routePath(req);
+  if (method === "POST" && p.toLowerCase() === "/api/bills") {
+    const id = typeof req.body?.id === "string" ? req.body.id : "";
+    if (!id) return next();
+    const filePath = path.join(DATA_DIR, "bills", safeFileName(id) + ".json");
+    if (!fs.existsSync(filePath)) return next();
+    const shape = billShapeProblem(req.body);
+    if (shape) return res.status(400).json({ error: shape, code: "bad-request" });
+    const before = readJSON(filePath, null);
+    if (!before) return next();
+    const upTo = lockedUpTo();
+    const problem = lockProblem("bills", before, req.body, upTo);
+    if (problem)
+      return res
+        .status(423)
+        .json({ error: problem, code: "period-locked", lockedUpTo: upTo });
+    const approval = proposeApproval({ billId: id, action: "edit", req, before, after: req.body });
+    return res.status(202).json({
+      pending: true,
+      approval,
+      message: "Sent to the owner for approval",
+    });
+  }
+  if (method === "DELETE") {
+    const m = /^\/api\/bills\/([^/]+)$/i.exec(p);
+    if (!m) return next();
+    const id = m[1];
+    const filePath = path.join(DATA_DIR, "bills", safeFileName(id) + ".json");
+    if (!fs.existsSync(filePath)) return next();
+    const before = readJSON(filePath, null);
+    if (!before) return next();
+    const upTo = lockedUpTo();
+    const problem = lockProblem("bills", before, null, upTo);
+    if (problem)
+      return res
+        .status(423)
+        .json({ error: problem, code: "period-locked", lockedUpTo: upTo });
+    const approval = proposeApproval({
+      billId: id,
+      action: "delete",
+      req,
+      before,
+      force: req.query.force === "1" || req.query.force === "true",
+      permanent: req.query.permanent === "1",
+    });
+    return res.status(202).json({
+      pending: true,
+      approval,
+      message: "Sent to the owner for approval",
+    });
+  }
+  return next();
+});
+
+// ---- Staff session, accounts and roles ----
+const publicStaff = (a) => ({ id: a.id, name: a.name });
+
+app.get("/api/staff/session", (req, res) => {
+  const staff = readStaff();
+  const me = staff.enabled ? staffFromRequest(staff, req) : null;
+  res.json({
+    enabled: staff.enabled,
+    accounts: staff.accounts.map(publicStaff),
+    account: me
+      ? { id: me.id, name: me.name, role: me.role, owner: me.isOwner }
+      : null,
+  });
+});
+
+app.post("/api/staff/login", (req, res) => {
+  const staff = readStaff();
+  if (!staff.enabled) return res.json({ ok: true, account: null });
+  const tries = staffTriesFor(req);
+  const wait = tries.wait();
+  if (wait > 0)
+    return res
+      .status(429)
+      .json({ ok: false, error: "Too many wrong tries", code: "wait", wait });
+  const wantedId = String(req.body?.accountId || req.body?.id || "");
+  const wantedName = cleanStaffName(req.body?.name || "").toLowerCase();
+  const account = staff.accounts.find((a) =>
+    wantedId ? a.id === wantedId : wantedName && a.name.toLowerCase() === wantedName,
+  );
+  if (
+    !account ||
+    !pinMatches({ salt: account.salt, hash: account.hash }, req.body?.pin)
+  )
+    return res.status(401).json({
+      ok: false,
+      error: "wrong-pin",
+      code: "wrong-pin",
+      triesLeft: tries.fail(),
+    });
+  tries.reset();
+  const token = staffSessions.issue(account.id);
+  res.setHeader("Set-Cookie", staffCookie(token, !!req.socket.encrypted));
+  const role = roleOf(activeBusinessRoles(), account.id);
+  res.json({
+    ok: true,
+    account: {
+      id: account.id,
+      name: account.name,
+      role,
+      owner: role === "owner" || ownerSomewhere(account.id),
+    },
+  });
+});
+
+app.post("/api/staff/logout", (req, res) => {
+  const token = readCookie(req.headers.cookie, STAFF_COOKIE);
+  if (token) staffSessions.revoke(token);
+  res.setHeader("Set-Cookie", clearStaffCookie(!!req.socket.encrypted));
+  res.json({ ok: true });
+});
+
+app.get("/api/staff", (req, res) => {
+  const staff = readStaff();
+  // With Staff logins on, the account list and role map are for an Owner.
+  if (staff.enabled && !req.staff?.isOwner)
+    return res
+      .status(403)
+      .json({ error: roleDeniedMessage(req.staff?.role || ""), code: "role-denied" });
+  res.json({
+    enabled: staff.enabled,
+    accounts: staff.accounts.map(publicStaff),
+    roles: activeBusinessRoles(),
+  });
+});
+
+app.post("/api/staff/settings", (req, res) => {
+  const staff = readStaff();
+  const enabled = req.body?.enabled === true;
+  if (enabled) {
+    const roles = activeBusinessRoles();
+    const hasOwner =
+      staff.accounts.length > 0 && Object.values(roles).includes("owner");
+    if (!hasOwner)
+      return res.status(409).json({
+        error: "Create the owner account for this business first",
+        code: "need-owner",
+      });
+  } else {
+    staffSessions.clear();
+  }
+  writeStaff({ ...staff, enabled });
+  res.json({ ok: true, enabled });
+});
+
+app.post("/api/staff", (req, res) => {
+  const staff = readStaff();
+  const name = cleanStaffName(req.body?.name);
+  const pin = String(req.body?.pin ?? "");
+  const role = String(req.body?.role || "");
+  if (!name)
+    return res.status(400).json({ error: "Enter the person's name", code: "bad-request" });
+  if (!PIN_RE.test(pin))
+    return res
+      .status(400)
+      .json({ error: "The PIN must be 6 or 8 digits", code: "bad-request" });
+  if (role && !STAFF_ROLES.includes(role))
+    return res.status(400).json({ error: "Unknown role", code: "bad-request" });
+  if (staff.accounts.some((a) => a.name.toLowerCase() === name.toLowerCase()))
+    return res.status(409).json({
+      error: "Someone with this name already has a login",
+      code: "name-taken",
+    });
+  const salt = crypto.randomBytes(16).toString("hex");
+  const account = {
+    id: "stf_" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex"),
+    name,
+    salt,
+    hash: pinHash(pin, salt),
+    length: pin.length,
+  };
+  writeStaff({ ...staff, accounts: [...staff.accounts, account] });
+  if (role) setActiveBusinessRole(account.id, role);
+  res.status(201).json({ ok: true, account: publicStaff(account), ...(role ? { role } : {}) });
+});
+
+app.post("/api/staff/:id/pin", (req, res) => {
+  const staff = readStaff();
+  const account = staff.accounts.find((a) => a.id === req.params.id);
+  if (!account) return errRes(res, 404, "not-found");
+  const pin = String(req.body?.pin ?? "");
+  if (!PIN_RE.test(pin))
+    return res
+      .status(400)
+      .json({ error: "The PIN must be 6 or 8 digits", code: "bad-request" });
+  const salt = crypto.randomBytes(16).toString("hex");
+  writeStaff({
+    ...staff,
+    accounts: staff.accounts.map((a) =>
+      a.id === account.id
+        ? { ...a, salt, hash: pinHash(pin, salt), length: pin.length }
+        : a,
+    ),
+  });
+  staffSessions.revokeAccount(account.id);
+  res.json({ ok: true });
+});
+
+app.delete("/api/staff/:id", (req, res) => {
+  const staff = readStaff();
+  if (!staff.accounts.some((a) => a.id === req.params.id))
+    return errRes(res, 404, "not-found");
+  if (staff.enabled) {
+    const ownersLeft = ownerIdsAfterRoleChange(req.params.id, "");
+    ownersLeft.delete(req.params.id);
+    if (ownersLeft.size === 0 && ownerSomewhere(req.params.id))
+      return res.status(409).json({ error: lastOwnerProblem, code: "last-owner" });
+  }
+  writeStaff({
+    ...staff,
+    accounts: staff.accounts.filter((a) => a.id !== req.params.id),
+  });
+  staffSessions.revokeAccount(req.params.id);
+  removeAccountFromRoles(req.params.id);
+  res.json({ ok: true });
+});
+
+app.post("/api/staff/roles", (req, res) => {
+  const staff = readStaff();
+  const accountId = String(req.body?.accountId || "");
+  const role = req.body?.role ? String(req.body.role) : "";
+  if (!staff.accounts.some((a) => a.id === accountId))
+    return errRes(res, 404, "not-found");
+  if (role && !STAFF_ROLES.includes(role))
+    return res.status(400).json({ error: "Unknown role", code: "bad-request" });
+  if (staff.enabled && ownerIdsAfterRoleChange(accountId, role).size === 0)
+    return res.status(409).json({ error: lastOwnerProblem, code: "last-owner" });
+  setActiveBusinessRole(accountId, role);
+  res.json({ ok: true, roles: activeBusinessRoles() });
+});
+
 app.use((req, res, next) => {
   if (req.method !== "POST" && req.method !== "DELETE") return next();
   const p = routePath(req);
@@ -684,6 +1149,7 @@ app.use((req, res, next) => {
         : {}),
       ...(after ? { total: recordTotal(kind, after) } : {}),
       from: req.socket.encrypted ? "phone" : "pc",
+      ...(req.staff?.name ? { by: req.staff.name } : {}),
     });
   });
   return next();
@@ -709,6 +1175,7 @@ app.post("/api/period-lock", (req, res) => {
     number: "",
     date: upTo,
     from: req.socket.encrypted ? "phone" : "pc",
+    ...(req.staff?.name ? { by: req.staff.name } : {}),
   });
   res.json({ ok: true, upTo });
 });
@@ -786,7 +1253,7 @@ const billShapeProblem = (bill) => {
   return "";
 };
 
-function postBillWrites({ writes, clientStock = false }) {
+function postBillWrites({ writes, clientStock = false, by = "", approvedBy = "" }) {
   if (!Array.isArray(writes) || writes.length === 0) {
     throw {
       status: 400,
@@ -875,7 +1342,12 @@ function postBillWrites({ writes, clientStock = false }) {
       existed,
       before,
       priorRaw,
-      saved: { ...bill, createdAt },
+      saved: {
+        ...bill,
+        createdAt,
+        ...(by ? { by } : {}),
+        ...(approvedBy ? { approvedBy } : {}),
+      },
     });
   }
 
@@ -988,7 +1460,7 @@ function postBillWrites({ writes, clientStock = false }) {
   return { products: productMoves.map((m) => m.after), results, history };
 }
 
-const writeBillHistory = (entries, from) => {
+const writeBillHistory = (entries, from, extra = {}) => {
   for (const { before, after } of entries || []) {
     writeHistory({
       at: new Date().toISOString(),
@@ -1005,6 +1477,7 @@ const writeBillHistory = (entries, from) => {
         : {}),
       ...(after ? { total: recordTotal("bills", after) } : {}),
       from: from === "phone" ? "phone" : "pc",
+      ...extra,
     });
   }
 };
@@ -1021,6 +1494,7 @@ app.post("/api/bills", (req, res) => {
     const result = postBillWrites({
       writes: [{ bill: req.body, overwrite }],
       clientStock: req.query.clientStock === "1",
+      by: req.staff?.name || "",
     });
     res.json({ success: true, products: result.products });
   } catch (err) {
@@ -1030,12 +1504,61 @@ app.post("/api/bills", (req, res) => {
 
 app.post("/api/bills/batch", (req, res) => {
   try {
-    const result = postBillWrites({ writes: req.body?.writes });
-    writeBillHistory(result.history, req.socket.encrypted ? "phone" : "pc");
+    let writes = req.body?.writes;
+    const approvals = [];
+    // A Cashier's edits to saved bills are proposals for the owner; new bills
+    // in the same batch still save straight away.
+    if (
+      readStaff().enabled &&
+      req.staff &&
+      !req.staff.isOwner &&
+      req.staff.role === "cashier" &&
+      Array.isArray(writes)
+    ) {
+      const fresh = [];
+      for (const entry of writes) {
+        const bill = entry?.bill;
+        const id = typeof bill?.id === "string" ? bill.id : "";
+        const filePath = id
+          ? path.join(DATA_DIR, "bills", safeFileName(id) + ".json")
+          : "";
+        if (id && fs.existsSync(filePath)) {
+          const shape = billShapeProblem(bill);
+          if (shape)
+            return res.status(400).json({ error: shape, code: "bad-request" });
+          const before = readJSON(filePath, null);
+          if (before) {
+            const upTo = lockedUpTo();
+            const problem = lockProblem("bills", before, bill, upTo);
+            if (problem)
+              return res
+                .status(423)
+                .json({ error: problem, code: "period-locked", lockedUpTo: upTo });
+            approvals.push(
+              proposeApproval({ billId: id, action: "edit", req, before, after: bill }),
+            );
+            continue;
+          }
+        }
+        fresh.push(entry);
+      }
+      writes = fresh;
+    }
+    const by = req.staff?.name || "";
+    if (!writes?.length && approvals.length) {
+      return res.json({ success: true, products: [], results: [], pending: approvals });
+    }
+    const result = postBillWrites({ writes, by });
+    writeBillHistory(
+      result.history,
+      req.socket.encrypted ? "phone" : "pc",
+      by ? { by } : {},
+    );
     res.json({
       success: true,
       products: result.products,
       results: result.results,
+      ...(approvals.length ? { pending: approvals } : {}),
     });
   } catch (err) {
     return sendBillWriteError(res, err);
@@ -1081,30 +1604,32 @@ function findCreditDependents(billId) {
   }
 }
 
-app.delete("/api/bills/:id", (req, res) => {
-  // v1.9.5 — soft delete: move to data/trash/ instead of unlinking so
-  // users can restore within 30 days. Query ?permanent=1 skips trash and
-  // deletes forever (used by the Trash bin UI's "Delete forever" action).
-  const fname = safeFileName(req.params.id) + ".json";
+// v1.9.5 — soft delete: move to data/trash/ instead of unlinking so
+// users can restore within 30 days. `permanent` skips trash and deletes
+// forever (used by the Trash bin UI's "Delete forever" action).
+function performBillDelete(billId, { force = false, permanent = false } = {}) {
+  const fname = safeFileName(billId) + ".json";
   const filePath = path.join(DATA_DIR, "bills", fname);
-  if (!fs.existsSync(filePath)) return res.json({ success: true });
+  if (!fs.existsSync(filePath)) return { status: 200, body: { success: true } };
 
   // v1.10.31 — Data-F9.1: client-credit dependency check. Blocks silent
   // deletion of a credit source that would leave a paid-via-credit target
   // bill dangling. Force override via ?force=1.
-  const force = req.query.force === "1" || req.query.force === "true";
   if (!force) {
-    const dependents = findCreditDependents(req.params.id);
+    const dependents = findCreditDependents(billId);
     if (dependents.length > 0) {
-      return res.status(409).json({
-        error: "client-credit-dependency",
-        message:
-          "This bill was used as a client-credit source on another invoice. Deleting it would leave that invoice paid via credit that no longer has a real source.",
-        dependents,
-      });
+      return {
+        status: 409,
+        body: {
+          error: "client-credit-dependency",
+          message:
+            "This bill was used as a client-credit source on another invoice. Deleting it would leave that invoice paid via credit that no longer has a real source.",
+          dependents,
+        },
+      };
     }
   }
-  if (req.query.permanent === "1") {
+  if (permanent) {
     const bill = readJSON(filePath, null);
     try {
       fs.unlinkSync(filePath);
@@ -1113,7 +1638,7 @@ app.delete("/api/bills/:id", (req, res) => {
     }
     for (const img of billItemImages(bill)) deleteImageIfUnused(img);
     invalidateCache("bills");
-    return res.json({ success: true, permanent: true });
+    return { status: 200, body: { success: true, permanent: true } };
   }
   try {
     const trashDir = path.join(DATA_DIR, "trash");
@@ -1130,10 +1655,136 @@ app.delete("/api/bills/:id", (req, res) => {
     }
     // The list must not serve the moved bill from cache for 5 more seconds.
     invalidateCache("bills");
-    res.json({ success: true, trashed: true });
+    return { status: 200, body: { success: true, trashed: true } };
   } catch (err) {
-    errRes(res, 500, "server-error", err);
+    return { status: 500, err };
   }
+}
+
+app.delete("/api/bills/:id", (req, res) => {
+  // v1.9.5 — soft delete: move to data/trash/ instead of unlinking so
+  // users can restore within 30 days. Query ?permanent=1 skips trash and
+  // deletes forever (used by the Trash bin UI's "Delete forever" action).
+  const r = performBillDelete(req.params.id, {
+    force: req.query.force === "1" || req.query.force === "true",
+    permanent: req.query.permanent === "1",
+  });
+  if (r.err) return errRes(res, 500, "server-error", r.err);
+  return res.status(r.status).json(r.body);
+});
+
+// Delivery (and any signed-in role): mark a saved bill's dispatch status and
+// nothing else. Dispatch state rides on the bill, so this narrow route keeps
+// a Delivery login from saving whole bills.
+app.post("/api/bills/:id/dispatch-status", (req, res) => {
+  const status = String(req.body?.dispatchStatus ?? "");
+  if (!DISPATCH_STATUSES.includes(status))
+    return res.status(400).json({ error: "Unknown dispatch status", code: "bad-request" });
+  const filePath = path.join(DATA_DIR, "bills", safeFileName(req.params.id) + ".json");
+  const bill = readJSON(filePath, null);
+  if (!bill) return errRes(res, 404, "not-found");
+  const next = {
+    ...bill,
+    dispatchStatus: status,
+    ...(req.staff?.name ? { dispatchedBy: req.staff.name } : {}),
+  };
+  writeJSON(filePath, next);
+  writeHistory({
+    at: new Date().toISOString(),
+    kind: "bills",
+    action: "changed",
+    id: String(bill.id || req.params.id).slice(0, 120),
+    number: recordNumber("bills", bill),
+    date: bookedOn("bills", bill),
+    totalBefore: recordTotal("bills", bill),
+    total: recordTotal("bills", bill),
+    from: req.socket.encrypted ? "phone" : "pc",
+    ...(req.staff?.name ? { by: req.staff.name } : {}),
+  });
+  res.json({ success: true, dispatchStatus: status });
+});
+
+// ---- Pending owner approvals ----
+app.get("/api/pending-approvals", (req, res) =>
+  res.json({ approvals: readApprovals() }),
+);
+
+// Approve or reject a Cashier's proposal for an issued bill. Approving
+// re-reads the bill first: if it changed since the proposal was made, the
+// proposal is refused as stale (409 approval-stale) and removed, so the
+// Cashier proposes again from the current bill.
+app.post("/api/pending-approvals/:id/approve", (req, res) => {
+  const list = readApprovals();
+  const entry = list.find((a) => a.id === req.params.id);
+  if (!entry)
+    return res.status(404).json({ error: "This request is no longer waiting", code: "not-found" });
+  const removeEntry = () =>
+    writeApprovals(list.filter((a) => a.id !== entry.id));
+  const filePath = path.join(DATA_DIR, "bills", safeFileName(entry.billId) + ".json");
+  const current = readJSON(filePath, null);
+  const stale = () => {
+    removeEntry();
+    return res.status(409).json({
+      error: "The bill changed after this request was made. Ask again from the current bill.",
+      code: "approval-stale",
+    });
+  };
+  const ownerName = req.staff?.name || "";
+  const from = req.socket.encrypted ? "phone" : "pc";
+  if (entry.action === "edit") {
+    if (!current || !sameBillRecord(current, entry.billBefore)) return stale();
+    try {
+      const result = postBillWrites({
+        writes: [{ bill: entry.billAfter, overwrite: true }],
+        by: entry.proposedByName,
+        approvedBy: ownerName,
+      });
+      writeBillHistory(result.history, from, {
+        by: entry.proposedByName,
+        ...(ownerName ? { approvedBy: ownerName } : {}),
+      });
+      removeEntry();
+      return res.json({ success: true, approval: entry, products: result.products });
+    } catch (err) {
+      return sendBillWriteError(res, err);
+    }
+  }
+  if (!current || !sameBillRecord(current, entry.billBefore)) return stale();
+  const upTo = lockedUpTo();
+  const lockIssue = lockProblem("bills", current, null, upTo);
+  if (lockIssue)
+    return res
+      .status(423)
+      .json({ error: lockIssue, code: "period-locked", lockedUpTo: upTo });
+  const r = performBillDelete(entry.billId, {
+    force: !!entry.force,
+    permanent: !!entry.permanent,
+  });
+  if (r.err) return errRes(res, 500, "server-error", r.err);
+  if (r.status !== 200) return res.status(r.status).json(r.body);
+  removeEntry();
+  writeHistory({
+    at: new Date().toISOString(),
+    kind: "bills",
+    action: "deleted",
+    id: String(entry.billId).slice(0, 120),
+    number: recordNumber("bills", entry.billBefore),
+    date: bookedOn("bills", entry.billBefore),
+    totalBefore: recordTotal("bills", entry.billBefore),
+    from,
+    by: entry.proposedByName,
+    ...(ownerName ? { approvedBy: ownerName } : {}),
+  });
+  return res.json({ success: true, approval: entry });
+});
+
+app.post("/api/pending-approvals/:id/reject", (req, res) => {
+  const list = readApprovals();
+  const entry = list.find((a) => a.id === req.params.id);
+  if (!entry)
+    return res.status(404).json({ error: "This request is no longer waiting", code: "not-found" });
+  writeApprovals(list.filter((a) => a.id !== entry.id));
+  res.json({ success: true, approval: entry });
 });
 
 // ========================
@@ -1164,25 +1815,80 @@ app.get("/api/profile", (req, res) => {
 
 app.post("/api/profile", (req, res) => {
   if (!isPlainObject(req.body)) return errRes(res, 400, "bad-request");
-  writeJSON(PROFILE_PATH, req.body);
+  // Staff roles of the business being opened are kept on file: a save from
+  // the screen never changes them (POST /api/staff/roles does). Switching
+  // business brings that business's own roles from its saved copy.
+  const existing = readJSON(PROFILE_PATH, {});
+  const profiles = readAllFromDir("profiles");
+  const copy = copyOfBusiness(profiles, req.body);
+  const sameAsOpen =
+    !!businessKeyOf(req.body) && businessKeyOf(req.body) === businessKeyOf(existing);
+  const roles = copy
+    ? isPlainObject(copy.roles)
+      ? copy.roles
+      : undefined
+    : sameAsOpen && isPlainObject(existing.roles)
+      ? existing.roles
+      : undefined;
+  let saved = req.body;
+  if (roles) saved = { ...req.body, roles };
+  else if (roles !== undefined || "roles" in req.body) {
+    const { roles: _roles, ...rest } = req.body;
+    saved = rest;
+  }
+  writeJSON(PROFILE_PATH, saved);
   // v1.10.89 (#151) - its copy in Your businesses too, so a switch away and
   // back, and a saved invoice opened again, have the bank accounts, logo and
   // address saved here. A hidden business's copy changes only with its key.
-  const copy = copyOfBusiness(readAllFromDir("profiles"), req.body);
   if (copy?.id && !hiddenLocked(req, copy.id)) {
     const {
       hideLock: _lock,
       hidden: _hidden,
       isActive: _active,
       ...prof
-    } = req.body;
+    } = saved;
+    const copyRoles = isPlainObject(copy.roles) ? copy.roles : roles;
     writeJSON(profilePath(copy.id), {
       ...prof,
+      ...(copyRoles ? { roles: copyRoles } : {}),
       id: copy.id,
       ...(copy.hideLock ? { hideLock: copy.hideLock } : {}),
     });
   }
   res.json({ success: true });
+});
+
+// Switch the open business to a saved one (`{ id }`). A Cashier or Delivery
+// login may switch only between businesses where they have a role; an Owner
+// may open any. Kept apart from POST /api/profile so switching does not let a
+// non-owner edit business details.
+app.post("/api/profile/switch", (req, res) => {
+  const id = String(req.body?.id || "");
+  if (!id) return errRes(res, 400, "bad-request");
+  const prof = readJSON(profilePath(id), null);
+  if (!prof) return errRes(res, 404, "not-found");
+  if (prof.hideLock && !hasHiddenKey(req, id))
+    return res
+      .status(403)
+      .json({
+        error: "This company is hidden: open it with its PIN first",
+        code: "hidden-locked",
+      });
+  if (
+    readStaff().enabled &&
+    req.staff &&
+    !req.staff.isOwner &&
+    !roleOf(prof.roles, req.staff.id)
+  )
+    return res.status(403).json({ error: roleDeniedMessage(""), code: "role-denied" });
+  const {
+    hideLock: _lock,
+    hidden: _hidden,
+    isActive: _active,
+    ...open
+  } = prof;
+  writeJSON(PROFILE_PATH, open);
+  res.json({ success: true, profile: open });
 });
 
 // ========================
@@ -1696,6 +2402,7 @@ app.post("/api/receipts", (req, res) => {
   const receipt = req.body;
   if (!receipt.id)
     receipt.id = "rcp_" + Date.now() + crypto.randomBytes(3).toString("hex");
+  if (req.staff?.name) receipt.by = req.staff.name;
   const filePath = path.join(
     DATA_DIR,
     "receipts",
@@ -1934,6 +2641,7 @@ app.post("/api/stock-adjustments", (req, res) => {
     note: text(a.note, 500),
     stockApplied: { [a.productId]: a.quantity },
     createdAt: new Date().toISOString(),
+    ...(req.staff?.name ? { by: req.staff.name } : {}),
   };
   writeJSON(filePath, record);
   res.json({ success: true, id, record });
@@ -2152,9 +2860,13 @@ const hiddenLocked = (req, id) => {
 
 app.get("/api/profiles", (req, res) => {
   const active = readJSON(PROFILE_PATH, {});
-  const profiles = readAllFromDir("profiles").map((p) =>
-    p.hideLock ? hiddenStub(p, active) : p,
-  );
+  // With Staff logins on, a signed-in person is offered only the businesses
+  // where they have a role; an Owner manages the install and sees them all.
+  const staff = readStaff();
+  const viewer = staff.enabled && req.staff ? req.staff : null;
+  const profiles = readAllFromDir("profiles")
+    .filter((p) => !viewer || viewer.isOwner || !!roleOf(p.roles, viewer.id))
+    .map((p) => (p.hideLock ? hiddenStub(p, active) : p));
   profiles.sort((a, b) =>
     (a.businessName || "").localeCompare(b.businessName || ""),
   );
@@ -2163,11 +2875,13 @@ app.get("/api/profiles", (req, res) => {
 
 app.post("/api/profiles", (req, res) => {
   // The hide PIN is set only through /api/profiles/:id/hide-pin; a save from
-  // the screen (which never has it) keeps the one on file.
+  // the screen (which never has it) keeps the one on file. Staff roles are
+  // changed only through /api/staff/roles and likewise kept.
   const {
     hideLock: _lock,
     hidden: _hidden,
     isActive: _active,
+    roles: _roles,
     ...prof
   } = req.body || {};
   if (!prof.id)
@@ -2180,8 +2894,22 @@ app.post("/api/profiles", (req, res) => {
         code: "hidden-locked",
       });
   const filePath = profilePath(prof.id);
-  const kept = readJSON(filePath, null)?.hideLock;
-  writeJSON(filePath, kept ? { ...prof, hideLock: kept } : prof);
+  const onFile = readJSON(filePath, null);
+  const kept = onFile?.hideLock;
+  const active = readJSON(PROFILE_PATH, {});
+  const keptRoles = isPlainObject(onFile?.roles)
+    ? onFile.roles
+    : sameBusiness(prof, active) && isPlainObject(active.roles)
+      ? active.roles
+      : undefined;
+  writeJSON(
+    filePath,
+    {
+      ...prof,
+      ...(keptRoles ? { roles: keptRoles } : {}),
+      ...(kept ? { hideLock: kept } : {}),
+    },
+  );
   res.json({ success: true, id: prof.id });
 });
 
@@ -2322,6 +3050,17 @@ app.post("/api/meta/:key", (req, res) => {
   const meta = readJSON(META_PATH, {});
   meta[req.params.key] = req.body.value;
   writeJSON(META_PATH, meta);
+  if (req.staff?.name)
+    writeHistory({
+      at: new Date().toISOString(),
+      kind: "settings",
+      action: "changed",
+      id: String(req.params.key).slice(0, 120),
+      number: String(req.params.key).slice(0, 120),
+      date: "",
+      from: req.socket.encrypted ? "phone" : "pc",
+      by: req.staff.name,
+    });
   res.json({ success: true });
 });
 
@@ -4585,6 +5324,7 @@ const NOT_BACKED_UP = new Set([
   LOCK_NAME,
   "device-access",
   "phone-access",
+  "backup-key.json",
 ]);
 function ensureDir(p) {
   if (!fs.existsSync(p)) makeDir(p);
@@ -4653,18 +5393,161 @@ async function copyDirAsync(src, dst) {
     else await fs.promises.copyFile(s, d);
   }
 }
+// v2.1.1 - every file under a backup folder, as a Map of relative '/'-names
+// -> Buffer, for the encrypted .vbenc container.
+async function readDirFiles(src, prefix = "") {
+  const files = new Map();
+  for (const entry of await fs.promises.readdir(src, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    const full = path.join(src, entry.name);
+    if (entry.isDirectory()) {
+      for (const [name, bytes] of await readDirFiles(full, rel))
+        files.set(name, bytes);
+    } else if (entry.isFile()) {
+      files.set(rel, await fs.promises.readFile(full));
+    }
+  }
+  return files;
+}
+const EXTRA_ENC_NAME = /^(\d{4}-\d{2}-\d{2})\.vbenc$/;
+const extraEntryDate = (name) =>
+  DATE_DIR.test(name) ? name : (EXTRA_ENC_NAME.exec(name)?.[1] || null);
+// v2.1.1 - monthly checkpoint backups: a <date>.checkpoint sidecar beside the
+// dated folder (local and extra) marks a date exempt from the 30-day purges.
+// The first daily backup of each month is marked; the 12 newest stay.
+const CHECKPOINT_MAX = 12;
+const CHECKPOINT_NAME = /^(\d{4}-\d{2}-\d{2})\.checkpoint$/;
+const checkpointFile = (dir, date) => path.join(dir, `${date}.checkpoint`);
+function checkpointDates(dir) {
+  try {
+    return fs
+      .readdirSync(dir)
+      .map((n) => CHECKPOINT_NAME.exec(n)?.[1])
+      .filter(Boolean)
+      .sort();
+  } catch {
+    return [];
+  }
+}
+const isCheckpoint = (date, extraDir) =>
+  fs.existsSync(checkpointFile(BACKUPS_DIR, date)) ||
+  (!!extraDir && fs.existsSync(checkpointFile(extraDir, date)));
+// Evicting the 13th checkpoint takes the whole oldest date, extra copy too.
+function dropCheckpointDate(date) {
+  fs.rmSync(path.join(BACKUPS_DIR, date), { recursive: true, force: true });
+  fs.rmSync(checkpointFile(BACKUPS_DIR, date), { force: true });
+  const extra = extraBackupsDir();
+  if (!extra) return;
+  for (const name of [
+    date,
+    `${date}.vbenc`,
+    `${date}.from`,
+    `${date}.checkpoint`,
+  ])
+    fs.rmSync(path.join(extra, name), { recursive: true, force: true });
+}
+// Mirrors the local marker beside the extra-folder copy, so the extra purge
+// keeps the date past 30 days too.
+function mirrorCheckpoint(dir, date) {
+  if (!fs.existsSync(checkpointFile(BACKUPS_DIR, date))) return;
+  try {
+    writeFileAtomic(checkpointFile(dir, date), date);
+  } catch {
+    /* drive offline: the local marker still keeps the checkpoint here */
+  }
+}
+function markMonthlyCheckpoint(date) {
+  const month = date.slice(0, 7);
+  const before = checkpointDates(BACKUPS_DIR);
+  if (before.some((d) => d.startsWith(month))) return;
+  writeFileAtomic(checkpointFile(BACKUPS_DIR, date), date);
+  const extra = extraBackupsDir();
+  if (
+    extra &&
+    (fs.existsSync(path.join(extra, date)) ||
+      fs.existsSync(path.join(extra, `${date}.vbenc`)))
+  )
+    mirrorCheckpoint(extra, date);
+  const have = checkpointDates(BACKUPS_DIR);
+  while (have.length > CHECKPOINT_MAX) {
+    const old = have.shift();
+    try {
+      dropCheckpointDate(old);
+    } catch {
+      /* ignore */
+    }
+  }
+}
+// Checkpoints stay for 12 months, so they do not count toward the 30 days.
+function pruneLocalBackups() {
+  const all = fs
+    .readdirSync(BACKUPS_DIR)
+    .filter((n) => DATE_DIR.test(n))
+    .filter((n) => !isCheckpoint(n, null))
+    .sort();
+  while (all.length > 30) {
+    const oldest = all.shift();
+    fs.rmSync(path.join(BACKUPS_DIR, oldest), {
+      recursive: true,
+      force: true,
+    });
+    fs.rmSync(checkpointFile(BACKUPS_DIR, oldest), { force: true });
+  }
+}
+// Same 30 days on the other drive; dated entries are folders or .vbenc files.
+async function removeExtraDate(dir, date) {
+  for (const name of [date, `${date}.vbenc`])
+    await fs.promises.rm(path.join(dir, name), { recursive: true, force: true });
+  await fs.promises.rm(path.join(dir, `${date}.from`), { force: true });
+  await fs.promises.rm(checkpointFile(dir, date), { force: true });
+}
+async function pruneExtraBackups(dir) {
+  const byDate = new Map();
+  for (const name of await fs.promises.readdir(dir)) {
+    const date = extraEntryDate(name);
+    if (!date) continue;
+    if (!byDate.has(date)) byDate.set(date, []);
+    byDate.get(date).push(name);
+  }
+  // Only the 12 newest checkpoints stay on the drive too: an older marked
+  // date is a leftover whose local checkpoint was evicted while the drive was
+  // offline, so its marker could not be removed then.
+  const marked = [...byDate.keys()]
+    .sort()
+    .filter((date) => isCheckpoint(date, dir));
+  while (marked.length > CHECKPOINT_MAX) await removeExtraDate(dir, marked.shift());
+  const dates = [...byDate.keys()]
+    .sort()
+    .filter((date) => !isCheckpoint(date, dir));
+  while (dates.length > 30) await removeExtraDate(dir, dates.shift());
+}
 // Async on purpose: the folder can be a network or USB drive, and a
 // disconnected one made the synchronous calls hang the whole server.
 let extraCopyRunning = false;
+// Converts a dated folder already in the extra folder into a .vbenc file.
+async function encryptExtraFolder(dir, date, keyInfo) {
+  const files = await readDirFiles(path.join(dir, date));
+  const container = makeContainer(files, keyInfo.key, {
+    salt: keyInfo.salt,
+    params: keyInfo.params,
+  });
+  const tmp = path.join(dir, `${date}.vbenc.partial`);
+  await fs.promises.rm(tmp, { force: true });
+  await fs.promises.writeFile(tmp, container);
+  await fs.promises.rename(tmp, path.join(dir, `${date}.vbenc`));
+}
 async function copyBackupToExtraFolder(date) {
   const dir = extraBackupsDir();
   if (!dir || extraCopyRunning) return;
   extraCopyRunning = true;
   try {
     const src = path.join(BACKUPS_DIR, date);
-    const dst = path.join(dir, date);
-    const fromFile = path.join(dir, `${date}.from`);
     if (!(await exists(src))) return;
+    // v2.1.1 - with a passphrase set, only a .vbenc container leaves this PC.
+    const keyInfo = readKeyFile(keyPath(DATA_DIR));
+    const encrypted = !!keyInfo;
+    const dst = path.join(dir, encrypted ? `${date}.vbenc` : date);
+    const fromFile = path.join(dir, `${date}.from`);
     const me = installId();
     if (await exists(dst)) {
       const owner = (
@@ -4675,6 +5558,7 @@ async function copyBackupToExtraFolder(date) {
         !owner || owner === me
           ? ""
           : "This folder also gets backups from another computer. Give each computer its own backup folder, or their backups mix.";
+      mirrorCheckpoint(dir, date);
       return;
     }
     await makeDirAsync(dir);
@@ -4682,20 +5566,20 @@ async function copyBackupToExtraFolder(date) {
     // removed mid-copy) never looks like a complete backup.
     const tmp = `${dst}.partial`;
     await fs.promises.rm(tmp, { recursive: true, force: true });
-    await copyDirAsync(src, tmp);
+    if (encrypted) {
+      const files = await readDirFiles(src);
+      const container = makeContainer(files, keyInfo.key, {
+        salt: keyInfo.salt,
+        params: keyInfo.params,
+      });
+      await fs.promises.writeFile(tmp, container);
+    } else {
+      await copyDirAsync(src, tmp);
+    }
     await fs.promises.rename(tmp, dst);
     await fs.promises.writeFile(fromFile, me);
-    const all = (await fs.promises.readdir(dir))
-      .filter((n) => DATE_DIR.test(n))
-      .sort();
-    while (all.length > 30) {
-      const old = all.shift();
-      await fs.promises.rm(path.join(dir, old), {
-        recursive: true,
-        force: true,
-      });
-      await fs.promises.rm(path.join(dir, `${old}.from`), { force: true });
-    }
+    mirrorCheckpoint(dir, date);
+    await pruneExtraBackups(dir);
     lastExtraBackupError = "";
     console.log(`[backup] Copy saved: ${dst}`);
   } catch (err) {
@@ -4735,7 +5619,11 @@ function runDailyBackup() {
       const today = todayLocalIso();
       const target = path.join(BACKUPS_DIR, today);
       // Returns the copy's promise, so POST /api/backup-folder can report it.
-      if (fs.existsSync(target)) return copyBackupToExtraFolder(today);
+      if (fs.existsSync(target)) {
+        // A backup made before an upgrade still gets this month's checkpoint.
+        markMonthlyCheckpoint(today);
+        return copyBackupToExtraFolder(today);
+      }
       const tmp = `${target}.partial`;
       await fs.promises.rm(tmp, { recursive: true, force: true });
       await makeDirAsync(tmp);
@@ -4754,20 +5642,10 @@ function runDailyBackup() {
       }
       await fs.promises.rename(tmp, target);
       console.log(`[backup] Daily snapshot saved: ${target}`);
+      // v2.1.1 - the first backup of each month is kept as a checkpoint.
+      markMonthlyCheckpoint(today);
       const copied = copyBackupToExtraFolder(today);
-      const all = fs
-        .readdirSync(BACKUPS_DIR)
-        .filter((n) => /^\d{4}-\d{2}-\d{2}$/.test(n))
-        .sort();
-      while (all.length > 30) {
-        const oldest = all.shift();
-        const oldestPath = path.join(BACKUPS_DIR, oldest);
-        try {
-          await fs.promises.rm(oldestPath, { recursive: true, force: true });
-        } catch {
-          /* ignore */
-        }
-      }
+      pruneLocalBackups();
       return copied;
     } catch (err) {
       console.warn("[backup] Daily backup failed:", err.message);
@@ -4791,26 +5669,39 @@ app.get("/api/backups", (req, res) => {
     const dates = new Set(
       fs.readdirSync(BACKUPS_DIR).filter((n) => DATE_DIR.test(n)),
     );
-    // Backups that exist only in the extra folder are listed too (marked).
+    // Backups that exist only in the extra folder are listed too (marked):
+    // plaintext folders and v2.1.1 encrypted .vbenc files.
     const extra = extraBackupsDir();
-    const extraDates = new Set();
+    const extraDirs = new Set();
+    const extraEnc = new Set();
     try {
       if (extra && fs.existsSync(extra))
-        for (const n of fs.readdirSync(extra))
-          if (DATE_DIR.test(n)) extraDates.add(n);
+        for (const n of fs.readdirSync(extra)) {
+          const d = extraEntryDate(n);
+          if (!d) continue;
+          if (DATE_DIR.test(n)) extraDirs.add(d);
+          else extraEnc.add(d);
+        }
     } catch {
       /* folder offline */
     }
+    const extraDates = new Set([...extraDirs, ...extraEnc]);
     const list = [...new Set([...dates, ...extraDates])]
       .sort()
       .reverse()
       .map((name) => {
-        const stat = fs.statSync(backupSourceDir(name));
+        const encryptedOnly = !dates.has(name) && !extraDirs.has(name) && extraEnc.has(name);
+        const source = encryptedOnly
+          ? path.join(extra, `${name}.vbenc`)
+          : backupSourceDir(name);
+        const stat = fs.statSync(source);
         return {
           date: name,
           createdAt: stat.mtime.toISOString(),
           inBackupFolder: extraDates.has(name),
           onlyInBackupFolder: !dates.has(name),
+          encrypted: encryptedOnly,
+          checkpoint: isCheckpoint(name, extra),
         };
       });
     res.json(list);
@@ -4840,7 +5731,7 @@ app.delete("/api/backups/:date", (req, res) => {
   }
 });
 
-app.post("/api/backups/:date/restore", (req, res) => {
+app.post("/api/backups/:date/restore", async (req, res) => {
   // v1.10.0 — Transactional restore. Prior implementation
   // `fs.rmSync(dst)` -> `copyDirRecursive(src, dst)`. If copy threw
   // partway (ENOSPC, EACCES, half-corrupted backup), the user's live
@@ -4851,20 +5742,63 @@ app.post("/api/backups/:date/restore", (req, res) => {
   // back — user is back where they started.
   let snapshotDir = null;
   const restoredDirs = [];
+  let decryptDir = null;
   try {
     const date = req.params.date;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
       return errRes(res, 400, "bad-request");
-    const backupDir = backupSourceDir(date);
     if (!isPathInside(path.join(BACKUPS_DIR, date), BACKUPS_DIR))
       return errRes(res, 400, "invalid-path");
-    if (!fs.existsSync(backupDir)) return errRes(res, 404, "not-found");
+
+    let backupDir = backupSourceDir(date);
+    const extra = extraBackupsDir();
+    const encFile = extra ? path.join(extra, `${date}.vbenc`) : null;
+    const hasEnc = !!encFile && fs.existsSync(encFile);
+    if (!fs.existsSync(backupDir) && !hasEnc)
+      return errRes(res, 404, "not-found");
 
     // Additional date sanity — a directory can exist with an unrealistic
     // date planted before hardening. Reject impossible calendar dates.
     const year = Number(date.slice(0, 4));
     if (!isCalendarDate(date) || year < 2000 || year > 2100)
       return errRes(res, 400, "bad-request");
+
+    if (!fs.existsSync(backupDir) && hasEnc) {
+      // v2.1.1 - the date exists only as an encrypted container in the extra
+      // folder: open it in memory with the passphrase, write it to a temp
+      // folder under BACKUPS_DIR, and restore that like any dated backup.
+      const passphrase =
+        typeof req.body?.passphrase === "string" ? req.body.passphrase : "";
+      if (!passphrase)
+        return res.status(400).json({
+          error:
+            "This backup is encrypted. Type its passphrase to restore it.",
+          code: "bad-passphrase",
+        });
+      let files;
+      try {
+        files = openContainer(await fs.promises.readFile(encFile), passphrase);
+      } catch (err) {
+        if (err.code === "bad-passphrase" || err.code === "bad-container")
+          return res.status(400).json({
+            error:
+              err.code === "bad-passphrase"
+                ? "That passphrase does not open this backup. A copy made with a forgotten passphrase cannot be opened without it."
+                : "That encrypted backup file is damaged.",
+            code: err.code,
+          });
+        throw err;
+      }
+      decryptDir = await fs.promises.mkdtemp(path.join(BACKUPS_DIR, "decrypt-"));
+      for (const [name, bytes] of files) {
+        const dst = path.join(decryptDir, ...name.split("/"));
+        if (!isPathInside(dst, decryptDir)) continue;
+        await fs.promises.mkdir(path.dirname(dst), { recursive: true });
+        await fs.promises.writeFile(dst, bytes);
+      }
+      backupDir = decryptDir;
+    }
+    if (!fs.existsSync(backupDir)) return errRes(res, 404, "not-found");
 
     // The PIN on this PC survives the restore (see withLock), and so does the
     // backup folder setting (the backup may be older than it).
@@ -4940,6 +5874,12 @@ app.post("/api/backups/:date/restore", (req, res) => {
     } catch {
       /* pruning is best-effort */
     }
+    // Remove the decrypted temp folder before answering, so a failed cleanup
+    // never leaves a plaintext copy of an encrypted backup in data/backups.
+    if (decryptDir) {
+      await fs.promises.rm(decryptDir, { recursive: true, force: true }).catch(() => {});
+      decryptDir = null;
+    }
     res.json({
       success: true,
       restored: date,
@@ -4968,6 +5908,9 @@ app.post("/api/backups/:date/restore", (req, res) => {
     }
     for (const dir of DIRS) invalidateCache(dir);
     errRes(res, 500, "server-error", err);
+  } finally {
+    if (decryptDir)
+      await fs.promises.rm(decryptDir, { recursive: true, force: true }).catch(() => {});
   }
 });
 
@@ -5033,6 +5976,65 @@ app.post("/api/backup-folder", async (req, res) => {
     copiesIn: dir,
     error: lastExtraBackupError,
   });
+});
+
+// v2.1.1 - passphrase for the backup copies sent to the extra folder. Off
+// until set; the passphrase itself is never stored, only the scrypt-derived
+// key in data/backup-key.json (excluded from every backup and restore).
+const MIN_PASSPHRASE = 8;
+const backupEncryptionOn = () => fs.existsSync(keyPath(DATA_DIR));
+app.get("/api/backup-encryption", (req, res) => {
+  res.json({ on: backupEncryptionOn() });
+});
+app.post("/api/backup-encryption", async (req, res) => {
+  const passphrase =
+    typeof req.body?.passphrase === "string" ? req.body.passphrase : "";
+  if (passphrase.length < MIN_PASSPHRASE)
+    return res.status(400).json({
+      error: `The passphrase must be at least ${MIN_PASSPHRASE} characters.`,
+      code: "bad-request",
+    });
+  try {
+    const keyInfo = writeKeyFile(keyPath(DATA_DIR), passphrase);
+    // Today's plaintext copy on the other drive is replaced at once, so the
+    // promise ("copies are encrypted") holds from this moment.
+    const dir = extraBackupsDir();
+    const today = todayLocalIso();
+    if (dir) {
+      // Let a copy already running finish first; the lock is released in a moment.
+      for (let i = 0; i < 250 && extraCopyRunning; i += 1)
+        await new Promise((r) => setTimeout(r, 20));
+      const oldPlain = path.join(dir, today);
+      const fromFile = path.join(dir, `${today}.from`);
+      const owner = (await fs.promises.readFile(fromFile, "utf8").catch(() => "")).trim();
+      if (fs.existsSync(oldPlain) && (!owner || owner === installId())) {
+        // Convert the folder already on the drive, so the copy is replaced
+        // even when the local dated folder is gone.
+        await encryptExtraFolder(dir, today, keyInfo);
+        await fs.promises.rm(oldPlain, { recursive: true, force: true });
+        await fs.promises.writeFile(fromFile, installId());
+        mirrorCheckpoint(dir, today);
+        lastExtraBackupError = "";
+      } else {
+        await copyBackupToExtraFolder(today);
+      }
+    }
+    return res.json({
+      ok: !lastExtraBackupError,
+      on: true,
+      ...(lastExtraBackupError ? { error: lastExtraBackupError } : {}),
+    });
+  } catch (err) {
+    errRes(res, 500, "server-error", err);
+  }
+});
+app.delete("/api/backup-encryption", async (req, res) => {
+  try {
+    await fs.promises.rm(keyPath(DATA_DIR), { force: true });
+    res.json({ ok: true, on: false });
+  } catch (err) {
+    errRes(res, 500, "server-error", err);
+  }
 });
 
 let __lastBackupNowMs = 0;

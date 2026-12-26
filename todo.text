@@ -24,6 +24,7 @@
 - [x] Bug: `restorePrefs` skipped a business's own per-key copy when the plain key was absent from `local-prefs.json`; copy-only business settings are now restored.
 - [x] Bug: `uploadPDF` assumed every Drive error response was JSON; a non-JSON gateway error now shows `Upload failed`.
 - [x] Bug: backup delete/restore accepted impossible calendar dates like `2026-02-31`; dates are now calendar-true on backup, opening-balance and bank-statement routes, and in Aging.
+- [x] Staff logins and roles: Owner, Cashier, Delivery; accounts in `data/staff.json`, roles per business, opt-in in Settings, enforced on the server for every mutating route; a Cashier's edit of an issued bill waits for owner approval in the notification bell; `by` / `approvedBy` recorded on financial writes.
 
 ## Now
 - [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
@@ -35,9 +36,8 @@
 
 ## Later
 - [ ] Rename the docs site folder and canonical URL from `free-gst-software-documentation` (`dicecodes.com`) to V-Bill branding.
-- [ ] Staff logins and roles: owner, billing, purchase entry, dispatch; enforced on the server.
-- [ ] Dispatcher screen limited to customer name, address, quantity, product name, phone, transporter and vehicle number.
-- [ ] Changing a price on an invoice needs an owner permission (waits for roles).
+- [ ] Dispatcher screen limited to customer name, address, quantity, product name, phone, transporter and vehicle number (builds on the Delivery role and `POST /api/bills/:id/dispatch-status`).
+- [ ] Changing a price on an invoice needs an owner permission (can ride the pending-approval queue).
 
 
 ## New
