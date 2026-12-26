@@ -14,7 +14,7 @@
 // The callers pass this business's bills and debit notes only (belongsToProfile),
 // as the Purchases screen already loads them. Pure: no React, no storage
 // (tested in scripts/supplier-statement-test.mjs).
-import { formatCurrency } from '../utils.js';
+import { formatCurrency, listOf } from '../utils.js';
 import { purchaseTotal, purchaseOwed, purchaseRcmTax, hasPurchasePayments, purchasePaymentModeName, supplierOpeningOf } from './purchasePayments.js';
 import { dnValueOnBill, isActiveDebitNote, returnedOnBill } from './debitNotes.js';
 
@@ -63,7 +63,7 @@ function entriesOf(purchases, debitNotes, supplierName, saved) {
     const tds = r2(billed - purchaseOwed(p));
     if (tds > 0.005) out.push({ date, order: [bi, 1], kind: 'tds', particulars: `TDS kept back on ${no}`, debit: tds, credit: 0 });
     if (hasPurchasePayments(p)) {
-      (p.payments || []).forEach((x, i) => {
+      listOf(p.payments).forEach((x, i) => {
         const how = [purchasePaymentModeName(x.mode), x.reference].filter(Boolean).join(' ');
         out.push({ date: x.date || date, order: [bi, 2 + i], kind: 'payment', particulars: `Paid${how ? ` (${how})` : ''} for ${no}`, debit: r2(x.amount), credit: 0 });
       });

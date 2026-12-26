@@ -160,5 +160,15 @@ eq(pickList(lines[1], entries).every((e) => e.side === 'debit'), true, 'Debits o
 const sum = bankSummary([matched, lines[1], ignoredLine(lines[2]), asExp]);
 eq([sum.lines, sum.matched, sum.unmatched, sum.ignored, sum.moneyIn, sum.moneyOut, sum.unmatchedOut], [4, 2, 1, 1, 11800, 5935.4, 5900], 'Summary: matched, unmatched, ignored and totals');
 
+console.log('\n[data-consistency] Damaged payments and items');
+eq(bookEntries({
+  bills: [{ id: 'bad1', invoiceNumber: 'B1', invoiceType: 'tax-invoice', clientName: 'X', totalAmount: 100, status: 'unpaid', invoiceDate: '2026-11-01', payments: 'cash' }],
+  purchases: [{ id: 'pbad', supplierName: 'V', date: '2026-11-01', totalAmount: 100, payments: [null] }],
+}).map((e) => e.key), ['invoice:bad1:open', 'purchase:pbad:open'], 'wrong-shape payments read as none, null entries skipped');
+eq(invoiceWithPayment({ id: 'b9', payments: 'cash', totalAmount: 100 }, { id: 'pay1', amount: 50, date: '2026-11-02' }).payments.length, 1, 'a non-array payments field spreads to just the new payment');
+eq(invoiceWithoutPayment({ id: 'b9', payments: [null, { id: 'k', amount: 10 }] }, 'k').payments.length, 0, 'a null payment entry is dropped without a crash');
+eq(payStateOf({ payments: 'cash', status: 'unpaid' }).count, 0, 'payment count of a non-array is 0');
+eq(withoutBankPayment('invoice', { id: 'b9', payments: 'cash', totalAmount: 100 }, 'k', null).payments.length, 0, 'undo with a non-array payments field');
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

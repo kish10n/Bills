@@ -7,10 +7,11 @@
 
 import { normaliseCategory, categoryProblem, categoryOptions, inCategory, brandOptions, productMatches, hasAltUnit, altUnitText, altUnitProblem,
   lineInUnit, adjustmentProblem, makeAdjustment, reorderLines, productSales, serialTrail } from '../src/utils/stock.js';
-import { stockEffect, baseQty, hsnUqc } from '../src/utils.js';
+import { stockEffect, baseQty, hsnUqc, lineStockParts } from '../src/utils.js';
 import { closingStock, costOfGoodsSold } from '../src/utils/products.js';
 import { hsnSummary } from '../src/utils/gstr1Json.js';
 import { debitNoteStock, returnableLines } from '../src/utils/debitNotes.js';
+import { purchaseStockReversal, purchaseStockPlan } from '../src/utils/purchaseStock.js';
 import { billFormFromPo, poRemainingItems } from '../src/utils/purchaseOrders.js';
 import { orderProgress, orderRemainingItems, orderToInvoice } from '../src/utils/salesOrders.js';
 import { lockProblem } from '../src/utils/periodLock.js';
@@ -70,6 +71,16 @@ eq(closingStock(products, [], [purchase], '2026-11-01').get('pen'), 64, 'a purch
 const lines = returnableLines({ id: 'b1', items: purchase.items }, []);
 eq([lines[0].unitFactor, lines[0].left], [12, 3], 'a purchase return line keeps the box (3 boxes can go back)');
 eq(debitNoteStock({ items: [{ name: pen.name, quantity: 1, unitFactor: 12 }] }, products), { pen: -12 }, 'returning 1 box takes 12 out of stock');
+
+console.log('\n[data-consistency] A negative quantity counts as 0 for stock');
+eq(baseQty({ quantity: -5 }), 0, 'a negative quantity reads as 0');
+eq(baseQty({ quantity: -2, unitFactor: 12 }), 0, '...also in the alternate-unit branch');
+eq(lineStockParts({ productId: 'pen', quantity: -5 }), [], 'a negative line moves no stock parts');
+eq(stockEffect([{ productId: 'pen', quantity: -5 }], 'tax-invoice', 'unpaid'), {}, 'a bill with a negative line moves no stock');
+eq(debitNoteStock({ items: [{ name: pen.name, quantity: -5 }] }, products), {}, 'a debit note with a negative line moves no stock');
+eq(purchaseStockReversal(products, [{ name: pen.name, quantity: -5 }]), { pen: 0 }, 'a purchase with a negative line moves no stock');
+eq(purchaseStockPlan(products, [{ name: pen.name, quantity: -5, rate: 10 }], [], () => 'new').writes.find((p) => p.id === 'pen').stock, 100,
+  'a purchase plan with a negative line leaves stock unchanged');
 eq(billFormFromPo({ id: 'po1', items: [{ name: pen.name, quantity: 2, unit: 'Box', unitFactor: 12, baseUnit: 'Pcs', rate: 72 }] }, []).items[0].unitFactor, 12, 'a PO in boxes becomes a bill in boxes');
 const po = { id: 'po2', items: [{ name: pen.name, quantity: 2, unit: 'Box', unitFactor: 12, baseUnit: 'Pcs', rate: 72 }] };
 eq(poRemainingItems(po, [{ fromPo: 'po2', items: [{ name: pen.name, quantity: 12, unit: 'Pcs' }] }]).map((it) => [it.quantity, it.unit, it.unitFactor]), [[1, 'Box', 12]],

@@ -5,7 +5,7 @@
 // account, the Cash book), plus "Settle oldest first" (utils/receiptAlloc.js).
 import { useState, useEffect, useRef } from 'react';
 import { getAllReceipts, saveReceipt, getAllBills, getAllClients, getProfile, getNextInvoiceNumber, saveBill } from '../store';
-import { formatCurrency, belongsToProfile, countsAsSales, businessKeyOf, localToday, amountDue, paymentStatusFor, isCancelledBill, clientKey, TDS_SECTIONS, tdsSectionsFor } from '../utils';
+import { formatCurrency, belongsToProfile, countsAsSales, businessKeyOf, localToday, amountDue, paymentStatusFor, isCancelledBill, clientKey, TDS_SECTIONS, tdsSectionsFor, listOf } from '../utils';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 import ComboInput from './ComboInput';
@@ -79,7 +79,7 @@ export async function saveBillPayments(bill, payments) {
 export async function stripReceiptFromBill(bill, receipt) {
   if (!bill) return [];
   const isThis = isReceiptsPayment(receipt);
-  const prior = bill.payments || [];
+  const prior = listOf(bill.payments);
   const kept = prior.filter((p) => !isThis(p));
   if (kept.length === prior.length) return [];
   await saveBillPayments(bill, kept);
@@ -92,10 +92,11 @@ function clientDues(bills, clientName, isThis, base) {
   const who = clientKey(clientName);
   if (!who) return [];
   return bills.filter((b) => countsAsSales(b) && clientKey(b.clientName) === who && billCurrency(b) === base).flatMap((b) => {
-    const payments = (b.payments || []).filter((p) => !isThis(p));
-    const hadThis = payments.length !== (b.payments || []).length;
+    const priorPayments = listOf(b.payments);
+    const payments = priorPayments.filter((p) => !isThis(p));
+    const hadThis = payments.length !== priorPayments.length;
     if (b.status === 'paid' && !hadThis && !payments.length) return []; // an old one marked Paid with no amounts
-    const paid = (b.payments || []).length ? sumOf(payments) : Number(b.paidAmount) || 0;
+    const paid = priorPayments.length ? sumOf(payments) : Number(b.paidAmount) || 0;
     const due = r2(amountDue(b) - paid);
     return due > 0.005 ? [{ id: b.id, invoiceNumber: b.invoiceNumber || '', invoiceDate: b.invoiceDate || '', due }] : [];
   });
@@ -181,7 +182,7 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
   const dues = clientDues(bills, form.clientName, isThis, baseCurrencyOf(profile));
   const savedClient = formClient ? clients.find((c) => clientKey(c.name) === formClient) : null;
   const openingLeft = savedClient
-    ? Math.max(0, openingDue(savedClient, bills.map((b) => ({ ...b, payments: (b.payments || []).filter((p) => !isThis(p)) })),
+    ? Math.max(0, openingDue(savedClient, bills.map((b) => ({ ...b, payments: listOf(b.payments).filter((p) => !isThis(p)) })),
       receipts.filter((r) => r.id !== editingId), profile).due)
     : 0;
   const canSettle = !form.againstInvoice.trim() && (dues.length > 0 || openingLeft > 0.005);
@@ -288,14 +289,14 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
       // invoice of a one-invoice receipt; the parts of a split one).
       if (editingId) {
         const stay = new Set(plan ? plan.allocations.map((a) => a.billId) : target ? [target.id] : []);
-        for (const bill of bills.filter((b) => !stay.has(b.id) && (b.payments || []).some(isThis))) {
+        for (const bill of bills.filter((b) => !stay.has(b.id) && listOf(b.payments).some(isThis))) {
           try { await stripReceiptFromBill(bill, { id: editingId, receiptNo: existing.receiptNo }); } catch { failed += 1; }
         }
       }
       if (plan) {
         for (const alloc of plan.allocations) {
           const bill = bills.find((b) => b.id === alloc.billId);
-          try { await saveBillPayments(bill, withReceiptPayment(bill.payments, thisReceipt, allocationPayment(thisReceipt, alloc, payment))); } catch { failed += 1; }
+          try { await saveBillPayments(bill, withReceiptPayment(listOf(bill.payments), thisReceipt, allocationPayment(thisReceipt, alloc, payment))); } catch { failed += 1; }
         }
       } else if (target) {
         try {
@@ -307,7 +308,7 @@ export default function ReceiptForm({ receipt = null, clientName = '', onClose, 
           // v1.10.88 (#258) - with the TDS the client deducted put on it
           // first (withClientTds, the Dashboard's data), so it is owed less.
           const onto = tdsBill && tdsBill.id === target.id ? tdsBill : target;
-          await saveBillPayments(onto, withReceiptPayment(onto.payments, thisReceipt, { ...payment, id: saved.id, amount: paidAmount }));
+          await saveBillPayments(onto, withReceiptPayment(listOf(onto.payments), thisReceipt, { ...payment, id: saved.id, amount: paidAmount }));
           if (onto === tdsBill) toast(`TDS of ${formatCurrency(tdsAmount)} recorded on ${target.invoiceNumber}`, 'success');
         } catch { failed += 1; /* the receipt is saved; the bill can be updated by hand */ }
       }

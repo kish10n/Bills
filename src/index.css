@@ -3834,7 +3834,7 @@ kbd {
   border-radius: 8px;
   min-height: 60px;
 }
-[data-theme="dark"] .logo-preview-box { background: #1e293b; }
+[data-theme="dark"] .logo-preview-box { background: #fff; }
 .logo-size-control {
   display: flex;
   flex-direction: column;

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { formatCurrency, parseLocalDate, isCancelledBill } from '../utils';
 import { productHistory } from '../utils/productHistory';
-import { getAllBills, getAllPurchases, getAllDebitNotes } from '../store';
+import { getAllBills, getAllPurchases, getAllDebitNotes, getAllProfiles } from '../store';
 import { toast } from './Toast';
 import HelpButton from './HelpButton';
 import PrintPreviewModal from './PrintPreviewModal';
 import { billPdfBlob, billPdfName } from '../utils/billPdf';
+import { applyLiveBusinessHeader } from '../utils/billProfile';
 import { downloadBlob } from '../utils/share';
 
 const dateText = (d) => (d ? parseLocalDate(d).toLocaleDateString('en-IN') : '-');
@@ -82,12 +83,13 @@ export default function ProductHistoryPanel({ product, onPrint }) {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([getAllBills(), getAllPurchases(), getAllDebitNotes()])
-      .then(([bills, purchases, debitNotes]) => {
+    Promise.all([getAllBills(), getAllPurchases(), getAllDebitNotes(), getAllProfiles().catch(() => [])])
+      .then(([bills, purchases, debitNotes, profiles]) => {
         if (!alive) return;
         setState({
           status: 'ready',
           bills: bills || [],
+          profiles: profiles || [],
           result: productHistory(product, { bills: bills || [], purchases: purchases || [], debitNotes: debitNotes || [] }),
         });
       })
@@ -101,7 +103,7 @@ export default function ProductHistoryPanel({ product, onPrint }) {
 
   const downloadBill = async (bill) => {
     try {
-      downloadBlob(await billPdfBlob(bill), billPdfName(bill));
+      downloadBlob(await billPdfBlob(bill, state.profiles || []), billPdfName(bill));
       toast(`${bill.invoiceNumber} downloaded`, 'success');
     } catch (err) {
       console.error('Invoice download failed:', err);
@@ -139,7 +141,7 @@ export default function ProductHistoryPanel({ product, onPrint }) {
           onDownloadPdf={() => downloadBill(viewBill)}
           cancelled={isCancelledBill(viewBill)}
           einvoice={viewBill.einvoice}
-          profile={viewBill.data.profile}
+          profile={applyLiveBusinessHeader(viewBill.data.profile, state.profiles || [])}
           client={viewBill.data.client || {}}
           details={viewBill.data.details || {}}
           items={viewBill.data.items || []}

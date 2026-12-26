@@ -38,6 +38,7 @@ import InvoiceNumberSettings from './InvoiceNumberSettings';
 import InvoiceStartSettings from './InvoiceStartSettings';
 import SignatureImages, { SIGN_LAYOUTS } from './SignatureImages';
 import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
+import { drawLogoImage, logoHasOpaqueBackground } from '../utils/logo';
 import DailyBackups from './DailyBackups';
 import BackupEncryptionSettings from './BackupEncryptionSettings';
 import { AppAndUpdates, BackupFiles, useAppStatus } from './AppSettings';
@@ -466,15 +467,8 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
       canvas.width = width; canvas.height = height;
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingQuality = 'high';
-      // Fill white for JPEG so transparent PNGs don't come out with black
-      // backgrounds on printers that can't render alpha.
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, width, height);
-      ctx.drawImage(img, 0, 0, width, height);
-      // Keep PNG for images that had alpha (so signature on transparent
-      // stays transparent when placed on invoice), JPEG otherwise.
-      const preservesAlpha = /png|webp|svg/i.test(file.type) && field !== 'logo';
-      const dataUrl = canvas.toDataURL(preservesAlpha ? 'image/png' : 'image/jpeg', 0.92);
+      const outputMime = drawLogoImage(ctx, img, width, height, file.type);
+      const dataUrl = canvas.toDataURL(outputMime, 0.92);
       setProfile(prev => ({ ...prev, [field]: dataUrl }));
       toast(`${({ logo: 'Logo', signature: 'Signature', stamp: 'Stamp' })[field] || 'Image'} uploaded. Click Save business details to keep it.`, 'success', 4000);
     };
@@ -1720,11 +1714,16 @@ export default function SettingsView({ onSaved, onOpenTrash }) {
                 </div>
               ) : (
                 <button title="Pick a logo image to print on your invoices" type="button" className="upload-btn" onClick={() => logoInputRef.current?.click()}>
-                  <ImageIcon size={20} /><span>Upload Logo</span><span className="upload-hint">PNG or JPG, square or wide (up to 5 MB)</span>
+                  <ImageIcon size={20} /><span>Upload Logo</span><span className="upload-hint">PNG or SVG with transparent background, or JPG (up to 5 MB)</span>
                 </button>
               )}
               <input ref={logoInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageUpload('logo', e)} />
             </div>
+            {logoHasOpaqueBackground(profile.logo) && (
+              <p className="text-muted" style={{ fontSize: '0.7rem', margin: '0.35rem 0 0' }}>
+                This logo has a solid white background. Upload a PNG or SVG with a transparent background to remove it.
+              </p>
+            )}
             {/* v1.10.83 - the business's own name and logo at the top of the menu. */}
             <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.85rem', cursor: 'pointer', marginTop: '0.6rem' }}>
               <input type="checkbox" checked={!!profile.showInMenu}

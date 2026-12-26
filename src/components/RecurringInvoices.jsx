@@ -262,7 +262,7 @@ export default function RecurringInvoices() {
     if (!w) { toast('Allow pop-ups for this page to print the invoice', 'error'); return; }
     w.document.write('<p style="font:14px sans-serif">Making the PDF…</p>');
     try {
-      const url = URL.createObjectURL(await billPdfBlob(await madeBill(m)));
+      const url = URL.createObjectURL(await billPdfBlob(await madeBill(m), ownerProfile));
       w.location.href = url;
       setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (err) {
@@ -277,7 +277,7 @@ export default function RecurringInvoices() {
       confirmSend: () => confirmAction({ title: 'Send on WhatsApp', message: `Send the made invoice to ${saved?.phone}?`, confirmLabel: 'Send' }),
       prepare: async () => {
         const bill = await madeBill(m);
-        return { blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: invoiceShareMessage(bill, ownerProfile) };
+        return { blob: await billPdfBlob(bill, ownerProfile), fileName: billPdfName(bill), message: invoiceShareMessage(bill, ownerProfile) };
       },
     });
   };

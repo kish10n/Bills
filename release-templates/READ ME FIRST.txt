@@ -61,7 +61,7 @@
 
   STEP-BY-STEP GUIDES, for every computer, with every click
   explained (no technical knowledge needed):
-  https://github.com/kish10n/Bills/install.html
+  https://kish10n.github.io/Bills/install.html
 
 
 -----------------------------------------------------------

@@ -16,9 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Monthly checkpoint backups.** The first daily backup of each month is kept for 12 months and is not removed by the 30-day cleanup; the backup list marks it as a checkpoint.
 
 ### Changed
+- **Business header on existing bills.** Printing, downloading, previewing or sharing a saved invoice now uses the current business profile's name, address, GSTIN/tax ID, PAN, country, contact details, logo and logo size. Bank details, buyer details, items, prices, totals and terms stay as saved. If the business was deleted, the saved header stays. Saved PDFs in Saved Invoices refresh only through the invoice editor as before.
 - **Catalog PDF.** Product cards no longer print the product description; the name, brand or category, price and unit stay.
 - **WhatsApp sharing on a computer.** With WhatsApp linked in Settings → Features → Stock channels, the WhatsApp button sends the message and PDF to the client's chat after a confirm, with no browser tab. Not linked, the chat opens straight on web.whatsapp.com: no api.whatsapp.com page and no "Open WhatsApp?" prompt each time (ERR-126).
 - **Record writes flush to disk.** Saved records (invoices, clients, products, settings) are fsynced before the atomic rename, so a power cut no longer loses the last write.
+
+### Fixed
+- **Transparent logos in PDFs and headers.** Uploaded PNG, WebP, GIF, AVIF and SVG logos keep their transparent background instead of being flattened onto white, and every invoice template, thermal receipt and catalog header shows the logo as supplied without invert or grayscale filters. Settings warns when an older logo has a solid white background so it can be re-uploaded.
+- **Negative quantities refused.** A bill or purchase line with a negative or non-numeric quantity or rate is refused with 400 and nothing is written; a CSV row that imports as one is reported per invoice. A negative line already stored in older books now counts as quantity 0 for stock, matching the ₹0 it always showed.
+- **Daily backups are never half-consistent.** A daily backup that overlapped a save in flight is discarded and retried (the hourly check retries later under continuous writes); the manual ZIP backup from the control panel still snapshots while the server runs and is recorded as a known limitation.
+- **More damaged-record tolerance.** The Dashboard, the receipt form, share messages, detail fields, bank matching, the balance sheet and the supplier statement no longer break on a stored bill whose payments or items are not a list or hold null entries.
 
 ### Security
 - **Disk-encryption guidance.** The security page, `SECURITY.md` and the Setup guide now say the app's data files are not encrypted and how to turn on BitLocker or FileVault; `docs/adr/0001-encryption-at-rest.md` records the decision.
@@ -195,7 +202,7 @@ Use the launcher: **More options → Update to the latest version**, then
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
+[Updating on a Mac](https://kish10n.github.io/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -327,7 +334,7 @@ Use the launcher: **More options → Update to the latest version**, then
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
+[Updating on a Mac](https://kish10n.github.io/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -902,7 +909,7 @@ Use the launcher: **More options → Update to the latest version**, then
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
+[Updating on a Mac](https://kish10n.github.io/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -1054,7 +1061,7 @@ Use the launcher: **More options → Update to the latest version**, then
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
+[Updating on a Mac](https://kish10n.github.io/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -1364,7 +1371,7 @@ Use the launcher: **More options → Update to the latest version**, then
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
+[Updating on a Mac](https://kish10n.github.io/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -1391,12 +1398,12 @@ a backup is made first.
   phone off at once. Only devices on your own network are answered, never the
   internet. Windows asks once whether to allow Node.js on networks: choose
   **Private networks**. The Control Panel and phone access itself stay on the
-  PC. Guide: [Use on a phone or tablet](https://github.com/kish10n/Bills/phone.html).
+  PC. Guide: [Use on a phone or tablet](https://kish10n.github.io/Bills/phone.html).
 - **NAS / Docker image with secure access**: every phone, tablet or PC pairs
   the same way (a one-time code from `docker logs v-bill` for the
   first one, and the PIN from `VBILL_PIN`), over HTTPS on port 47443. Nothing
   on the network gets in without pairing.
-  Guide: [On a NAS: Docker](https://github.com/kish10n/Bills/install-linux.html#nas-docker).
+  Guide: [On a NAS: Docker](https://kish10n.github.io/Bills/install-linux.html#nas-docker).
 - **Import Flipkart orders** (#172, #179): choose Flipkart Seller Hub's orders
   report in *CSV import / export* on the Dashboard, as it is. Each order becomes
   a tax invoice with Flipkart's invoice number and date, the buyer, HSN,
@@ -1521,7 +1528,7 @@ a backup is made first.
   expense; **Undo** takes any of these back. The cards on top show the lines
   matched and still to match, with the totals. Importing a statement again
   adds nothing twice (same date, amount and reference). Kept per business and
-  in your backups (with Expenses). Guide: [Bank matching](https://github.com/kish10n/Bills/cash-book.html#bank-matching).
+  in your backups (with Expenses). Guide: [Bank matching](https://kish10n.github.io/Bills/cash-book.html#bank-matching).
 
 - **Hide a business behind its own PIN** (#125): **Settings -> Profiles ->
   Hide with PIN** leaves a business out of the company list until its PIN is
@@ -1704,7 +1711,7 @@ Use the launcher: **More options → Update to the latest version**, then
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
+[Updating on a Mac](https://kish10n.github.io/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -1905,7 +1912,7 @@ Use the launcher: **More options → Update to the latest version**, then
 Use the **Update** button in the app. **Never drag the new folder over the
 old one on a Mac**: Finder's Replace swaps the whole folder, including
 `_system/data` with your invoices. Step by step:
-[Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
+[Updating on a Mac](https://kish10n.github.io/Bills/update.html#mac).
 
 #### Linux / NAS
 Run `update-unix.sh` from the `_system` folder, or extract the new ZIP over
@@ -2315,7 +2322,7 @@ because Mac users could not start the app at all.
    instead. **Never drag the new folder over the old one on a Mac**: Finder's
    Replace swaps the whole folder, including `_system/data` with your
    invoices. Step-by-step:
-   [Updating on a Mac](https://github.com/kish10n/Bills/update.html#mac).
+   [Updating on a Mac](https://kish10n.github.io/Bills/update.html#mac).
 
 #### Windows (1.10.73 and later)
 Click **Update to v1.10.82** in the sidebar, or **Settings → App Updates →
@@ -2968,7 +2975,7 @@ https://github.com/kish10n/Bills/issues
   small thank-you card (Maybe later / Don't show again). Nothing is locked and
   nothing is printed on your invoices.
   The documentation has the same page, linked from its top bar next to the
-  name: [Support & About](https://github.com/kish10n/Bills/support.html).
+  name: [Support & About](https://kish10n.github.io/Bills/support.html).
 - A one-line **"Star on GitHub"** note at the top of the app, at most once a
   month: first 3 days after you start using the app, then 30 days after you
   close it with ✕. **Star on GitHub** or **Already starred** hides it for good.

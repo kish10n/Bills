@@ -10,7 +10,7 @@
 // three different texts (the Clients page a bare 4-line one), and users
 // asked for the full one everywhere, with the UPI ID.
 
-import { formatCurrency, amountDue, paymentStatusFor, getAccountById, parseLocalDate } from '../utils.js';
+import { formatCurrency, amountDue, paymentStatusFor, getAccountById, parseLocalDate, listOf } from '../utils.js';
 
 const shortDate = (d) => (d
   ? parseLocalDate(String(d).slice(0, 10)).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -29,7 +29,7 @@ export function invoiceShareMessage(bill, profile, earlierDue = 0) {
   const currency = bill.currency || bill.data?.invoiceOptions?.currency || 'INR';
   const fmt = (n) => formatCurrency(Number(n) || 0, currency);
   const total = Number(bill.totalAmount) || 0;
-  const paidFromList = (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  const paidFromList = listOf(bill.payments).reduce((s, p) => s + (Number(p.amount) || 0), 0);
   const paid = paidFromList > 0 ? paidFromList : (Number(bill.paidAmount) || 0);
   const balance = amountDue(bill) - paid;
   const opts = bill.data?.invoiceOptions || {};

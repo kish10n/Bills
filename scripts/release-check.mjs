@@ -1,5 +1,5 @@
 // npm run release:check - the last automated check before publishing a
-// release. Run it after `npm run release:zip` and `npm run docs:zip`.
+// release. Run it after `npm run release:zip`.
 // Every check here exists because the mistake it catches already happened
 // once (the ERR numbers point to docs/KNOWN_ERRORS.md). The manual checks that
 // a script cannot do are in docs/PRE_RELEASE_CHECKS.md.
@@ -82,15 +82,6 @@ else {
 const setupExe = join(ROOT, 'release-build', 'V-Bill-Windows-Setup.exe');
 if (existsSync(setupExe)) check('Windows Setup exe looks right (20-60 MB)', statSync(setupExe).size > 2e7 && statSync(setupExe).size < 6e7, `It is ${(statSync(setupExe).size / 1e6).toFixed(1)} MB.`);
 else console.log('  - Windows Setup not built (npm run release:exe after release:zip); installed copies update from it once it is on a release.');
-
-console.log('\nDocs ZIP');
-const docsZip = join(ROOT, 'release-build', `docs-v${version}.zip`);
-if (!existsSync(docsZip)) bad('docs ZIP exists', 'Run npm run docs:zip, then upload it to the docs host.');
-else {
-  const e = zipEntries(docsZip) || [];
-  check('every path uses "/" (ERR-061: links 404 on the host)', e.length > 0 && !e.some((x) => x.name.includes('\\')), 'Rebuild with npm run docs:zip.');
-  check('index.html and support.html are inside free-gst-software-documentation/', ['index.html', 'support.html'].every((f) => e.some((x) => x.name === `free-gst-software-documentation/${f}`)), 'The folder layout is wrong.');
-}
 
 console.log('\nScripts that users run');
 const tdir = join(ROOT, 'release-templates', '_system-scripts');

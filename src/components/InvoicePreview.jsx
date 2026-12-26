@@ -403,7 +403,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
       <div style={{ background: accent, padding: '1.5rem 2rem', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
           {showLogo && profile?.logo && (
-            <img src={profile.logo} alt="Logo" style={{ maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.5rem', display: 'block', filter: 'brightness(0) invert(1)' }} />
+            <img src={profile.logo} alt="Logo" style={{ maxHeight: `${profile.logoHeight || 48}px`, maxWidth: '180px', objectFit: 'contain', marginBottom: '0.5rem', display: 'block' }} />
           )}
           <h1 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, letterSpacing: '0.08em' }}>{customTitle}</h1>
           {invoiceType === 'proforma' && (
@@ -835,7 +835,7 @@ const InvoicePreview = React.forwardRef(({ profile: profileProp, client, details
                and the .paper-thermal-custom CSS handles that via
                max-width. */
             <img src={profile.logo} alt="" className="thermal-logo"
-              style={{ maxHeight: 45, marginBottom: 4, filter: contrastFilter }} />
+              style={{ maxHeight: 45, marginBottom: 4 }} />
           )}
           <div style={{ fontWeight: strongWeight, fontSize: '1.15em', letterSpacing: '0.02em' }}>
             {(headerCaps || allCaps) ? (profile?.businessName || '').toUpperCase() : (profile?.businessName || '')}

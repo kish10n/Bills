@@ -16,7 +16,7 @@
  *
  * Pure: no React, no storage, so the server checks with the same rules.
  */
-import { isCalendarDate as isIsoDate } from '../utils.js';
+import { isCalendarDate as isIsoDate, listOf } from '../utils.js';
 import { purchaseTotals } from './purchaseOrders.js';
 
 export const PURCHASE_PAYMENT_MODES = [
@@ -37,14 +37,16 @@ export const hasPurchasePayments = (p) => paymentsOf(p).length > 0;
 
 // The bill total, as the purchase list works it out.
 export function purchaseTotal(p) {
-  if (Array.isArray(p?.items) && p.items.length) return r2(purchaseTotals(p.items, !!p.applyRoundOff).finalTotal);
+  const items = listOf(p?.items);
+  if (items.length) return r2(purchaseTotals(items, !!p.applyRoundOff).finalTotal);
   return r2(p?.totalAmount);
 }
 // v1.10.86 - reverse charge: you pay the bill's GST (and cess) to the
 // government yourself, so it is not owed to the supplier. 0 on other bills.
 export function purchaseRcmTax(p) {
   if (!p?.reverseCharge) return 0;
-  if (Array.isArray(p.items) && p.items.length) { const t = purchaseTotals(p.items); return r2(t.tax + t.cess); }
+  const items = listOf(p.items);
+  if (items.length) { const t = purchaseTotals(items); return r2(t.tax + t.cess); }
   return r2((Number(p.totalTax) || 0) + (Number(p.totalCess) || 0));
 }
 // What the supplier is to be paid: the total less TDS you keep back

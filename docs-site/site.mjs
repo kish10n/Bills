@@ -3,11 +3,11 @@
 
 export const SITE = {
   name: 'V-Bill',
-  // The folder is also the web address, so it carries the words people search.
+  // Build output folder and the folder inside the release docs ZIP.
   folder: 'free-gst-software-documentation',
-  // Where the folder is published. Used for canonical links, the sitemap,
-  // social previews and llms.txt, which all need full addresses.
-  url: 'https://dicecodes.com/free-gst-software-documentation/',
+  // Where the site is published (GitHub Pages). Used for canonical links, the
+  // sitemap, social previews and llms.txt, which all need full addresses.
+  url: 'https://kish10n.github.io/Bills/',
   publisher: { name: 'Codegravy Infotech', url: 'https://github.com/kish10n/Bills' },
   version: '2.1.0',
   repo: 'https://github.com/kish10n/Bills',

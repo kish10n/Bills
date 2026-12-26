@@ -511,7 +511,7 @@ export default function PrintSettings() {
               ['high', 'Dark (recommended for older printers)'],
               ['ultra', 'Extra-dark (max)'],
             ]}
-            hint="Applies grayscale + contrast filter to logo / QR so faded prints come out darker." />
+            hint="Applies grayscale + contrast filter to the QR code so faded prints come out darker." />
           <ToggleRow label="Force ALL CAPS in header" value={settings.headerCaps} onChange={v => set({ headerCaps: v })}
             hint="Business name always uppercase (independent of ALL CAPS mode)." />
         </SettingGroup>

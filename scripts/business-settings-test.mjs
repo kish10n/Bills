@@ -120,5 +120,7 @@ test('Line Items: what shows under the lines follows the business type', () => {
   assert.equal(show('delivery', { typeId: 'wholesale', services: true }), false, 'a services invoice');
   const used = usedLineExtras([{ payments: [{ note: 'Received with the invoice' }], data: { items: [{ isCharge: true }] } }, {}]);
   assert.deepEqual(used, ['delivery', 'receivedNow']);
+  assert.deepEqual(usedLineExtras([{ payments: 'cash', data: { items: 'nope' } }]), [], 'wrong-shape payments and items: nothing used, no crash');
+  assert.deepEqual(usedLineExtras([{ payments: [null], data: { items: [null] } }]), [], 'null payment and item entries skipped');
   assert.equal(show('receivedNow', { typeId: 'freelancer', used }), true, 'used before: stays');
 });

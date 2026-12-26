@@ -17,7 +17,7 @@
 //
 // Pure: no React, no storage. Tested by scripts/bank-match-test.mjs.
 import { toIsoDate } from './bulkCsv.js';
-import { amountDue, paymentStatusFor, isCancelledBill, SALES_INVOICE_TYPES } from '../utils.js';
+import { amountDue, paymentStatusFor, isCancelledBill, SALES_INVOICE_TYPES, listOf } from '../utils.js';
 import { purchaseStatus, purchasePaymentDue, withPurchasePayments } from './purchasePayments.js';
 import { expenseStatus } from './expensePayment.js';
 import { billCurrency } from './partyOutstanding.js';
@@ -91,7 +91,7 @@ export function bookEntries({ bills = [], purchases = [], expenses = [] } = {}) 
   for (const b of bills) {
     if (!b?.id || isCancelledBill(b) || !SALES_INVOICE_TYPES.includes(b.invoiceType || 'tax-invoice') || !inRupees(billCurrency(b))) continue;
     const base = { side: 'credit', kind: 'invoice', id: b.id, number: b.invoiceNumber || '', party: b.clientName || b.data?.client?.name || '' };
-    const payments = Array.isArray(b.payments) ? b.payments : [];
+    const payments = listOf(b.payments);
     payments.forEach((p) => {
       if (!(Number(p?.amount) > 0) || isCash(p.mode)) return;
       const paymentId = paymentKeyOf(p);
@@ -103,7 +103,7 @@ export function bookEntries({ bills = [], purchases = [], expenses = [] } = {}) 
   for (const p of purchases) {
     if (!p?.id) continue;
     const base = { side: 'debit', kind: 'purchase', id: p.id, number: p.invoiceNumber || '', party: p.supplierName || '' };
-    (Array.isArray(p.payments) ? p.payments : []).forEach((x) => {
+    listOf(p.payments).forEach((x) => {
       if (!(Number(x?.amount) > 0) || isCash(x.mode)) return;
       const paymentId = paymentKeyOf(x);
       out.push({ ...base, key: `purchase:${p.id}:${paymentId}`, paymentId, record: false, amount: r2(x.amount), date: x.date || p.date || '' });
@@ -221,13 +221,13 @@ export const newInvoicePaymentId = () => `pay_${Date.now().toString(36)}${Math.r
 
 // An invoice with one more payment, as Record Payment on the Dashboard saves it.
 export function invoiceWithPayment(bill, payment) {
-  const payments = [...(bill.payments || []), payment];
+  const payments = [...listOf(bill.payments), payment];
   const paid = r2(payments.reduce((s, p) => s + (Number(p.amount) || 0), 0));
   return { ...bill, payments, paidAmount: paid, status: paymentStatusFor(bill, paid) };
 }
 // ... and with that payment taken back (Undo).
 export function invoiceWithoutPayment(bill, paymentId) {
-  const payments = (bill.payments || []).filter((p) => p.id !== paymentId);
+  const payments = listOf(bill.payments).filter((p) => p.id !== paymentId);
   const paid = r2(payments.reduce((s, p) => s + (Number(p.amount) || 0), 0));
   return { ...bill, payments, paidAmount: paid, status: isCancelledBill(bill) ? 'cancelled' : paymentStatusFor(bill, paid) };
 }
@@ -239,7 +239,7 @@ export const purchaseWithPayments = (p, payments) => Object.fromEntries(
 
 // Kept on the match, so Undo can put the invoice or bill back as it was.
 export const payStateOf = (doc) => ({
-  count: (doc.payments || []).length,
+  count: listOf(doc.payments).length,
   fields: Object.fromEntries(['status', 'paymentStatus', 'paidAmount'].filter((k) => k in doc).map((k) => [k, doc[k]])),
 });
 
@@ -247,7 +247,7 @@ export const payStateOf = (doc) => ({
 // other payment was added or deleted since, it gets back the status it had
 // (an old bill marked Partly paid by hand stays so).
 export function withoutBankPayment(kind, doc, paymentId, before) {
-  const payments = (doc.payments || []).filter((x) => x.id !== paymentId);
+  const payments = listOf(doc.payments).filter((x) => x.id !== paymentId);
   const next = kind === 'invoice' ? invoiceWithoutPayment(doc, paymentId) : purchaseWithPayments(doc, payments);
   const asBefore = before?.fields && payments.length === before.count && !isCancelledBill(doc);
   return asBefore ? { ...next, ...before.fields } : next;
@@ -286,7 +286,7 @@ export const isReceiptsPayment = (receipt) => (p) => (!!receipt?.id && (p?.id ==
 // already has is replaced (keeping its other fields, such as its bank line,
 // and when it was first recorded), else it is added.
 export function withReceiptPayment(payments, receipt, entry) {
-  const list = Array.isArray(payments) ? payments : [];
+  const list = listOf(payments);
   const idx = list.findIndex(isReceiptsPayment(receipt));
   if (idx < 0) return [...list, entry];
   return list.map((p, i) => (i === idx ? { ...p, ...entry, recordedAt: p.recordedAt || entry.recordedAt } : p));

@@ -135,6 +135,15 @@ console.log('\n[#238] Supplier opening balance');
   eq(lines[0].type === 'out' && lines[0].amount === 2000, true, 'money out, 2000');
 }
 
+console.log('\n[data-consistency] Damaged payment rows');
+{
+  const withNull = [{ ...bills[0], payments: [null, { id: 'p1', amount: 1180, date: '2026-04-10', mode: 'upi' }] }];
+  const st = supplierStatement(withNull, [], 'Codegravy Infotech Supplies');
+  eq(st.rows.map((r) => r.kind).join(','), 'bill,payment', 'a null payment entry is skipped, the real payment kept');
+  const notList = supplierStatement([{ ...bills[0], payments: 'cash' }], [], 'Codegravy Infotech Supplies');
+  eq(notList.closing, 1180, 'a non-array payments field reads as no payments');
+}
+
 console.log('\n────────────────────────────────────────');
 console.log(`Passed: ${passed}   Failed: ${failed}`);
 if (failed) process.exit(1);

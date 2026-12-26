@@ -27,7 +27,6 @@ unticked.**
 
 ```
 npm run release:zip      # lint (0 errors) + unit tests + build + ZIP + fresh install + smoke suite
-npm run docs:zip         # the docs site, zipped with "/" paths (never Compress-Archive, ERR-061)
 npm run release:check    # everything below marked [auto]
 ```
 
@@ -41,7 +40,6 @@ GitHub Actions (`.github/workflows/ci.yml`) runs lint, unit tests, build, and th
 - [auto] **every `.command` and `.sh` executable inside the ZIP** (ERR-062: Macs refused to open the launcher, #120)
 - [auto] ensure-node.ps1 and check-node.sh are shipped (#109)
 - [auto] `_system/node_modules/express` is inside the ZIP: the packages ship with the app and no user's PC runs npm (v1.10.83)
-- [auto] the docs ZIP: `/` paths, index.html and support.html in the right folder (ERR-061)
 - [auto] every `.ps1` and READ ME FIRST.txt is plain ASCII (ERR-001); every `.sh` / `.command` uses LF (ERR-014)
 - [auto] on `main`, everything committed
 - [auto] the version is newer than the latest release, and `main` on GitHub still says the last release (ERR-057: users were offered a version that did not exist)
@@ -91,7 +89,7 @@ npm run test:upgrade
 - [ ] Swap the v1.10.44 asset to the new ZIP.
 - [ ] `npm run release:winget` and `winget validate --manifest ...`, then (with the maintainer's go-ahead) the winget-pkgs pull request: see packaging/winget/README.md.
 - [ ] Wait for the **Windows Setup** workflow to finish, then `gh api repos/kish10n/Bills/releases/latest` shows the new tag, `V-Bill.zip` and `V-Bill-Windows-Setup.exe`; the README download link returns 200.
-- [ ] Upload the docs ZIP to the docs host, extract it, and **open the live docs** and click three links (it must say the new version).
+- [ ] The **Docs site** workflow finished, then **open https://kish10n.github.io/Bills/** and click three links (it must say the new version).
 
 ## 7. After
 

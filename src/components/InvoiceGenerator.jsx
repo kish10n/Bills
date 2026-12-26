@@ -28,6 +28,7 @@ import { isExportOrSez, lutCoversDate, normaliseLutArn, fyOf } from '../utils/lu
 import { PURPOSE_CODE_OPTIONS } from '../utils/purposeCodes';
 import { baseCurrencyOf, currencyForClient, isForeignClient, currencyCountryMismatch } from '../utils/fx';
 import { costOfGoodsSold } from '../utils/products';
+import { findLiveBusinessProfile } from '../utils/billProfile';
 import InvoiceCurrency from './InvoiceCurrency';
 import PrintPreviewModal from './PrintPreviewModal';
 import { ensureToken, findOrCreateFolder, uploadPDF } from '../services/googleDrive';
@@ -911,6 +912,10 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   const [allProfiles, setAllProfiles] = useState([]);
   const [activeProfile, setActiveProfile] = useState(profileProp);
   const profile = activeProfile || profileProp;
+  const savedBillProfile = editingBill?.data?.profile;
+  const printProfile = savedBillProfile
+    ? (findLiveBusinessProfile(savedBillProfile, allProfiles, profile) || savedBillProfile)
+    : profile;
   // v1.10.86 - a brand-new invoice (not a draft, an edit or a copy) starts
   // from Settings -> "New invoice starts with" (utils/invoiceStart.js). The
   // browser copy of the defaults is read here; the server copy, a moment
@@ -1915,11 +1920,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // back to the snapshot if that profile was deleted.
   useEffect(() => {
     if (!editingBill?.data?.profile || allProfiles.length === 0) return;
-    const snap = editingBill.data.profile;
-    const liveMatch = allProfiles.find(p =>
-      (p.id && snap.id && p.id === snap.id) ||
-      (p.businessName && p.businessName === snap.businessName)
-    );
+    const liveMatch = findLiveBusinessProfile(editingBill.data.profile, allProfiles, activeProfile);
     if (liveMatch && liveMatch !== activeProfile) setActiveProfile(liveMatch);
   }, [editingBill, allProfiles, activeProfile]);
 
@@ -4067,11 +4068,11 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
       const finalPages = pdf.getNumberOfPages();
       for (let p = 2; p <= finalPages; p++) {
         pdf.setPage(p);
-        if (ps.pageHeaderEnabled && profile?.businessName) {
+        if (ps.pageHeaderEnabled && printProfile?.businessName) {
           pdf.setFont('helvetica', 'bold');
           pdf.setFontSize(9);
           pdf.setTextColor(80);
-          pdf.text(profile.businessName, 8, 6);
+          pdf.text(printProfile.businessName, 8, 6);
           pdf.setDrawColor(200); pdf.setLineWidth(0.2);
           pdf.line(8, 8, pdfWidth - 8, 8);
           pdf.setTextColor(0);
@@ -4551,8 +4552,8 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         // v1.10.87 (#226, review) - total due with their other unpaid invoices and
         // the opening balance still owed, as the Invoices list and Clients page count it.
         const receiptsNow = savedClientNow ? await getAllReceipts().catch(() => []) : [];
-        const opening = savedClientNow ? openingDue(savedClientNow, allBillsForCredit, receiptsNow || [], profile).due : 0;
-        return { blob: pdf.output('blob'), fileName: `${typeConfig.prefix}_${savedNumber.replace(/\//g, '-')}.pdf`, message: invoiceShareMessage(bill, profile, clientTotalDue(bill, allBillsForCredit, profile, opening).earlier) };
+        const opening = savedClientNow ? openingDue(savedClientNow, allBillsForCredit, receiptsNow || [], printProfile).due : 0;
+        return { blob: pdf.output('blob'), fileName: `${typeConfig.prefix}_${savedNumber.replace(/\//g, '-')}.pdf`, message: invoiceShareMessage(bill, printProfile, clientTotalDue(bill, allBillsForCredit, printProfile, opening).earlier) };
       } finally { setSaving(false); }
     } });
   };
@@ -4879,7 +4880,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
   // What the settings window previews: this invoice, or sample items while it has none.
   const settingsSample = !!settingsTab && !items.some((i) => String(i.name || '').trim());
   const settingsPreview = settingsTab ? (() => {
-    const shown = { profile, client, details, items: billItems, totals, invoiceType, customTerms, customNotes, extraSections, options: invoiceOptions, einvoice, madeAt, payments: printedPayments };
+    const shown = { profile: printProfile, client, details, items: billItems, totals, invoiceType, customTerms, customNotes, extraSections, options: invoiceOptions, einvoice, madeAt, payments: printedPayments };
     if (!settingsSample) return shown;
     const lines = sampleLines(items[0]?.taxPercent ?? 18);
     const buyer = client.name ? client : { ...client, ...sampleBuyer(profile?.state) };
@@ -6171,7 +6172,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
               transform: `scale(${previewZoom / 100})`,
               transformOrigin: 'top left',
             }}>
-              <InvoicePreview ref={printRef} profile={profile} client={client} details={details}
+              <InvoicePreview ref={printRef} profile={printProfile} client={client} details={details}
                 items={billItems} totals={totals} invoiceType={invoiceType} customTerms={customTerms}
                 customNotes={customNotes} extraSections={extraSections} options={invoiceOptions}
                 cancelled={editingBill?.status === 'cancelled'} einvoice={einvoice} madeAt={madeAt} payments={printedPayments} />
@@ -6642,7 +6643,7 @@ export default function InvoiceGenerator({ onBack, onNew, profile: profileProp, 
         onDownloadPdf={generatePDF}
         cancelled={editingBill?.status === 'cancelled'}
         einvoice={einvoice}
-        profile={profile}
+        profile={printProfile}
         client={client}
         details={details}
         items={billItems}

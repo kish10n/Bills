@@ -121,6 +121,24 @@ test('a supplier opening balance (#238) and what was paid against it', () => {
   assert.equal(amounts(sheet('2026-11-01', recs).liabilities)['What you owe suppliers'], 1000, 'before the payment');
 });
 
+test('damaged payments and items do not break the sheet', () => {
+  const recs = {
+    products: [], purchases: [
+      { id: 'PBX', invoiceNumber: 'P-X', supplierName: 'Gupta', date: '2026-11-02', totalAmount: 100, totalTax: 0, payments: 'cash' },
+    ],
+    expenses: [], receipts: [], cashEntries: [], transfers: [], bills: [
+      { id: 'INV-X', invoiceNumber: 'INV-X', invoiceType: 'tax-invoice', invoiceDate: '2026-11-10', clientName: 'Mehta', totalAmount: 200, totalTaxAmount: 0, status: 'unpaid', payments: [null], data: { items: [null], totals: {} } },
+    ],
+    suppliers: [
+      { id: 'SUP-X', name: 'Gupta', openingBalance: 500, openingBalanceDate: '2026-11-01', openingBalanceType: 'payable',
+        openingPayments: [null, { id: 'op-x', amount: 100, date: '2026-11-05', mode: 'cash' }] },
+    ],
+  };
+  const bs = sheet('2026-11-30', recs);
+  assert.equal(amounts(bs.assets)['What clients owe you'], 200);
+  assert.equal(amounts(bs.liabilities)['What you owe suppliers'], 100 + 400);
+});
+
 test('client opening balances (#214): what is left of them, and advances owed back', () => {
   const recs = {
     products: [], purchases: [], expenses: [], cashEntries: [], transfers: [], bills: [], suppliers: [],

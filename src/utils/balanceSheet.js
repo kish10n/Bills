@@ -32,7 +32,7 @@
  *
  * Pure: no React, no storage (tested in scripts/balance-sheet-test.mjs).
  */
-import { salesSign, amountDue, belongsToProfile } from '../utils.js';
+import { salesSign, amountDue, belongsToProfile, listOf } from '../utils.js';
 import { prepare, netSale } from './overview.js';
 import { costOfGoodsSold, closingStock, stockValueOf } from './products.js';
 import { purchaseTotals } from './purchaseOrders.js';
@@ -61,7 +61,8 @@ export function stockValueOn({ products = [], bills = [], purchases = [], produc
 
 // GST (and cess) on a purchase bill.
 const purchaseGst = (p) => {
-  if (Array.isArray(p.items) && p.items.length) { const t = purchaseTotals(p.items); return r2(t.tax + t.cess); }
+  const items = listOf(p.items);
+  if (items.length) { const t = purchaseTotals(items); return r2(t.tax + t.cess); }
   return r2((Number(p.totalTax) || 0) + (Number(p.totalCess) || 0));
 };
 
@@ -72,7 +73,7 @@ function clientSide(sales, upTo) {
   const out = { owedToYou: 0, owedBack: 0, clientTds: 0, tcs: 0, gst: 0, netSales: 0 };
   for (const b of sales) {
     const sign = salesSign(b);
-    const pays = b.payments || [];
+    const pays = listOf(b.payments);
     const paid = pays.filter((p) => upTo(p.date || b.invoiceDate)).reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const settled = !pays.length && b.status === 'paid';
     const bal = settled ? 0 : sign > 0 ? amountDue(b) - paid : paid - amountDue(b);
@@ -92,7 +93,7 @@ function supplierSide(purchases, debitNotes, upTo) {
   const out = { owed: 0, refunds: 0, tds: 0, itc: 0, rcm: 0, returnsItc: 0 };
   const notes = debitNotes.filter((dn) => isActiveDebitNote(dn) && upTo(dn.date));
   for (const p of purchases) {
-    const pays = Array.isArray(p.payments) ? p.payments : [];
+    const pays = listOf(p.payments);
     const owed = purchaseOwed(p);
     const paid = pays.filter((x) => upTo(x.date || p.date)).reduce((s, x) => s + (Number(x.amount) || 0), 0);
     const returned = notes.filter((dn) => dn.purchaseId === p.id).reduce((s, dn) => s + dnValueOnBill(p, dn), 0);
@@ -131,7 +132,7 @@ function supplierOpenings(suppliers, upTo) {
   for (const s of suppliers) {
     const opening = supplierOpeningOf(s);
     if (!opening || !upTo(s.openingBalanceDate)) continue;
-    const paid = (Array.isArray(s.openingPayments) ? s.openingPayments : []).filter((x) => upTo(x.date)).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+    const paid = listOf(s.openingPayments).filter((x) => upTo(x.date)).reduce((t, x) => t + (Number(x.amount) || 0), 0);
     const bal = opening - paid;
     if (bal > 0) out.owed += bal; else out.refunds -= bal;
     out.opening += opening;

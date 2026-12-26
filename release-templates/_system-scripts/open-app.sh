@@ -27,7 +27,7 @@ read_port() {
 read_port
 
 problem() {
-  msg="V-Bill could not start: $1 To repair it, run the install line again (https://github.com/kish10n/Bills/install.html)."
+  msg="V-Bill could not start: $1 To repair it, run the install line again (https://kish10n.github.io/Bills/install.html)."
   if [ "$(uname -s)" = Darwin ] && [ -z "${VBILL_TEST:-}" ]; then
     osascript -e "display alert \"V-Bill\" message \"$msg\"" >/dev/null 2>&1
   fi

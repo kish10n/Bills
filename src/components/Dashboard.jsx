@@ -4,7 +4,7 @@ import HelpButton from './HelpButton';
 import AccountPicker from './AccountPicker';
 import CurrencyIcon from './CurrencyIcon';
 import { getAllBills, saveBill, saveBillsBatch, getAllProducts, getProfile, getAllClients, getStockAlertSettings, saveReceipt, deleteReceipt, getAllReceipts, reserveReceiptNo, markSavedPdfCancelled, getEnabledModules, trashBill, getTrashedBills, restoreBillFromTrash, purgeTrashedBill, setBillDispatchStatus } from '../store';
-import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey } from '../utils';
+import { formatCurrency, parseLocalDate, INVOICE_TYPES, getFYOptions, numberToWords, belongsToProfile, salesSign, isCancelledBill, markPaidPatch, markUnpaidPatch, stockEffect, SALES_INVOICE_TYPES, localToday, amountDue, paymentStatusFor, isModuleEnabled, TDS_SECTIONS, tdsSectionsFor, findLowStock, trackedStock, billMatchesSearch, clientKey, listOf } from '../utils';
 import { billInInr, billCurrency as fxBillCurrency, baseCurrencyOf } from '../utils/fx';
 import { withClientTds, tdsEntryAllowed } from '../utils/tdsTcs';
 import { prepareEInvoices, parseIrpResponse, matchIrnEntries, downloadJson, einvoiceFileName } from '../utils/einvoice';
@@ -12,6 +12,7 @@ import { EInvoiceReport } from './EInvoiceModal';
 import { downloadBlob, invoiceShareMessage, sendPdfOnWhatsApp, sendTextOnWhatsApp } from '../utils/share';
 // v1.10.86 - the single-invoice PDF moved to utils/billPdf.js (Clients uses it too).
 import { addCanvasAsA4Pages, safeBreaks, billPdfBlob, billPdfName } from '../utils/billPdf';
+import { applyLiveBusinessHeader } from '../utils/billProfile';
 import PageHeader, { BarButton } from './PageHeader';
 import ActionsMenu from './ActionsMenu';
 import BulkCsvImport from './BulkCsvImport';
@@ -28,7 +29,7 @@ import { isSalesOrder, orderSummary, dispatchDraft, SO_STATUS_LABELS, salesOrder
 import { DISPATCH_STATUSES, DISPATCH_STATUS_LABEL, DISPATCH_STATUS_COLORS, dispatchStatusOf, isDispatchDoc } from '../utils/dispatchStatus';
 import { isStockShortError } from '../utils/invoiceGuard';
 import { periodRange, inPeriod } from '../utils/period';
-import { openingOf, openingDue, clientTotalDue, remindersByClient } from '../utils/clientLedger';
+import { openingOf, openingDue, clientTotalDue, remindersByClient, balanceLeft } from '../utils/clientLedger';
 import { paymentReceiptNo, withNextReceiptNo } from '../utils/bankMatch';
 import { askPaidMode, PAID_MODES, lastPaidMode, rememberPaidMode } from './askPaidMode';
 // v1.10.88 - the receipt window (also on Receipts), Remind All by client.
@@ -87,8 +88,6 @@ const PAYMENT_MODES = [
   ['cheque', 'Cheque'], ['card', 'Card'], ['other', 'Other'],
 ];
 const paymentModeName = (mode) => (PAYMENT_MODES.find(([v]) => v === mode) || [])[1] || mode;
-// What marking an invoice Paid would record (as markPaidPatch works it out).
-const balanceLeft = (bill) => amountDue(bill) - (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
 
 // v1.10.85 - the period the cards show, kept in this browser.
 const CARD_PERIOD_KEY = 'gst_dashboardPeriod';
@@ -538,7 +537,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           const rcpts = (receiptsByBillKey.get(bill.id) || receiptsByBillKey.get(bill.invoiceNumber) || [])
             .filter(r => belongsToProfile(bill, { gstin: r.ownerGstin, businessName: r.ownerName }));
           if (!rcpts.length) continue;
-          const currentPayments = Array.isArray(bill.payments) ? bill.payments : [];
+          const currentPayments = listOf(bill.payments);
           const missing = rcpts.filter(r => {
             // Match by receiptNo (post-v1.10.10 payments store the receipt no),
             // OR by amount+date signature for pre-v1.10.10 payments.
@@ -676,7 +675,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // took. The server applies the stock change with the bill save itself.
   const planStock = (b, newStatus) => {
     if (!b.data) return b;
-    const next = stockEffect(b.data.items, b.invoiceType || b.data.invoiceType, newStatus);
+    const next = stockEffect(listOf(b.data?.items), b.invoiceType || b.data.invoiceType, newStatus);
     return { ...b, data: { ...b.data, stockApplied: next } };
   };
   // Saves each planned bill with its new status and the stock it moves,
@@ -809,7 +808,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       return;
     }
     // A payment taken back also leaves the Receipts page.
-    for (const p of (bill.payments || []).filter((x) => !(updated.payments || []).includes(x))) {
+    for (const p of listOf(bill.payments).filter((x) => !(updated.payments || []).includes(x))) {
       if (p.id) deleteReceipt(p.id).catch(() => {});
     }
     if (isCancelledBill(bill) !== (updated.status === 'cancelled')) syncSavedPdfs([bill], updated.status === 'cancelled');
@@ -851,7 +850,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       cancelLabel: 'No',
     });
     if (!ok) return undefined;
-    const paid = (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const paid = listOf(bill.payments).reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const next = !SALES_INVOICE_TYPES.includes(bill.invoiceType || 'tax-invoice') ? 'unpaid' : paymentStatusFor(bill, paid);
     return changeStatus(bill, next);
   };
@@ -922,7 +921,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       // v1.10.88 (#245) - the bank account it went into, when one was chosen.
       ...(paymentInput.accountId ? { accountId: paymentInput.accountId } : {}),
     }, () => reserveReceiptNo(bill.data?.profile || profile));
-    const payments = [...(bill.payments || []), paymentEntry];
+    const payments = [...listOf(bill.payments), paymentEntry];
     const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const updatedBill = {
       ...bill, payments, paidAmount: totalPaid,
@@ -970,9 +969,8 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
 
   // v1.10.9 — Reprint / view an existing payment's receipt.
   const openReceiptFor = (bill, payment) => {
-    const totalPaid = (bill.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
     // v1.10.22 — signed remaining; see setReceiptTarget above for context.
-    setReceiptTarget({ bill, payment, remaining: amountDue(bill) - totalPaid });
+    setReceiptTarget({ bill, payment, remaining: balanceLeft(bill) });
   };
 
   // v1.10.10 — Delete/Edit a specific payment BY INDEX.
@@ -1003,15 +1001,15 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   };
 
   const deletePaymentAt = async (bill, idx) => {
-    if (partOfSplitReceipt((bill.payments || [])[idx])) return;
+    if (partOfSplitReceipt(listOf(bill.payments)[idx])) return;
     if (!await confirmAction({
       title: 'Delete this payment?',
       message: 'The invoice will revert to unpaid/partial if the sum drops below the total.',
       confirmLabel: 'Delete payment',
       tone: 'danger',
     })) return;
-    const target = (bill.payments || [])[idx];
-    const payments = (bill.payments || []).filter((_, i) => i !== idx);
+    const target = listOf(bill.payments)[idx];
+    const payments = listOf(bill.payments).filter((_, i) => i !== idx);
     const totalPaid = payments.reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const updated = { ...bill, payments, paidAmount: totalPaid, status: paymentStatusFor(bill, totalPaid) };
     // v1.10.10 — Also remove the linked Receipt record so the Receipts
@@ -1041,7 +1039,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   // and note together — with the same "cannot exceed outstanding"
   // guard that recordPayment already enforces.
   const editPaymentAt = (bill, idx) => {
-    const target = (bill.payments || [])[idx];
+    const target = listOf(bill.payments)[idx];
     if (!target || partOfSplitReceipt(target)) return;
     setEditPaymentModal({
       bill, idx,
@@ -1062,7 +1060,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       toast('Enter a positive amount', 'warning'); return;
     }
     // Check the new total doesn't exceed the invoice unless user confirms.
-    const others = (bill.payments || []).filter((_, i) => i !== idx);
+    const others = listOf(bill.payments).filter((_, i) => i !== idx);
     const othersSum = others.reduce((s, p) => s + (Number(p.amount) || 0), 0);
     const newTotal = othersSum + newAmount;
     const billTotal = Number(bill.totalAmount) || 0;
@@ -1075,12 +1073,12 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       });
       if (!ok) return;
     }
-    const target = (bill.payments || [])[idx];
+    const target = listOf(bill.payments)[idx];
     // v1.10.86 (#202) - an older payment with no id keeps the receipt it
     // already has, so the edit updates that receipt instead of leaving it
     // behind and making a second one.
     const withId = (await receiptIdOf(bill, target)) || ('pay_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
-    const payments = (bill.payments || []).map((p, i) => i === idx
+    const payments = listOf(bill.payments).map((p, i) => i === idx
       // Edited by you, so no longer the automatic "Marked paid" payment (auto is dropped).
       ? { ...p, id: withId, amount: newAmount, date: form.date, mode: form.mode, note: form.note, auto: false }
       : p);
@@ -1192,7 +1190,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
       if (newStatus === 'unpaid') {
         for (const b of done) {
           const kept = markUnpaidPatch(b).payments;
-          for (const pay of (b.payments || []).filter((x) => !kept.includes(x))) if (pay.id) deleteReceipt(pay.id).catch(() => {});
+          for (const pay of listOf(b.payments).filter((x) => !kept.includes(x))) if (pay.id) deleteReceipt(pay.id).catch(() => {});
         }
       }
       if (failed > 0) {
@@ -1434,19 +1432,20 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
             const base = String(bill.invoiceNumber || `invoice-${i + 1}`).replace(/[\\/:*?"<>|]+/g, '-');
             let name = `${base}.pdf`;
             for (let n = 2; files[name]; n++) name = `${base} (${n}).pdf`;
-            files[name] = new Uint8Array(await (await billPdfBlob(bill)).arrayBuffer());
+            files[name] = new Uint8Array(await (await billPdfBlob(bill, profile)).arrayBuffer());
             ok++;
           } catch { /* skip broken bill silently */ }
           continue;
         }
         await new Promise((resolve) => {
           root.render(createElement(InvoicePreviewMod.default, {
-            profile: data.profile, client: data.client, details: data.details, items: data.items,
+            profile: applyLiveBusinessHeader(data.profile, profile),
+            client: data.client, details: data.details, items: listOf(data.items),
             totals: data.totals, invoiceType: data.invoiceType, customTerms: data.customTerms,
             customNotes: data.customNotes, extraSections: data.extraSections, options: data.invoiceOptions,
             cancelled: bill.status === 'cancelled', einvoice: bill.einvoice,
         // v1.10.87 (review) - the Date & time line (#230) prints here too.
-        madeAt: bill.createdAt || null, payments: bill.payments,
+        madeAt: bill.createdAt || null, payments: listOf(bill.payments),
           }));
           requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 100)));
         });
@@ -1532,7 +1531,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
     return sendPdfOnWhatsApp({
       phone, toast,
       confirmSend: () => confirmAction({ title: 'Send on WhatsApp', message: `Send ${bill.invoiceNumber} to ${phone}?`, confirmLabel: 'Send' }),
-      prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: buildShareMessage(bill) }),
+      prepare: async () => ({ blob: await billPdfBlob(bill, profile), fileName: billPdfName(bill), message: buildShareMessage(bill) }),
     });
   };
 
@@ -1540,7 +1539,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
   const downloadBill = async (bill) => {
     setBulkBusy(true);
     try {
-      downloadBlob(await billPdfBlob(bill), billPdfName(bill));
+      downloadBlob(await billPdfBlob(bill, profile), billPdfName(bill));
       toast(`${bill.invoiceNumber} downloaded`, 'success');
     } catch (err) {
       console.error('Invoice download failed:', err);
@@ -2259,7 +2258,7 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                               advance on a proforma) only to see the history it has.
                               v1.10.86 - View · Edit · Payment · More on every list; the
                               buttons that only some rows have go after Payment. */}
-                          {((tracksPayment && !readOnly) || (bill.payments || []).length > 0) && (
+                          {((tracksPayment && !readOnly) || listOf(bill.payments).length > 0) && (
                             <button className="icon-btn icon-btn-green" onClick={() => openPaymentModal(bill)}
                               title={tracksPayment && !readOnly ? 'Payment' : 'Payment history'} aria-label={`Payment for ${bill.invoiceNumber}`}><CurrencyIcon currency={bill.currency || bill.data?.invoiceOptions?.currency} /></button>
                           )}
@@ -2326,17 +2325,17 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
           onDownloadPdf={() => downloadBill(viewBill)}
           cancelled={isCancelledBill(viewBill)}
           einvoice={viewBill.einvoice}
-          profile={viewBill.data.profile}
+          profile={applyLiveBusinessHeader(viewBill.data.profile, profile)}
           client={viewBill.data.client || {}}
           details={viewBill.data.details || {}}
-          items={viewBill.data.items || []}
+          items={listOf(viewBill.data.items)}
           totals={viewBill.data.totals || {}}
           invoiceType={viewBill.invoiceType || viewBill.data.invoiceType || 'tax-invoice'}
           customTerms={viewBill.data.customTerms}
           customNotes={viewBill.data.customNotes}
           extraSections={viewBill.data.extraSections || []}
           invoiceOptions={viewBill.data.invoiceOptions || {}}
-          payments={viewBill.payments}
+          payments={listOf(viewBill.payments)}
         />
       )}
 
@@ -2463,14 +2462,14 @@ export default function Dashboard({ onNew, onEdit, onPrint, onDuplicate, onConve
                 </div>
               );
             })()}
-            {paymentModal.payments?.length > 0 && (
+            {listOf(paymentModal.payments).length > 0 && (
               <div style={{ marginTop: '1rem' }}>
                 <label className="form-label">Payment History <HelpButton title="Payment History" doc="dashboard#payment-history" size={14} /></label>
                 <div className="payment-history">
                   {/* v1.10.9 — each row now has View Receipt / Edit Note /
                       Delete actions. Prior code showed values only with no
                       way to reprint or fix a typo. */}
-                  {paymentModal.payments.map((p, i) => (
+                  {listOf(paymentModal.payments).map((p, i) => (
                     <div key={p.id || i} className="payment-row" style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
                       <span style={{ minWidth: 90 }}>{p.date ? new Date(p.date).toLocaleDateString('en-IN') : '—'}</span>
                       <span className="font-bold" style={{ minWidth: 100 }}>{formatCurrency(p.amount, paymentModal.currency)}</span>

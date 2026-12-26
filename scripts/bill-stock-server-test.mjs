@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import net from 'node:net';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { stockEffect } from '../src/utils.js';
@@ -253,6 +254,34 @@ test('bill stock is checked and written atomically with the bill', async (t) => 
     assert.equal(readProduct('pen').stock, 8, `${label} moved no stock`);
   }
 
+  // A negative or non-numeric quantity or rate is refused on bill and
+  // purchase writes: totals clamp negatives to ₹0 while stock moved the other
+  // way (docs/superpowers/specs/2026-12-26-data-consistency-design.md).
+  for (const [label, body] of [
+    ['negative data.items qty', bill('NEG-QTY-1', [item('pen', -2)])],
+    ['negative top-level items qty', { ...bill('NEG-QTY-2', [item('pen', 1)]), items: [item('pen', -2)] }],
+    ['negative rate', { ...bill('NEG-RATE-1', [item('pen', 1)]), data: { items: [{ ...item('pen', 1), rate: -5 }] } }],
+    ['non-numeric qty', { ...bill('NEG-QTY-3', [item('pen', 1)]), data: { items: [{ ...item('pen', 1), quantity: 'abc' }] } }],
+  ]) {
+    res = await call('POST', '/bills', body);
+    assert.equal(res.status, 400, `${label}: ${JSON.stringify(res.json)}`);
+    assert.equal(res.json.code, 'bad-request', label);
+    assert.equal(fs.existsSync(billFile(body.id)), false, `${label} wrote nothing`);
+    assert.equal(readProduct('pen').stock, 8, `${label} moved no stock`);
+  }
+  for (const [label, purchase] of [
+    ['negative qty', { id: 'PUR-NEG-1', supplierName: 'Vendor', date: '2026-12-17', items: [{ name: 'Pen', quantity: -1, rate: 100, taxPercent: 0 }] }],
+    ['negative rate', { id: 'PUR-NEG-2', supplierName: 'Vendor', date: '2026-12-17', items: [{ name: 'Pen', quantity: 1, rate: -100, taxPercent: 0 }] }],
+  ]) {
+    res = await call('POST', '/purchases', purchase);
+    assert.equal(res.status, 400, `${label}: ${JSON.stringify(res.json)}`);
+    assert.equal(res.json.code, 'bad-request', label);
+    assert.equal(fs.existsSync(path.join(books, 'data/purchases', `${purchase.id}.json`)), false, `${label} wrote nothing`);
+  }
+  res = await call('POST', '/purchases', { id: 'PUR-OK-1', supplierName: 'Vendor', date: '2026-12-17', items: [{ name: 'Pen', quantity: 2, rate: 100, taxPercent: 0 }] });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(fs.existsSync(path.join(books, 'data/purchases', 'PUR-OK-1.json')), true);
+
   // A duplicate invoice number without overwrite is refused with 409.
   res = await call('POST', '/bills', bill('SALE-1', [item('pen', 1)]));
   assert.equal(res.status, 409, JSON.stringify(res.json));
@@ -289,4 +318,95 @@ test('bill stock is checked and written atomically with the bill', async (t) => 
   const refusedBill = a.status === 200 ? 'LAST-B' : 'LAST-A';
   assert.equal(fs.existsSync(billFile(okBill)), true);
   assert.equal(fs.existsSync(billFile(refusedBill)), false);
+
+  // Two devices saving the same bill at once: last write wins whole
+  // (docs/superpowers/specs/2026-12-26-data-consistency-design.md; the
+  // version-check rejection lives there). The earlier device's payment and
+  // quantity are lost, never merged, and stock follows the winning save only.
+  await saveProduct({ id: 'conc', name: 'Concurrent Item', unit: 'Pcs', stock: 20 });
+  const concWithPay = bill('CONC-1', [item('conc', 2)], { payments: [{ id: 'pay-conc', amount: 100, date: '2026-12-17', mode: 'cash' }] });
+  const concNoPay = bill('CONC-1', [item('conc', 5)]);
+  const [c1, c2] = await Promise.all([
+    call('POST', '/bills?overwrite=1', concWithPay),
+    call('POST', '/bills?overwrite=1', concNoPay),
+  ]);
+  assert.deepEqual([c1.status, c2.status], [200, 200], JSON.stringify([c1.json, c2.json]));
+  assert.deepEqual(fs.readdirSync(path.join(books, 'data/bills')).filter((n) => n.startsWith('CONC-1')), ['CONC-1.json']);
+  const concFinal = (await call('GET', '/bills')).json.find((b) => b.id === 'CONC-1');
+  const wonQty = concFinal.data.items[0].quantity;
+  assert.ok(wonQty === 2 || wonQty === 5, `one whole save won (qty ${wonQty})`);
+  const concWinner = wonQty === 2 ? concWithPay : concNoPay;
+  assert.deepEqual(concFinal.data.items, concWinner.data.items, 'items are the winning save, not merged');
+  assert.deepEqual(concFinal.payments, concWinner.payments, 'payments are the winning save, not merged');
+  assert.deepEqual(concFinal.data.stockApplied, concWinner.data.stockApplied);
+  assert.equal(readProduct('conc').stock, 20 - wonQty, 'stock applied the winning save once');
+});
+
+test('a stored negative-quantity bill line moves no stock', async (t) => {
+  const root = path.resolve(fileURLToPath(import.meta.url), '..', '..');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vbill-neg-stored-'));
+  const app = path.join(temp, 'app');
+  const books = path.join(temp, 'books');
+  fs.mkdirSync(app);
+  fs.mkdirSync(path.join(books, 'data/bills'), { recursive: true });
+  fs.mkdirSync(path.join(books, 'data/products'), { recursive: true });
+  for (const file of ['server.js', 'package.json', 'src/utils.js',
+    ...fs.readdirSync(path.join(root, 'src/utils')).filter((n) => n.endsWith('.js')).map((n) => 'src/utils/' + n)]) {
+    fs.mkdirSync(path.dirname(path.join(app, file)), { recursive: true });
+    fs.copyFileSync(path.join(root, file), path.join(app, file));
+  }
+  fs.symlinkSync(path.join(root, 'node_modules'), path.join(app, 'node_modules'), 'junction');
+  const probe = net.createServer();
+  await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const port = probe.address().port;
+  await new Promise((resolve) => probe.close(resolve));
+  fs.writeFileSync(path.join(books, 'data/port.txt'), String(port));
+
+  // Seed a product at stock 10 and a bill saved before the negative-line fix:
+  // quantity -3, no stockApplied (as pre-v1.10.76 bills have none).
+  fs.writeFileSync(path.join(books, 'data/products/pen.json'), JSON.stringify({ id: 'pen', name: 'Blue Pen', unit: 'Pcs', stock: 10 }));
+  fs.writeFileSync(path.join(books, 'data/bills/NEG.json'), JSON.stringify({
+    id: 'NEG', invoiceNumber: 'NEG', invoiceType: 'tax-invoice', invoiceDate: '2026-12-17',
+    clientName: 'Test Client', status: 'unpaid', totalAmount: 0, payments: [],
+    data: { items: [{ productId: 'pen', name: 'Blue Pen', unit: 'Pcs', quantity: -3, rate: 100, taxPercent: 18 }], totals: { total: 0 } },
+  }));
+
+  const child = spawn(process.execPath, [path.join(app, 'server.js')], {
+    cwd: app, env: { ...process.env, VBILL_HOME: books, VBILL_DEVICE_ACCESS: '', VBILL_PHONE_ACCESS: '', VBILL_PIN: '' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let output = '';
+  child.stdout.on('data', (d) => { output += d; });
+  child.stderr.on('data', (d) => { output += d; });
+  t.after(async () => {
+    if (child.exitCode === null) {
+      const exited = new Promise((resolve) => child.once('exit', resolve));
+      child.kill();
+      await exited;
+    }
+    fs.rmSync(temp, { recursive: true, force: true });
+  });
+  let ready = false;
+  for (let i = 0; i < 200; i++) {
+    try { if ((await fetch(`http://127.0.0.1:${port}/api/products`)).ok) { ready = true; break; } } catch { /* starting */ }
+    if (child.exitCode !== null) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.ok(ready, output);
+  const call = async (method, url, body) => {
+    const res = await fetch(`http://127.0.0.1:${port}/api${url}`, {
+      method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    let json = null;
+    try { json = await res.json(); } catch { /* none */ }
+    return { status: res.status, json };
+  };
+  const stock = async () => (await call('GET', '/products')).json.find((p) => p.id === 'pen').stock;
+  assert.equal(await stock(), 10);
+
+  // Correcting the stored negative line to 2 takes exactly 2 out (10 - 2 = 8):
+  // the stored -3 counts as quantity 0 and adds no stock back.
+  const res = await call('POST', '/bills?overwrite=1', bill('NEG', [item('pen', 2)]));
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(await stock(), 8, 'the stored negative line is not added back on the edit');
 });

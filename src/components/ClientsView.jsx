@@ -7,6 +7,7 @@ import { formatCurrency, INVOICE_TYPES, markPaidPatch, markUnpaidPatch, salesSig
 import { getPrintSettings } from '../utils/printSettings';
 import { sendPdfOnWhatsApp, sendTextOnWhatsApp, invoiceShareMessage } from '../utils/share';
 import { billPdfBlob, billPdfName } from '../utils/billPdf';
+import { applyLiveBusinessHeader } from '../utils/billProfile';
 import { confirmAction } from './ConfirmModal';
 import { askPaidMode } from './askPaidMode';
 import { billInInr, baseCurrencyOf } from '../utils/fx';
@@ -835,7 +836,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
     sendPdfOnWhatsApp({
       phone, toast,
       confirmSend: () => confirmAction({ title: 'Send on WhatsApp', message: `Send ${bill.invoiceNumber} to ${phone}?`, confirmLabel: 'Send' }),
-      prepare: async () => ({ blob: await billPdfBlob(bill), fileName: billPdfName(bill), message: invoiceShareMessage(bill, profileForStatement, earlierDue(bill)) }),
+      prepare: async () => ({ blob: await billPdfBlob(bill, profileForStatement), fileName: billPdfName(bill), message: invoiceShareMessage(bill, profileForStatement, earlierDue(bill)) }),
     });
   };
 
@@ -898,7 +899,7 @@ export default function ClientsView({ onEdit, onDuplicate, onNew, onPrint, onNew
           onPrint={onPrint ? () => onPrint(viewBill) : undefined}
           cancelled={isCancelledBill(viewBill)}
           einvoice={viewBill.einvoice}
-          profile={viewBill.data.profile}
+          profile={applyLiveBusinessHeader(viewBill.data.profile, profileForStatement)}
           client={viewBill.data.client || {}}
           details={viewBill.data.details || {}}
           items={viewBill.data.items || []}

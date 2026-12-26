@@ -3,7 +3,7 @@
 // should show according to business, not for all"). Only what is shown changes:
 // a filled box always shows, prints and is saved, and the choice in Settings
 // (invoiceOptions.detailFields) wins over the business type. Pure: no storage.
-import { ORDER_DETAIL_FIELDS } from '../utils.js';
+import { ORDER_DETAIL_FIELDS, listOf } from '../utils.js';
 
 // Not printed, so not one of ORDER_DETAIL_FIELDS.
 export const ECO_FIELD = { key: 'ecoGstin', label: 'E-commerce operator GSTIN' };
@@ -37,9 +37,9 @@ export const detailFieldsForType = (typeId, services = false) => {
 export const LINE_EXTRAS = [['delivery', 'Delivery charges button'], ['receivedNow', 'Received now box']];
 const LINE_HIDDEN = { freelancer: ['delivery', 'receivedNow', 'taxInclusive'], service: ['delivery'] };
 const USED_ON = {
-  delivery: (d) => (d.items || []).some((i) => i.isCharge),
+  delivery: (d) => listOf(d.items).some((i) => i.isCharge),
   taxInclusive: (d) => !!d.taxInclusive,
-  receivedNow: (d, b) => (b.payments || []).some((p) => p.note === 'Received with the invoice'),
+  receivedNow: (d, b) => listOf(b.payments).some((p) => p.note === 'Received with the invoice'),
 };
 export const usedLineExtras = (bills) => Object.keys(USED_ON).filter((k) => (bills || []).some((b) => USED_ON[k](b?.data || {}, b || {})));
 export function lineExtraShown(key, { own, typeId, services, used = [] }) {

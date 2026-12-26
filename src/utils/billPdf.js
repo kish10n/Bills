@@ -4,6 +4,7 @@
 // with it; Dashboard's Bulk PDF imports them from here.
 import { INVOICE_TYPES, getPaperSize } from '../utils.js';
 import { singleTableLines } from './invoiceFit.js';
+import { applyLiveBusinessHeader } from './billProfile.js';
 
 // v1.10.79 - put a captured invoice on A4 pages. It used to be drawn into one
 // page whatever its height (`Math.min(h, 297)`), so a long invoice shared on
@@ -49,7 +50,7 @@ export function safeBreaks(el, canvas) {
     .sort((a, b) => a - b);
 }
 
-export async function billPdfBlob(bill) {
+export async function billPdfBlob(bill, profiles = [], activeProfile = null) {
   const data = bill.data || {};
   const { jsPDF } = await import('jspdf');
   const html2canvas = (await import('./invoiceCanvas')).default;
@@ -66,7 +67,8 @@ export async function billPdfBlob(bill) {
   try {
     await new Promise((resolve) => {
       root.render(createElement(InvoicePreviewMod.default, {
-        profile: data.profile, client: data.client, details: data.details, items: data.items,
+        profile: applyLiveBusinessHeader(data.profile, profiles, activeProfile),
+        client: data.client, details: data.details, items: data.items,
         totals: data.totals, invoiceType: data.invoiceType, customTerms: data.customTerms,
         customNotes: data.customNotes, extraSections: data.extraSections, options: data.invoiceOptions,
         cancelled: bill.status === 'cancelled', einvoice: bill.einvoice,

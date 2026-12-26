@@ -20,11 +20,11 @@ If this app helps you, please ⭐ [star the repo](https://github.com/kish10n/Bil
 
 <a href="https://github.com/kish10n/Bills/releases/latest/download/V-Bill-Windows-Setup.exe"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Windows-Setup%20.exe-0078D4?style=for-the-badge&labelColor=334155" alt="Download for Windows (Setup program)" height="40"></a>&nbsp;<a href="#apple-mac"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Apple%20Mac-Install%20steps-111827?style=for-the-badge&labelColor=334155" alt="Install on an Apple Mac: one line in Terminal" height="40"></a>&nbsp;<a href="https://github.com/kish10n/Bills/releases/latest/download/V-Bill-Linux-x86_64.AppImage"><img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Linux-AppImage-E95420?style=for-the-badge&labelColor=334155" alt="Download for Linux (AppImage)" height="40"></a>&nbsp;<a href="https://github.com/kish10n/Bills/releases/latest"><img src="https://img.shields.io/badge/%F0%9F%93%A6%20All-downloads-16a34a?style=for-the-badge&labelColor=334155" alt="All downloads: the latest release" height="40"></a>
 
-<a href="https://github.com/kish10n/Bills/"><img src="https://img.shields.io/badge/%F0%9F%93%96%20Documentation-Read%20the%20guide-2563eb?style=for-the-badge&labelColor=1d4ed8" alt="Read the documentation" height="40"></a>
+<a href="https://kish10n.github.io/Bills/"><img src="https://img.shields.io/badge/%F0%9F%93%96%20Documentation-Read%20the%20guide-2563eb?style=for-the-badge&labelColor=1d4ed8" alt="Read the documentation" height="40"></a>
 
 <sub>Each button always gets the newest version · Windows: the Setup program (about 35 MB) · Apple Mac: one line in Terminal · Linux: the AppImage, or the .deb on the <a href="https://github.com/kish10n/Bills/releases/latest">release page</a> · <a href="#download-and-install">steps for every system</a></sub>
 
-<a href="#your-first-invoice"><img src="https://img.shields.io/badge/%F0%9F%A7%BE%20First%20invoice-5%20minutes-7c3aed?style=for-the-badge&labelColor=334155" alt="Your first invoice in 5 minutes" height="30"></a> <a href="#screenshots"><img src="https://img.shields.io/badge/%F0%9F%93%B8%20See-screenshots-0369a1?style=for-the-badge&labelColor=334155" alt="Screenshots" height="30"></a> <a href="https://github.com/kish10n/Bills/issues/new/choose"><img src="https://img.shields.io/badge/%F0%9F%90%9B%20Report-a%20problem-b91c1c?style=for-the-badge&labelColor=334155" alt="Report a problem" height="30"></a> <a href="https://github.com/kish10n/Bills/support.html"><img src="https://img.shields.io/badge/%E2%9D%A4%EF%B8%8F%20Support-the%20project-be123c?style=for-the-badge&labelColor=334155" alt="Support the project" height="30"></a>
+<a href="#your-first-invoice"><img src="https://img.shields.io/badge/%F0%9F%A7%BE%20First%20invoice-5%20minutes-7c3aed?style=for-the-badge&labelColor=334155" alt="Your first invoice in 5 minutes" height="30"></a> <a href="#screenshots"><img src="https://img.shields.io/badge/%F0%9F%93%B8%20See-screenshots-0369a1?style=for-the-badge&labelColor=334155" alt="Screenshots" height="30"></a> <a href="https://github.com/kish10n/Bills/issues/new/choose"><img src="https://img.shields.io/badge/%F0%9F%90%9B%20Report-a%20problem-b91c1c?style=for-the-badge&labelColor=334155" alt="Report a problem" height="30"></a> <a href="https://kish10n.github.io/Bills/support.html"><img src="https://img.shields.io/badge/%E2%9D%A4%EF%B8%8F%20Support-the%20project-be123c?style=for-the-badge&labelColor=334155" alt="Support the project" height="30"></a>
 
 </div>
 
@@ -84,7 +84,7 @@ If this app helps you, please ⭐ [star the repo](https://github.com/kish10n/Bil
 - Your books are files on your computer; a backup every day and a trash bin.
 - Offline mode: the app never goes online by itself.
 - App PIN; hide a business behind its own PIN; an edit history of every change.
-- Use on another device (phone, tablet or computer) on the same Wi-Fi or network: off until you turn it on, and only devices you pair with a one-time QR code or pairing link and your PIN. See [Run on a spare PC as the host](https://github.com/kish10n/Bills/install.html#host).
+- Use on another device (phone, tablet or computer) on the same Wi-Fi or network: off until you turn it on, and only devices you pair with a one-time QR code or pairing link and your PIN. See [Run on a spare PC as the host](https://kish10n.github.io/Bills/install.html#host).
 
 </details>
 
@@ -101,7 +101,7 @@ Download the latest `V-Bill.zip` from https://github.com/kish10n/Bills/releases,
 3. **Your books:** first time? Leave *Start new books* ticked. Already using the app? Setup finds it and asks whether to keep your books where they are or copy them. **Your old folder is never changed or deleted.**
 4. **Click Install, then Finish.** The app opens in its own window.
 
-No administrator password and nothing else to install. **Updates:** click **Update Now** in the app, or install the latest release from https://github.com/kish10n/Bills/releases. **Removing:** Windows **Settings → Apps → Installed apps → V-Bill → Uninstall** (your books are kept unless you choose to delete them). Full guide: [Install on Windows](https://github.com/kish10n/Bills/install.html).
+No administrator password and nothing else to install. **Updates:** click **Update Now** in the app, or install the latest release from https://github.com/kish10n/Bills/releases. **Removing:** Windows **Settings → Apps → Installed apps → V-Bill → Uninstall** (your books are kept unless you choose to delete them). Full guide: [Install on Windows](https://kish10n.github.io/Bills/install.html).
 
 ### Apple Mac
 
@@ -113,7 +113,7 @@ No administrator password and nothing else to install. **Updates:** click **Upda
    ```
 3. It installs in a few minutes and opens the app. macOS shows no warning. From then on, open **V-Bill** from Launchpad or the Dock. To update, use **Update** in the app, or paste the same line again; your books are kept.
 
-For Intel and Apple silicon Macs, macOS 11 or newer. Full guide: [Install on a Mac](https://github.com/kish10n/Bills/install-mac.html).
+For Intel and Apple silicon Macs, macOS 11 or newer. Full guide: [Install on a Mac](https://kish10n.github.io/Bills/install-mac.html).
 
 <details>
 <summary><b>Linux: Ubuntu, Linux Mint, Debian (.deb) or any 64-bit Linux (AppImage)</b></summary>
@@ -128,7 +128,7 @@ For Intel and Apple silicon Macs, macOS 11 or newer. Full guide: [Install on a M
 2. Right-click it → **Properties → Permissions** → tick *Allow executing file as program* (or `chmod +x V-Bill-Linux-x86_64.AppImage`).
 3. Double-click it.
 
-Both keep your books in `~/.local/share/v-bill-data`. To update, install or use the new file the same way. Full guide: [Install on Linux](https://github.com/kish10n/Bills/install-linux.html).
+Both keep your books in `~/.local/share/v-bill-data`. To update, install or use the new file the same way. Full guide: [Install on Linux](https://kish10n.github.io/Bills/install-linux.html).
 
 </details>
 
@@ -139,7 +139,7 @@ Both keep your books in `~/.local/share/v-bill-data`. To update, install or use 
 2. Put your own 6 or 8 digit PIN in `VBILL_PIN`, then run `docker compose up -d`.
 3. Open the pairing link that `docker logs v-bill` shows, on your phone, tablet or computer. On Docker Desktop (Windows or Mac), start it with `docker compose up -d`, not the Run button, and open `https://127.0.0.1:47443/pair` on that PC.
 
-Every device is paired with a one-time code and the PIN, over HTTPS; nothing gets in without pairing. Never forward its port on your router. **To update:** put the new version in the `image:` line, then `docker compose pull` and `docker compose up -d`; the books stay in the volume. Step by step: [On a NAS: Docker](https://github.com/kish10n/Bills/install-linux.html#nas-docker).
+Every device is paired with a one-time code and the PIN, over HTTPS; nothing gets in without pairing. Never forward its port on your router. **To update:** put the new version in the `image:` line, then `docker compose pull` and `docker compose up -d`; the books stay in the volume. Step by step: [On a NAS: Docker](https://kish10n.github.io/Bills/install-linux.html#nas-docker).
 
 </details>
 
@@ -182,7 +182,7 @@ Every install puts a **V-Bill** icon on your computer (the dark **CG** mark). Cl
 - **Your data never leaves your computer.** Invoices, clients and settings are plain files on your computer. No cloud server of ours, nothing to leak.
 - **No account, no login, no ads, no tracking.** No analytics, and none of your business data is ever sent to us.
 - **Other computers cannot open it.** The app answers only this computer (`127.0.0.1`).
-- **Other devices only if you say so, and only yours.** *Use on another device* (Settings → Privacy & Security) is off until you turn it on. On, it answers your own Wi-Fi only, encrypted, and only devices you paired with a QR code or pairing link **and** your PIN. [How it is kept safe](https://github.com/kish10n/Bills/devices.html#how-safe)
+- **Other devices only if you say so, and only yours.** *Use on another device* (Settings → Privacy & Security) is off until you turn it on. On, it answers your own Wi-Fi only, encrypted, and only devices you paired with a QR code or pairing link **and** your PIN. [How it is kept safe](https://kish10n.github.io/Bills/devices.html#how-safe)
 - **Open source — check every line.** The full code is here under the MIT licence.
 - **No admin rights needed**, and a backup of your books every day.
 
@@ -201,7 +201,7 @@ Every install puts a **V-Bill** icon on your computer (the dark **CG** mark). Cl
 | Help pages, Report a problem, WhatsApp, GST portal links | When you click them | Only when you click |
 | Device access (phone, tablet or computer): **your own Wi-Fi only, never the internet** | Only if you turn it on | Not affected |
 
-**That is the complete list.** [Every address the app connects to](https://github.com/kish10n/Bills/security.html)
+**That is the complete list.** [Every address the app connects to](https://kish10n.github.io/Bills/security.html)
 
 </details>
 
@@ -315,7 +315,7 @@ None of these touch your invoices.
 | Forgot the app PIN | In the app folder, create an empty text file named `RESET-PIN` and reload the app. The PIN is removed; invoices aren't touched. |
 | Mac / Linux: **"Node.js … is too old"** or **"not installed"** | The message lists the command for your system (`apt`, `dnf`, `pacman`, `apk`, `brew`). Install Node.js 26 (22 or newer works), then run the install again. |
 
-**Still stuck?** [Report a problem](https://github.com/kish10n/Bills/issues/new?template=bug_report.yml) with the message and a screenshot (hide your GSTIN and bank details). More answers: [troubleshooting guide](https://github.com/kish10n/Bills/troubleshooting.html).
+**Still stuck?** [Report a problem](https://github.com/kish10n/Bills/issues/new?template=bug_report.yml) with the message and a screenshot (hide your GSTIN and bank details). More answers: [troubleshooting guide](https://kish10n.github.io/Bills/troubleshooting.html).
 
 </details>
 
@@ -382,7 +382,7 @@ Updates replace only the app's own files. Your invoices, clients, products, sett
 <details>
 <summary><b>Is there a mobile app?</b></summary>
 
-Not as a separate app. Since v1.10.85 you can use the app from another device on the same Wi-Fi or network as your computer: [Use on another device](https://github.com/kish10n/Bills/devices.html). See [Run on a spare PC as the host](https://github.com/kish10n/Bills/install.html#host).
+Not as a separate app. Since v1.10.85 you can use the app from another device on the same Wi-Fi or network as your computer: [Use on another device](https://kish10n.github.io/Bills/devices.html). See [Run on a spare PC as the host](https://kish10n.github.io/Bills/install.html#host).
 
 </details>
 
@@ -396,7 +396,7 @@ Yes. Clients, products, invoices and purchases import from CSV or Excel (.xlsx),
 <details>
 <summary><b>Can I put it online (Railway, Render, a web server)?</b></summary>
 
-Not yet. The app has no logins on its server, so anyone who found the address could read your books. [Why, and what to do instead](https://github.com/kish10n/Bills/security.html#host-online). For other devices, use it on your own Wi-Fi.
+Not yet. The app has no logins on its server, so anyone who found the address could read your books. [Why, and what to do instead](https://kish10n.github.io/Bills/security.html#host-online). For other devices, use it on your own Wi-Fi.
 
 </details>
 

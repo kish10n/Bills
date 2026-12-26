@@ -264,7 +264,7 @@ install_app() {
 
   # --- [1/4] ---------------------------------------------------------------
   step '[1/4] Checking this computer'
-  case "$OS" in Darwin | Linux) ;; *) fail "This computer ($OS) is not supported by this installer." 'Use the ZIP download instead: https://github.com/kish10n/Bills/install.html' ;; esac
+  case "$OS" in Darwin | Linux) ;; *) fail "This computer ($OS) is not supported by this installer." 'Use the ZIP download instead: https://kish10n.github.io/Bills/install.html' ;; esac
   if ! command -v curl >/dev/null 2>&1 && ! command -v wget >/dev/null 2>&1; then
     fail 'Neither curl nor wget is installed.' 'Install curl (Debian / Ubuntu: sudo apt install curl), then run the install line again.'
   fi

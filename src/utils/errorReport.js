@@ -8,7 +8,7 @@
 // business or a person may survive into it.
 
 export const ISSUE_NEW_URL = 'https://github.com/kish10n/Bills/issues/new';
-export const TROUBLESHOOTING_URL = 'https://github.com/kish10n/Bills/troubleshooting.html';
+export const TROUBLESHOOTING_URL = 'https://kish10n.github.io/Bills/troubleshooting.html';
 export const MAX_ISSUE_URL = 7500;
 export const MAX_LOG_ENTRIES = 50;
 

@@ -9,7 +9,7 @@ import {
   creditLimitCheck, findSavedClient, statementShareMessage, agingShareMessage,
   clientAccount, thisInvoiceDue, paidTowards, missingRateNote, balanceReminderMessage,
   clientKey, onAccountReceipts, openingOf, openingDue, openingFields, fyStartDate, clientTotalDue,
-  unpaidInvoices, paidByText,
+  unpaidInvoices, paidByText, balanceLeft,
 } from '../src/utils/clientLedger.js';
 import { withNextReceiptNo, paymentReceiptNo, receiptForPayment, withReceiptPayment } from '../src/utils/bankMatch.js';
 import { clientsCsvToList } from '../src/utils/listCsv.js';
@@ -48,6 +48,12 @@ ok(!hist.some((h) => h.amount === 999), "another client's payments are not liste
 ok(latestPaymentDate(bills[0]) === '2026-11-05', 'latest payment date of an invoice', latestPaymentDate(bills[0]));
 ok(latestPaymentDate(bills[1]) === '2026-11-04', 'a credit applied is not a payment received', latestPaymentDate(bills[1]));
 ok(latestPaymentDate(bill('INV-9')) === '', 'no payments: no date', '');
+
+// What marking an invoice Paid records: amount due less its payments.
+ok(balanceLeft({ totalAmount: 1000, payments: 'cash' }) === 1000, 'balanceLeft: payments not a list read as none', balanceLeft({ totalAmount: 1000, payments: 'cash' }));
+ok(balanceLeft({ totalAmount: 1000, payments: [null, { amount: 400 }] }) === 600, 'balanceLeft: null payment entries skipped', balanceLeft({ totalAmount: 1000, payments: [null, { amount: 400 }] }));
+ok(balanceLeft({ totalAmount: 1000 }) === 1000, 'balanceLeft: no payments field is the full total', balanceLeft({ totalAmount: 1000 }));
+ok(balanceLeft({ totalAmount: 1000, payments: [{ amount: 0.1 }, { amount: 0.2 }] }) === 999.7, 'balanceLeft: rounded to paise', balanceLeft({ totalAmount: 1000, payments: [{ amount: 0.1 }, { amount: 0.2 }] }));
 
 // ---- statement items ----
 const items = statementItems({ data: { items: [

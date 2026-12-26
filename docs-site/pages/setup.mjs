@@ -278,12 +278,12 @@ export default [
 <h2>Branding: logo, signature and stamp</h2>
 <p>The last part of Business details, on the ${ui("Business")} tab. Your logo prints at the top of the invoice, and your signature and company stamp (seal) at the bottom, above the signatory line.</p>
 <ol class="steps">
-  <li><strong>Upload</strong>Click ${ui("Upload Logo")}, ${ui("Upload Signature")} or ${ui("Upload Stamp")} and pick a picture from your computer: PNG or JPG, up to 5 MB. The message says <i>Logo uploaded. Click Save business details to keep it.</i></li>
+  <li><strong>Upload</strong>Click ${ui("Upload Logo")}, ${ui("Upload Signature")} or ${ui("Upload Stamp")} and pick a picture from your computer: PNG, SVG, WebP or JPG, up to 5 MB. The message says <i>Logo uploaded. Click Save business details to keep it.</i></li>
   <li><strong>Set the size</strong>Drag the slider under the picture between S and L. Logo 24 to 80 pixels high (48 to start), signature 30 to 110 (60), stamp 30 to 120 (70).</li>
   <li><strong>Save</strong>Click ${ui("Save business details")} or ${ui("Save all changes")}. Until you save, the pictures are not kept.</li>
 </ol>
 <p>${ui("Change Logo")}, ${ui("Change Signature")} and ${ui("Change Stamp")} pick a new picture; the red bin on a picture removes it (save to keep the change). Saving a logo or signature also ticks <b>Show logo</b> and <b>Show signature</b> for new invoices.</p>
-<p><b>Tips for good pictures.</b> Large photos are made smaller for you (to 1024 pixels on the longer side). For the signature and stamp, a PNG with a transparent background looks best, so the paper shows through; sign on white paper, photograph it in good light, and crop it close. A logo photo (PNG or JPG) is saved with a white background, so it prints cleanly on any printer.</p>
+<p><b>Tips for good pictures.</b> Large photos are made smaller for you (to 1024 pixels on the longer side). A PNG or SVG with a transparent background keeps its transparency, so the logo, signature and stamp blend into invoice headers and white PDFs without a white box. If an older logo has a white background, Settings asks you to upload a transparent PNG or SVG to remove it.</p>
 <p>On a long invoice the signature and stamp always move to the next page together, never split.</p>
 <p><b>Your name and logo in the menu.</b> Tick <b>Show my business name and logo in the app's menu</b> under the logo, then save: the top of the menu shows your logo (or your first letter) and business name instead of "GST Billing". With several businesses, it shows the one that is open. "Developed by Codegravy Infotech" stays under it. New installs ask this during the first setup.</p>
 <h3>Something wrong?</h3>

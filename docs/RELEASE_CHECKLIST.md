@@ -68,7 +68,7 @@ If this app helps you, please ⭐ [star the repo](https://github.com/kish10n/Bil
 | Linux: any other (64-bit) | `V-Bill-Linux-x86_64.AppImage` |
 | NAS / home server (Docker) | coming 14 Nov, with safe access from other PCs |
 
-How to install each: https://github.com/kish10n/Bills/install-linux.html
+How to install each: https://kish10n.github.io/Bills/install-linux.html
 ```
 
 Never upload a second `.zip`: the in-app updater on Windows takes the

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Prepare a local V-Bill release. It validates the version/changelog, runs the
 // full release ZIP gate (lint, unit tests, build, ZIP, fresh-install smoke),
-// builds the docs ZIP and Linux .deb, copies the fixed-name V-Bill.zip and
-// writes release notes ready for GitHub.
+// builds the Linux .deb, copies the fixed-name V-Bill.zip and writes release
+// notes ready for GitHub.
 //
 // It never commits, tags, pushes or publishes. Those stay with you.
 //
@@ -57,10 +57,7 @@ const versionedZip = join(OUT, `V-Bill-v${version}.zip`);
 if (!existsSync(versionedZip)) fail(`Expected ${versionedZip} was not built.`);
 copyFileSync(versionedZip, join(OUT, 'V-Bill.zip'));
 
-// 3. Docs ZIP.
-run(npm, ['run', 'docs:zip']);
-
-// 4. Linux .deb. On an arm64 Mac Docker needs an amd64 platform for the x64 package.
+// 3. Linux .deb. On an arm64 Mac Docker needs an amd64 platform for the x64 package.
 // The AppImage needs an x86_64/Linux build; it is not built here.
 const docker = spawnSync('docker', ['info'], { stdio: 'ignore' });
 if (docker.status === 0) {
@@ -68,9 +65,9 @@ if (docker.status === 0) {
   if (process.arch === 'arm64') env.DOCKER_DEFAULT_PLATFORM = 'linux/amd64';
   console.log('\n  Building Linux .deb (AppImage is not built by this script)...');
   const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'build-linux.mjs'), 'deb'], { cwd: ROOT, stdio: 'inherit', env });
-  if (r.status !== 0) warning('Linux .deb build failed. V-Bill.zip and the docs ZIP are still ready.');
+  if (r.status !== 0) warning('Linux .deb build failed. V-Bill.zip is still ready.');
 } else {
-  warning('Docker is not running, so the Linux .deb was skipped. V-Bill.zip and the docs ZIP are still ready.');
+  warning('Docker is not running, so the Linux .deb was skipped. V-Bill.zip is still ready.');
 }
 
 // 5. Release notes: the user-facing bullets plus the exact How to update block.
@@ -108,7 +105,6 @@ if (last.status === 0 && last.stdout.trim() && !last.stdout.trim().startsWith('v
 const files = [
   join(OUT, 'V-Bill.zip'),
   join(OUT, `v-bill_${version}_amd64.deb`),
-  join(OUT, `docs-v${version}.zip`),
   notesFile,
 ].filter((f) => existsSync(f));
 console.log('\n  Ready:\n');
@@ -125,6 +121,6 @@ console.log(`
     4. Publish the release. The Windows Setup workflow starts automatically.
        If it fails or is run manually, download its Setup artifact and attach
        V-Bill-Windows-Setup.exe to the release.
-    5. Upload release-build/docs-v${version}.zip to the docs host in place of
-       /free-gst-software-documentation/.
+    5. Pushing main also starts the Docs site workflow, which publishes the
+       guide to https://kish10n.github.io/Bills/.
 `);

@@ -25,9 +25,14 @@
 - [x] Bug: `uploadPDF` assumed every Drive error response was JSON; a non-JSON gateway error now shows `Upload failed`.
 - [x] Bug: backup delete/restore accepted impossible calendar dates like `2026-02-31`; dates are now calendar-true on backup, opening-balance and bank-statement routes, and in Aging.
 - [x] Staff logins and roles: Owner, Cashier, Delivery; accounts in `data/staff.json`, roles per business, opt-in in Settings, enforced on the server for every mutating route; a Cashier's edit of an issued bill waits for owner approval in the notification bell; `by` / `approvedBy` recorded on financial writes.
-
-## Now
-- [ ] Refresh the six stale dashboard screenshots in `tests/design-baseline/` with `npm run test:design -- --update` and review them as an intended change.
+- [x] Negative quantity on a line: the server refuses it on bill and purchase saves, and a stored negative line now counts as quantity 0 for stock (it always showed ₹0); end-to-end tests pin both.
+- [x] Two devices saving the same bill at once: accepted last-write-wins, pinned by a test; a version check was rejected as too wide for the two-device case (recorded in the data-consistency spec).
+- [x] A daily backup that catches a save in flight is discarded and retried, so a dated folder is never half-consistent; under continuous writes it may appear on a later hourly run instead.
+- [x] Remaining damaged-record readers hardened: Dashboard, ReceiptForm, `share.js`, `detailFields.js`, `bankMatch.js`, `balanceSheet.js`, `supplierStatement.js`.
+- [x] Bug: smoke #53 only checks that some notification badge is non-zero; low-stock or filing notices can make it pass while the overdue invoice is missing, and seedOverdue ignores a failed POST.
+- [x] Bug: the notification calculation in App.jsx swallows every error silently, so a broken calculation looks the same as "nothing needs you".
+- [x] Refresh stale design baselines with `npm run test:design -- --update`: all 65 screenshots had drifted (the six dashboard ones by the Dispatch status column and filter; the rest still showed the old GST Billing branding), reviewed as an intended change, and the rules pass.
+- [x] Logo/PDF sync: transparent PNG/WebP/GIF/AVIF/SVG logos stay transparent (no white flattening, Settings warns on legacy flattened JPEG logos); invoice templates, thermal receipts, catalog and UI logo placements show the logo as supplied; existing bills use the current business header (including logo and PAN) on preview/print/download/share, with saved-header fallback for deleted businesses. Unit tests, docs and changelog updated.
 
 ## Next
 - [ ] Daybook under Reports: a day starts at 6am and stays open until the user closes it; the close shows sales, purchases, expenses, cash and bank movement and confirms counted cash on hand against expected cash.
@@ -40,23 +45,13 @@
 - [ ] Changing a price on an invoice needs an owner permission (can ride the pending-approval queue).
 
 
-## New
-more tests, cover the edge cases, negative testing,etc.
-data are curcial thus data storage is also curcial
-- [ ] Negative quantity on an invoice line: totals clamp to ₹0 (`finiteNonNeg`) while stock moves the other way (`baseQty`). Decide and fix; add an end-to-end test.
-- [ ] Two devices saving the same bill at once: last write wins and the earlier device's payment or edit is lost. Decide whether to accept (pin with a test) or add a version check.
-- [ ] Backup copy in flight during a bill save can capture a half-consistent snapshot (control-panel/backup and extra-folder copy interleave with sync writes).
-- [ ] Payment and item readers still outside the stored-data robustness pass: Dashboard and ReceiptForm components, `share.js`, `detailFields.js`, `bankMatch.js`, `balanceSheet.js`, `supplierStatement.js`.
-- [x] Bug: smoke #53 only checks that some notification badge is non-zero; low-stock or filing notices can make it pass while the overdue invoice is missing, and seedOverdue ignores a failed POST.
-- [x] Bug: the notification calculation in App.jsx swallows every error silently, so a broken calculation looks the same as "nothing needs you".
-
 ## Open questions
 - [ ] Multiple clients want the same V-Bill install with different configuration. Decide whether "client" means another business profile in one install or a separate install and books folder per client. Today businesses in one install have their own profile, numbering and some browser settings, while products, suppliers and some app settings are shared. If one install must serve different clients, list which shared settings need a per-business copy.
 - [x] Telegram bot template: add a description of each placeholder ({title}, {date}, {name}, {stock}, {unit}) and an example rendered post, in Settings > Features > Stock channels and in the setup docs.
 - [x] Remove product description from product catalog PDF cards.
 - [x] npm audit reports 17 advisories (12 high) in the whatsapp-web.js dependency chain: unzipper (Zip Slip), minimatch (DoS) and zod via chromium-bidi. Resolved by pinning `unzipper` 0.12.5 and `archiver` 8.0.0 in `overrides` and updating `semver`; remaining puppeteer-path, dead RemoteAuth and build-only advisories accepted and recorded in `CHANGELOG.md`. Downgrade to whatsapp-web.js 1.17.1 rejected (breaks WhatsApp linking).
 
-on product delete on mouse click there is no pop but with keyboard click it does
+- [ ] Bug (needs a repro): product delete popup, reported as "on product delete on mouse click there is no pop but with keyboard click it does". Not reproduced on HEAD: the confirm modal opens and deletes from the Products list trash icon, Delete selected, keyboard Enter and a phone tap (Firefox and Chromium). Needs the screen, what "pop" means (confirm dialog or tooltip), browser/OS, and whether it still reproduces.
 
 - [x] on whatsapp share it ask everytime, possible to save in session so it opens it faster. Resolved: PC shares send the PDF and message through the linked WhatsApp session after a confirm; not linked, the chat opens on web.whatsapp.com in a fresh tab (ERR-126).
 

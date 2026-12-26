@@ -253,6 +253,10 @@ export function thisInvoiceDue({ totals, currency, exchangeRate, paid = 0, credi
   return { amount: r2(Math.max(0, due) * rate), missing: '' };
 }
 
+// What is left to pay on an invoice: its amount due less its payments (what
+// marking it Paid records, as markPaidPatch works it out).
+export const balanceLeft = (bill) => r2(amountDue(bill) - listOf(bill?.payments).reduce((s, p) => s + (Number(p?.amount) || 0), 0));
+
 // What was paid on a saved invoice towards it: its payments, but not credit
 // moved from it to another invoice (credit-transferred-out).
 export const paidTowards = (bill) => r2(listOf(bill?.payments)

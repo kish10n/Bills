@@ -43,6 +43,7 @@ import {
   roundQty,
   isCalendarDate,
   isPlainObject,
+  negativeLineProblem,
 } from "./src/utils.js";
 import {
   STOCK_TAKING_TYPES,
@@ -371,7 +372,7 @@ try {
         ? "The app is not allowed to write to its data folder. Move the app folder to Documents (not Program Files), or allow it in your antivirus."
         : `The data folder could not be created (${err.code || err.message}).`;
   console.error(
-    `\n  V-Bill cannot start: ${why}\n  Data folder: ${DATA_DIR}\n  Help: https://github.com/kish10n/Bills/troubleshooting.html#${err.code === "ENOSPC" ? "disk-full" : "no-permission"}\n`,
+    `\n  V-Bill cannot start: ${why}\n  Data folder: ${DATA_DIR}\n  Help: https://kish10n.github.io/Bills/troubleshooting.html#${err.code === "ENOSPC" ? "disk-full" : "no-permission"}\n`,
   );
   try {
     fs.appendFileSync(
@@ -485,11 +486,17 @@ function fsyncDir(filePath) {
     /* not supported on every platform (e.g. Windows directory handles) */
   }
 }
+// Bumped on every record write/delete (writeFileAtomic, which writeJSON goes
+// through, writeBufferAtomic, deleteFile) so the daily backup can tell whether
+// the data folder changed while it was copying
+// (docs/superpowers/specs/2026-12-26-data-consistency-design.md).
+let dataGeneration = 0;
 function writeFileAtomic(filePath, contents) {
   const tmp = filePath + ".tmp";
   writeTmpSynced(tmp, contents, "utf-8");
   fs.renameSync(tmp, filePath);
   fsyncDir(filePath);
+  dataGeneration += 1;
 }
 
 function writeBufferAtomic(filePath, buffer) {
@@ -497,6 +504,7 @@ function writeBufferAtomic(filePath, buffer) {
   writeTmpSynced(tmp, buffer);
   fs.renameSync(tmp, filePath);
   fsyncDir(filePath);
+  dataGeneration += 1;
 }
 
 // Errors log path — declared here so errRes() can find it. The actual
@@ -583,7 +591,10 @@ function writeJSON(filePath, data) {
 
 // Helper: delete file (with cache invalidation)
 function deleteFile(filePath) {
-  if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  if (fs.existsSync(filePath)) {
+    fs.unlinkSync(filePath);
+    dataGeneration += 1;
+  }
   const parentDir = path.basename(path.dirname(filePath));
   if (DIRS.includes(parentDir)) invalidateCache(parentDir);
 }
@@ -1250,6 +1261,8 @@ const billShapeProblem = (bill) => {
     return "Bill items must be a list";
   if (bill.invoiceDate !== undefined && !isCalendarDate(bill.invoiceDate))
     return "Bill invoice date must be a real date";
+  const lines = negativeLineProblem(bill.items) || negativeLineProblem(bill.data?.items);
+  if (lines) return lines;
   return "";
 };
 
@@ -2440,6 +2453,9 @@ app.post("/api/purchases", (req, res) => {
   const problem = validatePurchasePayments(purchase);
   if (problem)
     return res.status(400).json({ error: problem, code: "bad-request" });
+  const lines = negativeLineProblem(purchase.items);
+  if (lines)
+    return res.status(400).json({ error: lines, code: "bad-request" });
   if (!purchase.id)
     purchase.id = "pur_" + Date.now() + crypto.randomBytes(3).toString("hex");
   const filePath = path.join(
@@ -5384,13 +5400,18 @@ const exists = (p) =>
     () => true,
     () => false,
   );
+// VBILL_TEST_COPY_DELAY (ms) lets a test land a write mid-copy.
+const copyDelayMs = Number(process.env.VBILL_TEST_COPY_DELAY) || 0;
 async function copyDirAsync(src, dst) {
   await makeDirAsync(dst);
   for (const entry of await fs.promises.readdir(src, { withFileTypes: true })) {
     const s = path.join(src, entry.name);
     const d = path.join(dst, entry.name);
     if (entry.isDirectory()) await copyDirAsync(s, d);
-    else await fs.promises.copyFile(s, d);
+    else {
+      await fs.promises.copyFile(s, d);
+      if (copyDelayMs > 0) await new Promise((r) => setTimeout(r, copyDelayMs));
+    }
   }
 }
 // v2.1.1 - every file under a backup folder, as a Map of relative '/'-names
@@ -5625,20 +5646,33 @@ function runDailyBackup() {
         return copyBackupToExtraFolder(today);
       }
       const tmp = `${target}.partial`;
-      await fs.promises.rm(tmp, { recursive: true, force: true });
-      await makeDirAsync(tmp);
-      for (const entry of await fs.promises.readdir(DATA_DIR, {
-        withFileTypes: true,
-      })) {
-        // v1.10.31 — Data-F7.1: `trash` is now INCLUDED in daily backups.
-        // Previously excluded → users restoring last week's backup lost every
-        // bill they'd trashed since, breaking the 30-day soft-delete promise.
-        // We still skip `backups` (no recursion) and log files.
-        if (NOT_BACKED_UP.has(entry.name)) continue;
-        const src = path.join(DATA_DIR, entry.name);
-        const dst = path.join(tmp, entry.name);
-        if (entry.isDirectory()) await copyDirAsync(src, dst);
-        else await fs.promises.copyFile(src, dst);
+      let consistent = false;
+      for (let attempt = 0; attempt < 3 && !consistent; attempt += 1) {
+        await fs.promises.rm(tmp, { recursive: true, force: true });
+        await makeDirAsync(tmp);
+        const generation = dataGeneration;
+        for (const entry of await fs.promises.readdir(DATA_DIR, {
+          withFileTypes: true,
+        })) {
+          // v1.10.31 — Data-F7.1: `trash` is now INCLUDED in daily backups.
+          // Previously excluded → users restoring last week's backup lost every
+          // bill they'd trashed since, breaking the 30-day soft-delete promise.
+          // We still skip `backups` (no recursion) and log files.
+          if (NOT_BACKED_UP.has(entry.name)) continue;
+          const src = path.join(DATA_DIR, entry.name);
+          const dst = path.join(tmp, entry.name);
+          if (entry.isDirectory()) await copyDirAsync(src, dst);
+          else await fs.promises.copyFile(src, dst);
+        }
+        consistent = dataGeneration === generation;
+        if (!consistent) await fs.promises.rm(tmp, { recursive: true, force: true });
+      }
+      if (!consistent) {
+        // A write landed during all three copies: leave today's folder to the
+        // hourly retry rather than save a mixed snapshot
+        // (docs/superpowers/specs/2026-12-26-data-consistency-design.md).
+        console.warn("[backup] Daily snapshot skipped: data changed during the copy");
+        return;
       }
       await fs.promises.rename(tmp, target);
       console.log(`[backup] Daily snapshot saved: ${target}`);
@@ -5743,6 +5777,9 @@ app.post("/api/backups/:date/restore", async (req, res) => {
   let snapshotDir = null;
   const restoredDirs = [];
   let decryptDir = null;
+  // Restore writes through copyDirRecursive, so bump the backup generation
+  // directly (docs/superpowers/specs/2026-12-26-data-consistency-design.md).
+  dataGeneration += 1;
   try {
     const date = req.params.date;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date))

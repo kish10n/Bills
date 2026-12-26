@@ -5,7 +5,7 @@
 // Run: `node scripts/purchase-payments-test.mjs`
 
 import {
-  purchaseOwed, purchasePaid, purchaseStatus, purchaseBalance, purchasePaymentDue,
+  purchaseOwed, purchasePaid, purchaseStatus, purchaseBalance, purchasePaymentDue, purchaseTotal, purchaseRcmTax,
   validatePurchasePayment, validatePurchasePayments, withPurchasePayments, markPurchasePaid, markPurchaseUnpaid,
 } from '../src/utils/purchasePayments.js';
 import { periodMonths, supplierOutstanding } from '../src/utils/partyOutstanding.js';
@@ -99,6 +99,13 @@ console.log('\n[supplier payments] What each supplier is owed');
     bill({ id: 'f', supplierName: 'Later', date: '2027-05-01' }),                   // after the year
   ], fy);
   eq(rows.map((r) => [r.name, r.earlier, r.months, r.total]), [['Gupta Steel', 11800, { '2026-10': 6800, '2026-11': 11800 }, 30400]], 'One row per supplier, by month, paid bills left out');
+}
+
+console.log('\n[data-consistency] Damaged items list');
+{
+  const b = { ...bill(), items: [null], totalAmount: 500 };
+  eq(purchaseTotal(b), 500, 'a null purchase line reads as no lines (falls back to totalAmount)');
+  eq(purchaseRcmTax({ ...b, reverseCharge: true, totalTax: 36, totalCess: 4 }), 40, '...and the tax falls back to the stored totals');
 }
 
 console.log('\n────────────────────────────────────────');

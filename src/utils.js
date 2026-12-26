@@ -66,6 +66,21 @@ export const isPlainObject = (value) => {
 export const listOf = (value) =>
   (Array.isArray(value) ? value : []).filter(isPlainObject);
 
+// A line's quantity and rate must be zero or more: the money math clamps
+// negatives to ₹0 (finiteNonNeg) while stock moves the other way (baseQty).
+// Present values only, after Number() so numeric strings still pass.
+export const negativeLineProblem = (items) => {
+  for (const it of listOf(items)) {
+    for (const key of ['quantity', 'rate']) {
+      const v = it[key];
+      if (v === undefined || v === null || v === '') continue;
+      const n = Number(v);
+      if (!isFinite(n) || n < 0) return "Each line's quantity and rate must be zero or more";
+    }
+  }
+  return '';
+};
+
 // v1.10.66 (#63) — CSV cells that start with = + - @ (or a tab / carriage
 // return) are run as FORMULAS by Excel, LibreOffice and Google Sheets. A client
 // or item named `=HYPERLINK("http://evil.example","Invoice")` turned into a
@@ -859,8 +874,9 @@ const STOCK_SIGN = {
 // GSTR-1 HSN summary count it in the base unit (2 boxes = 24 Pcs). Lines
 // without unitFactor (every line saved before) count as they always did.
 export const lineFactor = (it) => (Number(it?.unitFactor) > 0 ? Number(it.unitFactor) : 1);
-// A line without a factor gives its quantity exactly as before (no rounding).
-export const baseQty = (it) => (lineFactor(it) === 1 ? (Number(it?.quantity) || 0)
+// A line without a factor gives its quantity exactly as before (no rounding);
+// a negative quantity reads as 0, matching finiteNonNeg on the money side.
+export const baseQty = (it) => Math.max(0, lineFactor(it) === 1 ? (Number(it?.quantity) || 0)
   : Math.round((Number(it?.quantity) || 0) * lineFactor(it) * 1000) / 1000);
 // The alternate-unit fields a copied line keeps (none for a plain line). The
 // base unit is never blank: GSTR-1 reads its UQC.
@@ -1030,7 +1046,7 @@ export const markUnpaidPatch = (bill) => {
 // The online documentation. Help buttons link straight to the section for
 // their screen, and the sidebar User Guide opens the start (v1.10.75). The
 // build of docs-site checks that every doc="page#section" used in src exists.
-export const DOCS_URL = 'https://github.com/kish10n/Bills/';
+export const DOCS_URL = 'https://kish10n.github.io/Bills/';
 export const docsLink = (doc = '') => {
   const [page, section] = String(doc).split('#');
   if (!page || page === 'index') return DOCS_URL + (section ? `#${section}` : '');

@@ -24,7 +24,7 @@ The app's Support & About page links straight to both forms.
 | **Sunday – Monday** | Read every new issue. Reply within a day: thank them, say whether it is a bug (fixed this week), already in the app (point to it), or a request (noted). Add the `this-saturday` label to what goes into the coming update. |
 | **Tuesday – Thursday** | Fix and build. Reproduce every bug first, add a test that fails without the fix, log it in `docs/KNOWN_ERRORS.md`. Features get the docs-site page updated in the same change. |
 | **Friday** | Freeze. Review the week's changes (an independent review, not the author's), then run the full gate: `npm run release:zip` (lint, unit tests, build, fresh install, smoke), the Docker fresh install, and `npm run test:update-unix`. Write the CHANGELOG entry with its **How to update** block. |
-| **Saturday** | Release: bump the version, commit, push, create the GitHub release with one `V-Bill.zip`, swap the v1.10.44 asset, check `releases/latest`. Reply on every issue that shipped and close it. Redeploy the docs site. |
+| **Saturday** | Release: bump the version, commit, push, create the GitHub release with one `V-Bill.zip`, swap the v1.10.44 asset, check `releases/latest`. The Docs site workflow publishes the guide to GitHub Pages on push. Reply on every issue that shipped and close it. |
 
 ## Rules
 
@@ -54,11 +54,4 @@ The app's Support & About page links straight to both forms.
 - [ ] Committed and pushed; release `v<version>` with one `V-Bill.zip`
 - [ ] `gh api repos/kish10n/Bills/releases/latest` shows the new tag
 - [ ] Replies posted, shipped issues closed
-- [ ] Docs site rebuilt and zipped into `release-build/` (never with PowerShell's
-      `Compress-Archive`: it writes `\` paths and the site 404s on the host, ERR-061):
-      ```
-      node docs-site/build.mjs
-      cd docs-site/out && tar -a -c -f ../../release-build/docs-v<version>.zip free-gst-software-documentation && cd ../..
-      node scripts/check-zip-paths.mjs release-build/docs-v<version>.zip
-      ```
-      then uploaded in place of `/free-gst-software-documentation/` on the docs host
+- [ ] The **Docs site** workflow finished; open https://kish10n.github.io/Bills/ and click three links (it must say the new version).

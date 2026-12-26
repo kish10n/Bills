@@ -6,6 +6,9 @@ import { readFileSync, readdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { HOW_TO, VIEW_LABELS, SECTION_LABELS, matchHowTo, matchHelp, whereLabel } from '../src/utils/howTo.js';
+import { DOCS_URL } from '../src/utils.js';
+import { TROUBLESHOOTING_URL } from '../src/utils/errorReport.js';
+import { SITE } from '../docs-site/site.mjs';
 import { helpIndex } from '../docs-site/sections.mjs';
 import { HELP_INDEX_FILE, helpIndexJson } from './build-help-index.mjs';
 
@@ -39,6 +42,10 @@ for (const s of Object.keys(SECTION_LABELS)) ok(settings.includes(`'${s}'`), `SE
 
 // The bundled Help pages index matches docs-site/pages (npm run help:index).
 ok(readFileSync(HELP_INDEX_FILE, 'utf8').replace(/\r\n/g, '\n') === helpIndexJson(), 'src/utils/helpIndex.json is up to date (run npm run help:index)');
+
+// The app's help links and the docs site's canonical address must agree.
+ok(DOCS_URL === SITE.url, `Help links use the docs site address (${SITE.url})`);
+ok(TROUBLESHOOTING_URL === `${SITE.url}troubleshooting.html`, 'Troubleshooting links use the docs site address');
 
 // Typical questions find the expected answer first.
 const first = (q) => matchHowTo(q)[0]?.q;

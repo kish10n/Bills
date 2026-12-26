@@ -49,5 +49,12 @@ ok(!invoiceShareMessage(bill, profile).includes('Total due'), 'no earlier dues: 
 const paidEarlier = invoiceShareMessage({ ...bill, status: 'paid', payments: [{ amount: 1180 }] }, profile, 400);
 ok(/Total due from you: .*400\.00/.test(paidEarlier) && paidEarlier.includes('Pay by UPI'), 'this one paid, earlier ones not: total and UPI still shown', paidEarlier);
 
+// Damaged payments fields never break the message
+// (docs/superpowers/specs/2026-12-26-data-consistency-design.md).
+const badPay = invoiceShareMessage({ ...bill, payments: 'cash' }, profile);
+ok(/Amount due: .*1,180/.test(badPay) && badPay.includes('Status: UNPAID'), 'payments not a list: reads as no payments', badPay);
+const nullPay = invoiceShareMessage({ ...bill, payments: [null] }, profile);
+ok(/Amount due: .*1,180/.test(nullPay) && nullPay.includes('Status: UNPAID'), 'null payment entry skipped', nullPay);
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
