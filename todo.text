@@ -58,5 +58,5 @@ data are curcial thus data storage is also curcial
 
 on product delete on mouse click there is no pop but with keyboard click it does
 
-- [x] on whatsapp share it ask everytime, possible to save in session so it opens it faster
+- [x] on whatsapp share it ask everytime, possible to save in session so it opens it faster. Resolved: PC shares send the PDF and message through the linked WhatsApp session after a confirm; not linked, the chat opens on web.whatsapp.com in a fresh tab (ERR-126).
 
